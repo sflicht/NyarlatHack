@@ -1,0 +1,110 @@
+"""Public TTY data only. No replay, run directory or live model needed."""
+
+from contextlib import closing, redirect_stderr
+from http.client import HTTPConnection
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+
+from chaos.browser import Browser
+from chaos.screen import Screen
+
+
+class TileScreenTests(unittest.TestCase):
+    def test_real_door_and_book_use_same_symbol(self):
+        # Ordinary Bard start. One book has no tile number. The other + is a door.
+        data = (
+            b"\x1b[4;4H\x1b[0z\x1b[1m+\x1b[1z\x1b[0;2050z+\x1b[1z"
+            b"\x1b[0;29z\x1b[44md\x1b[1z\x1b[0m\x1b[0;2055z\xc2\xb7\x1b[1z\x1b[3z"
+        )
+        for i in range(len(data) + 1):
+            s = Screen()
+            s.feed(data[:i])
+            s.feed(data[i:])
+            self.assertEqual(s.line(3)[3:7], "++d·")
+            self.assertEqual(s.tiles[3][3:7], [-1, 2050, 29, 2055])
+            self.assertEqual(s.backgrounds[3][5], 4)
+            self.assertTrue(s.ready)
+
+    def test_overlaid_menu_is_text_even_if_it_looks_like_a_map(self):
+        s = Screen()
+        s.feed(b"\x1b[2;1H\x1b[0;859z@\x1b[1z\x1b[0;29zd\x1b[1z\x1b[3z")
+        s.feed(b"\x1b[2;1H@\x1b[K")
+        self.assertEqual(s.tiles[1][:2], [None, None])
+        self.assertFalse(s.ready)
+        s.feed(b"\x1b[0;29z\x1b[44md\x1b[1z\x1b[2J")
+        self.assertFalse(any(t is not None for row in s.tiles for t in row))
+        self.assertFalse(any(t is not None for row in s.backgrounds for t in row))
+
+
+class BrowserTests(unittest.TestCase):
+    def test_private_session_delivers_each_key_once(self):
+        # A real PTY peer prints one tile, then echoes exactly two keystrokes.
+        peer = r"""
+import os, tty
+tty.setraw(0)
+assert os.get_terminal_size(1) == (80, 24)
+assert 'vt_tiledata' in os.environ['NETHACKOPTIONS'].split(',')
+os.write(1, b'\x1b[2;2H\x1b[0;29z\x1b[44md\x1b[1z\x1b[HKeys:\x1b[3z')
+for _ in range(2):
+    os.write(1, os.read(0, 1) + b'\x1b[3z')
+"""
+        with patch("chaos.browser.build_atlas", return_value=(b"art", {"t29": 1})):
+            server = Browser(port=0)
+        self.addCleanup(server.close)
+        with redirect_stderr(io.StringIO()):
+            child = server.start(
+                [sys.executable, "-c", peer], Path.cwd(), os.environ.copy()
+            )
+        self.addCleanup(child.wait, timeout=3)
+        self.addCleanup(child.kill)
+
+        def request(method, path, status, data=None, **headers):
+            with closing(HTTPConnection(server.host, timeout=3)) as client:
+                client.request(method, path, data, headers)
+                response = client.getresponse()
+                self.assertEqual(response.status, status, path)
+                return response.read()
+
+        headers = {
+            "Origin": "http://" + server.host,
+            "X-Game": server.token,
+            "X-Frame": "0",
+        }
+
+        def frame(key=b"", serial=0):
+            # As in the UI, poll slow frames without resubmitting the key.
+            for _ in range(8):
+                h = headers | {"X-Frame": str(serial)}
+                state = json.loads(request("POST", "/frame", 200, key, **h))
+                if state["ready"] or state["ended"]:
+                    return state
+                key = b""
+            self.fail("PTY did not reach the next input boundary")
+
+        self.assertEqual(request("GET", "/atlas.png", 200), b"art")
+        request("GET", "/atlas.png", 404, Host="invalid")
+        for path in ("/events.jsonl", "/../launcher.py", "/frame"):
+            request("GET", path, 404)
+        for header in ("Origin", "Host", "X-Game"):
+            request("POST", "/frame", 403, b"x", **(headers | {header: "invalid"}))
+        for data in (b"xy", b"\x03", b"\xff"):
+            request("POST", "/frame", 400, data, **headers)
+
+        initial = frame()
+        self.assertEqual(initial["tiles"], [[1, 1, 29, "d", 4, None]])
+        self.assertEqual(initial["lines"][0], "Keys:")
+        self.assertEqual(initial["serial"], 0)
+        first = frame(b"h")
+        self.assertEqual(first["lines"][0], "Keys:h")
+        self.assertEqual(frame(b"x"), first)  # stale tab
+        frame(b"k", first["serial"])
+        self.assertEqual(child.wait(timeout=3), 0)
+        final = frame()
+        self.assertTrue(final["ended"])
+        self.assertEqual(final["lines"][0], "Keys:hk")
+        self.assertEqual(final["serial"], 2)

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>NyarlatHack</title>
+  <link rel="stylesheet" href="/game.css">
+  <script src="/game.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 24Q24 2 45 24Q24 46 3 24Z M24 2V9 M24 39V46 M8 8L13 13 M35 35L40 40 M40 8L35 13 M13 35L8 40"/><circle cx="24" cy="24" r="9"/><path fill="currentColor" d="M24 18L27 24L24 30L21 24Z"/></svg>NyarlatHack</h1>
+      <div id="where"></div>
+      <nav>
+        <button id="view" title="Switch between the tiled map and terminal">Text</button>
+        <button id="keys">Keys</button>
+        <button data-key="S" id="save">Save</button>
+      </nav>
+    </header>
+    <section id="entry" hidden>
+      <canvas id="scene" width="224" height="100" aria-hidden="true"></canvas>
+      <h2>Choose your inheritance</h2>
+      <p>Human troubadour &nbsp;·&nbsp; Neutral &nbsp;·&nbsp; Dog companion</p>
+      <button class="primary" data-key="n">Start without an heirloom <kbd>n</kbd></button>
+      <button data-key="y"><span>Inherit an artifact<small>Lower stats and tougher enemies</small></span> <kbd>y</kbd></button>
+      <div><button data-key="*">Random</button><button data-key="q">Quit</button></div>
+    </section>
+    <section id="play">
+      <div id="world">
+        <canvas id="map" aria-label="Dungeon map. Tap to take one step in that direction."></canvas>
+        <button id="zoom" title="Show the entire explored map">Overview</button>
+        <div id="message" role="status">Opening the game…</div>
+        <div id="panel" hidden></div>
+        <pre id="terminal" hidden></pre>
+      </div>
+      <aside>
+        <div id="stats"></div>
+        <div id="actions"></div>
+        <div id="pad" aria-label="Move one step"></div>
+        <div id="prompt"></div>
+      </aside>
+    </section>
+    <dialog id="keyboard">
+      <div class="row"><strong>Game keys</strong><button id="dismiss">Close</button></div>
+      <div id="letters"></div>
+      <p>Tap a tile to move one step. Use the arrows or <kbd>yuhjklbn</kbd> to move, <kbd>.</kbd> to wait and <kbd>?</kbd> for game help.</p>
+    </dialog>
+    <div id="error" role="alert" hidden></div>
+  </main>
+</body>
+</html>

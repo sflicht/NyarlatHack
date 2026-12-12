@@ -1,9 +1,9 @@
-"""One-terminal offline play supervisor (NGPL; see dat/license).
+"""One-game play supervisor (NGPL; see dat/license).
 
 POSIX only. The supervisor and forked director share the *same* flock open
 file description; neither probes/releases/reacquires it. The supervisor keeps
 its copy until both children are reaped, even if the director stops early.
-No model modules are imported and the game inherits the caller's terminal.
+The game uses the caller's terminal or a private PTY for browser play.
 """
 
 import argparse
@@ -44,6 +44,11 @@ HAUNT_DEFAULT = Path(__file__).resolve().parent / "packs" / "footsteps.lua"
 
 def add_parser(sub):
     p = sub.add_parser("play", help="launch the game and an offline director together")
+    p.add_argument(
+        "--browser",
+        action="store_true",
+        help="play an ordinary game in a private tiled browser window on 127.0.0.1:8765",
+    )
     p.add_argument(
         "--backend",
         choices=("pack", "random"),
@@ -114,8 +119,7 @@ def add_parser(sub):
     p.add_argument(
         "--max-runtime",
         type=float,
-        default=300,
-        help="director seconds, default 300; game continues",
+        help="director seconds, default 86400 in browser or 300 in terminal; game continues",
     )
     p.add_argument(
         "--poll", type=float, default=0.25, help="director poll seconds, default .25"
@@ -361,7 +365,10 @@ def _refuse_ordinary_over_save(args, root):
     from .ordinary_start import OPTIONS
 
     env = dict(os.environ)
-    env.setdefault("NETHACKOPTIONS", OPTIONS)
+    if getattr(args, "browser", False):
+        env["NETHACKOPTIONS"] = OPTIONS
+    else:
+        env.setdefault("NETHACKOPTIONS", OPTIONS)
     game_args = args.game_args[1:] if args.game_args[:1] == ["--"] else args.game_args
     name = _ordinary_name(env, game_args)
     if name is None:
@@ -379,7 +386,13 @@ def _refuse_ordinary_over_save(args, root):
     ]
     owner = _owning_run(s.st_mtime) if stat.S_ISREG(s.st_mode) else None
     if owner is not None:
-        command = ["python3", "-m", "chaos", "play", "--ordinary"]
+        command = [
+            "python3",
+            "-m",
+            "chaos",
+            "play",
+            "--browser" if getattr(args, "browser", False) else "--ordinary",
+        ]
         if args.next_use:
             command.append("--next-use")
         if getattr(args, "no_next_use", False):
@@ -416,31 +429,20 @@ def _refuse_ordinary_over_save(args, root):
 
 
 CHOICE = "ordinary-choice.json"
-CHOICE_KEYS = {"v", "haunt", "haunt_pack", "haunt_sha256", "next_use"}
-# #1 M1, record v2: "whispers" is {"backend": "m1", "seed": int} when the run
-# uses OrdinaryBackend, or null when explicit whisper flags chose the backend.
-CHOICE_KEYS_V2 = CHOICE_KEYS | {"whispers"}
-CHOICE_KEYS_V3 = CHOICE_KEYS_V2 | {"m2"}
-# v4 (recurrence repair): m2 also records "repair", whether programs 2-3
-# author their effect, skip the admission companion check and live 300 moves.
-CHOICE_KEYS_V4 = CHOICE_KEYS_V3
-# v5 (C, broad next-use): m2 also records "broad", whether every program
-# answers every use of its family until it delivers its declared effects.
-# A v4 record keeps B's rules exactly (broad off).
-CHOICE_KEYS_V5 = CHOICE_KEYS_V3
-# v6 (ring): m2 also records "ring", whether every W program is a ring
-# program (next_use_program_v 4). A v5 record keeps C's rules exactly (ring
-# off); a record whose fields do not match its version fails closed.
-CHOICE_KEYS_V6 = CHOICE_KEYS_V3
-# v7 (model authoring): "author" records the configured provider, model and,
-# for API-key providers, the key variable's NAME (never a key). A run with no
-# authoring configuration keeps writing v6 exactly.
-CHOICE_KEYS_V7 = CHOICE_KEYS_V6 | {"author"}
-# v8 (slice 3a): "authoring" records what startup found for the configured
-# provider: "live" (a backend was built; curio-lane.json carries the lane) or
-# "no_model" (unreachable or unusable: the game runs without model content).
-# Restore follows it and never re-probes the provider.
-CHOICE_KEYS_V8 = CHOICE_KEYS_V7 | {"authoring"}
+# First version of each required field. Restores keep the rules they started
+# with. Versions 4–6 each added one M2 flag, set iff M2 was enabled.
+CHOICE_FIELDS = {
+    "v": 1,
+    "haunt": 1,
+    "haunt_pack": 1,
+    "haunt_sha256": 1,
+    "next_use": 1,
+    "whispers": 2,
+    "m2": 3,
+    "author": 7,
+    "authoring": 8,
+}
+M2_FLAGS = ("repair", "broad", "ring")
 AUTHORING_STATES = ("live", "no_model")
 
 
@@ -470,37 +472,23 @@ def _read_choice(directory):
     if len(raw) > 4096:
         raise ValueError("ordinary choice record too large")
     record = json.loads(raw)
+    version = record.get("v") if isinstance(record, dict) else None
     if (
-        not isinstance(record, dict)
-        or type(record.get("v")) is not int
-        or record["v"] not in (1, 2, 3, 4, 5, 6, 7, 8)
-        or set(record)
-        != {
-            1: CHOICE_KEYS,
-            2: CHOICE_KEYS_V2,
-            3: CHOICE_KEYS_V3,
-            4: CHOICE_KEYS_V4,
-            5: CHOICE_KEYS_V5,
-            6: CHOICE_KEYS_V6,
-            7: CHOICE_KEYS_V7,
-            8: CHOICE_KEYS_V8,
-        }[record["v"]]
-        or not isinstance(record["haunt"], bool)
-        or not isinstance(record["next_use"], bool)
+        type(version) is not int
+        or not 1 <= version <= 8
+        or record.keys()
+        != {k for k, first in CHOICE_FIELDS.items() if first <= version}
+        or type(record["haunt"]) is not bool
+        or type(record["next_use"]) is not bool
     ):
         raise ValueError("invalid ordinary choice record")
-    if record["v"] >= 3:
+    if version >= 3:
         m2 = record["m2"]
-        keys = {"enabled", "cap"}
-        keys |= {"repair"} if record["v"] >= 4 else set()
-        keys |= {"broad"} if record["v"] >= 5 else set()
-        keys |= {"ring"} if record["v"] >= 6 else set()
+        flags = M2_FLAGS[: version - 3]
         if (
             type(m2) is not dict
-            or set(m2) != keys
-            or (record["v"] >= 4 and m2["repair"] is not m2["enabled"])
-            or (record["v"] >= 5 and m2["broad"] is not m2["enabled"])
-            or (record["v"] >= 6 and m2["ring"] is not m2["enabled"])
+            or m2.keys() != {"enabled", "cap", *flags}
+            or any(m2[k] is not m2["enabled"] for k in flags)
             or type(m2["enabled"]) is not bool
             or type(m2["cap"]) is not int
             or m2["cap"] != 3
@@ -623,9 +611,7 @@ def _resolve_choice(args, restore_dir):
     record["m2"] = {
         "enabled": args.next_use,
         "cap": 3,
-        "repair": args.next_use,
-        "broad": args.next_use,
-        "ring": args.next_use,
+        **dict.fromkeys(M2_FLAGS, args.next_use),
     }
     record["whispers"] = (
         None if args.m1_seed is None else {"backend": "m1", "seed": args.m1_seed}
@@ -716,8 +702,7 @@ def _offline_loop(box, backend, reader, state, args, ready):
         )
 
     while time.monotonic() < deadline or first or lanes_active():
-        # Past the director runtime only the curio lane runs (its own 480 s
-        # authoring deadline); whisper scheduling keeps today's timing.
+        # Authoring tasks have their own deadlines after scheduling ends.
         whispers = time.monotonic() < deadline or first
         for event in reader.read(allow_observations=getattr(args, "next_use", False)):
             if event.get("v") in (2, 4) and event.get("event") == "observation":
@@ -749,17 +734,15 @@ def _offline_loop(box, backend, reader, state, args, ready):
         if hound is not None and state.latest is not None:
             hound.poll(safe=state.safe)
         done = False
-        if not whispers:
-            pass
-        elif not pending:
+        if whispers and not pending:
             request = None
+            if isinstance(backend, (ScheduleBackend, OrdinaryBackend)):
+                request = backend.next(state)
             if isinstance(backend, ScheduleBackend):
-                request = backend.next(state)
                 done = request is None and not getattr(args, "next_use", False)
-            elif isinstance(backend, OrdinaryBackend) and backend.next(state):
-                request = backend.next(state)
             elif (
-                state.latest
+                request is None
+                and state.latest
                 and last_choice != state.safe
                 and eligible(state, backend.ordinary_food)
             ):
@@ -778,8 +761,6 @@ def _offline_loop(box, backend, reader, state, args, ready):
             first = False
         if done and not lanes_active():
             return
-        if done:
-            whispers = False
         time.sleep(
             args.poll
             if lanes_active()
@@ -1036,6 +1017,13 @@ def _hound_lane(directory, authoring, *, fresh):
 
 
 def play(args):
+    tiled = getattr(args, "browser", False)
+    if tiled:
+        args.ordinary = True
+        if args.game_args or args.game != Path("dnethack"):
+            raise ValueError("browser play uses the standard game")
+    if args.max_runtime is None:
+        args.max_runtime = 86400 if tiled else 300
     backend, root, executable = _configuration(args)
     refused = _refuse_ordinary_over_save(args, root)
     if refused is not None:
@@ -1054,6 +1042,7 @@ def play(args):
         flush=True,
     )
     game = None
+    browser = None
     director = None
     ready = None
     received = None
@@ -1135,11 +1124,14 @@ def play(args):
                 if args.next_use:
                     env["NYARLATHACK_OBSERVATIONS"] = "1"
                     env["NYARLATHACK_NEXT_USE_ADMIT"] = "1"
-                game = subprocess.Popen(
-                    [str(executable), *game_args],
-                    cwd=root,
-                    env=env,
-                )
+                command = [str(executable), *game_args]
+                if tiled:
+                    from .browser import Browser
+
+                    browser = Browser()
+                    game = browser.start(command, root, env)
+                else:
+                    game = subprocess.Popen(command, cwd=root, env=env)
                 # A signal can arrive inside Popen before assignment to game.
                 if received:
                     game.send_signal(received)
@@ -1166,6 +1158,15 @@ def play(args):
                         game.wait()
                 if director is not None:
                     _stop_director(director)
+                if browser is not None:
+                    browser.close()
+                    name = _ordinary_name(env, [])
+                    if name and _save_path(root, env, name).is_file():
+                        print(
+                            "Resume with the same launcher and --browser --reuse-run-dir "
+                            + shlex.quote(str(directory)),
+                            file=sys.stderr,
+                        )
                 print(
                     "chaos: director stopped; run data retained",
                     file=sys.stderr,

@@ -1,0 +1,195 @@
+"""A private browser window on one normal game. Display terminal I/O and offer the finished chronicle."""
+
+from __future__ import annotations
+
+import errno
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import secrets
+import select
+import subprocess
+import sys
+import termios
+from threading import Lock, Thread
+import time
+from typing import cast
+
+from . import chronicle
+from .ordinary_start import OPTIONS
+from .screen import COLS, ROWS, Screen
+from .tiles import build_atlas
+
+WEB = Path(__file__).with_name("web")
+
+
+class Terminal:
+    """Serialize one key per frame, including across refreshes and stale tabs."""
+
+    def __init__(self, fd: int, root: Path, run: str | None):
+        self.root = root
+        self.run = run
+        self.fd = fd
+        self.screen = Screen()
+        self.lock = Lock()
+        self.serial = 0
+        self.ended = False
+
+    def _chronicle(self) -> str | None:
+        # A save isn't an ending. Only offer the engine's finished reveal.
+        if not self.ended or self.run is None:
+            return None
+        try:
+            report = chronicle.load(Path(self.run))
+            chronicle.attach_character(report, self.root / "xlogfile")
+            return chronicle.render_html(report)
+        except chronicle.ChronicleError:
+            return None
+
+    def frame(self, serial: str | None, key: bytes) -> bytes:
+        with self.lock:
+            s = self.screen
+            if key and not self.ended and serial == str(self.serial):
+                os.write(self.fd, key)
+                self.serial += 1
+                s.ready = False
+            # The tty emits an inline sync before reading each key. Return a
+            # partial frame for long turns or legacy prompts without that mark.
+            limit = time.monotonic() + 0.35
+            while not self.ended:
+                delay = 0.0 if s.ready else max(0.0, limit - time.monotonic())
+                if not select.select([self.fd], [], [], delay)[0]:
+                    break
+                try:
+                    data = os.read(self.fd, 65536)
+                except OSError as exc:
+                    if exc.errno != errno.EIO:  # Linux PTY hangup
+                        raise
+                    data = b""
+                if not data:
+                    self.ended = True
+                    break
+                s.feed(data)
+                if time.monotonic() >= limit:
+                    break
+            tiles = []
+            lines = []
+            for y, row in enumerate(s.tiles):
+                line = list(s.rows[y])
+                for x, tile in enumerate(row):
+                    if tile is not None:
+                        tiles.append(
+                            (x, y, tile, line[x], s.backgrounds[y][x], s.colors[y][x])
+                        )
+                        line[x] = " "
+                lines.append("".join(line).rstrip())
+            return json.dumps(
+                dict(
+                    serial=self.serial,
+                    cursor=[s.x, s.y],
+                    tiles=tiles,
+                    lines=lines,
+                    ended=self.ended,
+                    ready=s.ready,
+                    chronicle=self._chronicle(),
+                )
+            ).encode()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args: object) -> None:
+        pass
+
+    def _send(self, mime: str, body: bytes) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        )
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        server = cast(Browser, self.server)
+        asset = server.assets.get(self.path)
+        if self.headers.get("Host") != server.host or asset is None:
+            self.send_error(404)
+            return
+        self._send(*asset)
+
+    def do_POST(self) -> None:
+        server = cast(Browser, self.server)
+        if (
+            self.path != "/frame"
+            or self.headers.get("Host") != server.host
+            or self.headers.get("Origin") != "http://" + server.host
+            or self.headers.get("X-Game") != server.token
+        ):
+            self.send_error(403)
+            return
+        size = self.headers.get("Content-Length")
+        if size not in ("0", "1") or "Transfer-Encoding" in self.headers:
+            self.send_error(400)
+            return
+        key = self.rfile.read(int(size))
+        if (
+            len(key) != int(size)
+            or key in (b"\x00", b"\x03", b"\x1a")
+            or key >= b"\x80"
+        ):
+            self.send_error(400)
+            return
+        self._send(
+            "application/json", server.terminal.frame(self.headers.get("X-Frame"), key)
+        )
+
+
+class Browser(ThreadingHTTPServer):
+    """Serve fixed assets and the current screen. Never serve the run directory."""
+
+    def __init__(self, port: int = 8765):
+        image, index = build_atlas()
+        self.assets = {
+            "/": ("text/html; charset=utf-8", (WEB / "index.html").read_bytes()),
+            "/game.js": ("text/javascript", (WEB / "game.js").read_bytes()),
+            "/game.css": ("text/css", (WEB / "game.css").read_bytes()),
+            "/atlas.png": ("image/png", image),
+            "/tiles.json": ("application/json", json.dumps(index).encode()),
+        }
+        self.token = secrets.token_urlsafe(24)
+        super().__init__(("127.0.0.1", port), Handler)
+        self.host = f"127.0.0.1:{self.server_port}"
+        self.terminal: Terminal
+        self.thread: Thread | None = None
+
+    def start(
+        self, argv: list[str], root: Path, env: dict[str, str]
+    ) -> subprocess.Popen[bytes]:
+        env.update(TERM="xterm", NETHACKOPTIONS=OPTIONS + ",!mail,vt_tiledata")
+        master, slave = os.openpty()
+        self.terminal = Terminal(master, root, env.get("NYARLATHACK_RUN_DIR"))
+        try:
+            termios.tcsetwinsize(slave, (ROWS, COLS))
+            game = subprocess.Popen(argv, cwd=root, env=env, stdin=slave, stdout=slave)
+        finally:
+            os.close(slave)
+        self.thread = Thread(target=self.serve_forever, args=(0.05,), daemon=True)
+        self.thread.start()
+        print(f"Open http://{self.host}/#{self.token}", file=sys.stderr, flush=True)
+        return game
+
+    def close(self) -> None:
+        if self.thread is not None:
+            self.shutdown()
+            self.thread.join()
+        self.server_close()
+        if hasattr(self, "terminal"):
+            with self.terminal.lock:
+                self.terminal.ended = True
+                os.close(self.terminal.fd)
