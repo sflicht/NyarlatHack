@@ -33,13 +33,13 @@ from .director import (
     eligible,
     secure_open,
 )
+from .haunt import DEFAULT_PACK as HAUNT_DEFAULT
 from .protocol import REGISTRY, parse_request
 
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 GRACE = 2.0
 RUN_PREFIX = "nyarlathack-"
 _SCAN_CAP = 4096
-HAUNT_DEFAULT = Path(__file__).resolve().parent / "packs" / "footsteps.lua"
 
 
 def add_parser(sub):
@@ -191,8 +191,8 @@ def _configuration(args):
     from .author_config import resolve as resolve_author
 
     # Model-authoring settings: flag, then environment, then none. Invalid
-    # settings stop here, before any run directory exists. Nothing in play
-    # calls a model yet; a fresh --ordinary run records the configuration so
+    # settings stop here, before any run directory exists. A fresh
+    # ordinary run records the configuration so
     # restore follows it. The key itself is never read here.
     args.author = resolve_author(
         getattr(args, "author_provider", None),
@@ -242,6 +242,15 @@ def _configuration(args):
     return backend, root, game
 
 
+def _run_parent(args):
+    # Keep the browser's run data with the saved game across host restarts.
+    return (
+        args.game_root
+        if getattr(args, "browser", False)
+        else Path(tempfile.gettempdir())
+    )
+
+
 def _directory(args):
     if args.reuse_run_dir is not None:
         path = args.reuse_run_dir.absolute()
@@ -257,7 +266,7 @@ def _directory(args):
         path.mkdir(mode=0o700)  # Never adopt an existing directory implicitly.
         path.chmod(0o700)
     else:
-        path = Path(tempfile.mkdtemp(prefix=RUN_PREFIX))
+        path = Path(tempfile.mkdtemp(prefix=RUN_PREFIX, dir=_run_parent(args)))
     return path.resolve(strict=True)
 
 
@@ -294,14 +303,13 @@ def _save_path(root, env, name):
     return base / "save" / (str(os.getuid()) + name)
 
 
-def _owning_run(save_mtime):
+def _owning_run(parent, save_mtime):
     """Best-effort, read-only search of the launcher's own mkdtemp directories.
 
     A candidate began with a new game, has not ended, passes the director's
     usual history checks and was last written no later than the save. Only a
     single most recent match is named; anything else is reported as unknown.
     """
-    parent = Path(tempfile.gettempdir())
     found = []
     try:
         entries = os.scandir(parent)
@@ -354,6 +362,21 @@ def _owning_run(save_mtime):
     return found[-1][1]
 
 
+def _resume_command(args, root, owner):
+    command = ["python3", "-m", "chaos", "play"]
+    if getattr(args, "browser", False):
+        if args.author and args.author.provider == "xai-oauth":
+            command = ["python3", "scripts/hermes_play.py", "play"]
+        command.append("--browser")
+    else:
+        command.append("--ordinary")
+    default_root = (Path(__file__).resolve().parent.parent / "dnethackdir").resolve()
+    if root != default_root:
+        command += ["--game-root", str(root)]
+    command += ["--reuse-run-dir", str(owner)]
+    return shlex.join(command)
+
+
 def _refuse_ordinary_over_save(args, root):
     """Fresh --ordinary over an existing save would restore into a new run (#175).
 
@@ -384,36 +407,14 @@ def _refuse_ordinary_over_save(args, root):
         "chaos: a fresh run would restore it into a new run directory that never",
         "chaos: saw that game, and the director would stop.",
     ]
-    owner = _owning_run(s.st_mtime) if stat.S_ISREG(s.st_mode) else None
+    owner = (
+        _owning_run(_run_parent(args), s.st_mtime) if stat.S_ISREG(s.st_mode) else None
+    )
     if owner is not None:
-        command = [
-            "python3",
-            "-m",
-            "chaos",
-            "play",
-            "--browser" if getattr(args, "browser", False) else "--ordinary",
-        ]
-        if args.next_use:
-            command.append("--next-use")
-        if getattr(args, "no_next_use", False):
-            command.append("--no-next-use")
-        haunt = getattr(args, "haunt", None)
-        if haunt is not None:
-            command.append("--haunt")
-            if Path(haunt).resolve() != HAUNT_DEFAULT:
-                command.append(str(haunt))
-        if getattr(args, "no_haunt", False):
-            command.append("--no-haunt")
-        default_root = (
-            Path(__file__).resolve().parent.parent / "dnethackdir"
-        ).resolve()
-        if root != default_root:
-            command += ["--game-root", str(root)]
-        command += ["--reuse-run-dir", str(owner)]
         lines += [
             "chaos: its run directory appears to be " + json.dumps(str(owner)),
             "chaos: resume it (add any other options you used) with:",
-            "  " + shlex.join(command),
+            "  " + _resume_command(args, root, owner),
         ]
     else:
         lines += [
@@ -1163,8 +1164,8 @@ def play(args):
                     name = _ordinary_name(env, [])
                     if name and _save_path(root, env, name).is_file():
                         print(
-                            "Resume with the same launcher and --browser --reuse-run-dir "
-                            + shlex.quote(str(directory)),
+                            "Resume your game with\n  "
+                            + _resume_command(args, root, directory),
                             file=sys.stderr,
                         )
                 print(
