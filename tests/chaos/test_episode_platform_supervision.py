@@ -58,8 +58,8 @@ class SupervisionTests(unittest.TestCase):
                 state = (
                     Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
                 )
-            except FileNotFoundError:
-                return
+            except (FileNotFoundError, ProcessLookupError):
+                return  # Gone before open, or between open and read.
             if state == "Z":
                 return  # Orphans are init's to reap; zombies cannot hold pipes.
             time.sleep(0.01)
