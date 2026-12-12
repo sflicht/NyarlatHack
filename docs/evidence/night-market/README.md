@@ -84,3 +84,34 @@ quitting and trying to save did not. Dream workers made zero writes to
 the simulated browser store. This tests the ending in isolation. It
 does not establish a normal victory, a 64-turn completion rate or
 physical phone compatibility. The deployed player has no wizard shortcut.
+
+## A dream during play
+
+The worker records the spent dream at the last verified prompt before
+it accepts a dream input. It reuses the running engine. On waking it
+discards that engine and reopens the original prompt. A list of at most
+64 positions, a market answer and an ascension turn can cross back.
+No dream input, loot, change in Sanity or score crosses back.
+
+Both WebAssembly builds ran 33 worker checks each in Node with a simulated
+browser store. The checks included manual saves, reloading mid-dream,
+death, expiry, an interrupted clock, a previous build's save and replay
+after death. The restored engine screens matched their originals.
+
+1. On turn 831 Rook accepted 40 turns of speed. Sanity fell from 98 to
+   94. Waking restored the unanswered offer at 98. Rook declined and
+   still had 98 on turn 832.
+2. Hilda stepped east on turn 8,144. After waking she searched instead.
+   On turn 8,145 her cursor was at (39, 12). The display projected her
+   discarded step at (40, 12). The engine frame was unchanged.
+3. In the controlled Astral fixture, the engine recorded waking and
+   dream ascensions on turns 1 and 2, 1 and 1, then 2 and 1. A wrong
+   altar gave no dream win. An ordinary continuation of Hilda's save
+   ended on depth 27 on turn 8,703, killed by a mirkwood spider.
+
+Two controlled Madman runs at 9 Sanity produced 16 display effects in
+210 command screens. Only one changed a line of text. Two Troubadour
+controls at 50 Sanity produced none in 210. These are observations on
+short walks with different characters, not estimates for a campaign.
+The tests cover rendering decisions and input routing. The preview
+browser crashed before visual inspection. No physical phone was tested.

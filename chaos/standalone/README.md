@@ -8,18 +8,34 @@ since the last save and checks each prompt before handing control back.
 A different build may fail that check. Clearing site data removes both
 the save and the recovery record. Neither travels to another browser.
 
-## Dream again
+## When to spend your dream
 
-The game remembers one turning point, even across manual saves. It starts
-with the echo hound. A later market offer replaces that memory. Reaching
-the Astral Plane fixes it at your first playable turn there.
+**While alive**, open **Echoes → Spend my dream**, or choose **Dream**
+at a market offer. Play up to 64 turns. **Wake** returns you to the
+same unanswered question or move, even if you died. A reload also
+returns you there. The dream stays spent. On the Astral Plane, try to
+ascend in the dream, then beat your double to the altar for real.
 
-After a run ends, **Dream again** gives you 64 turns to change your mind.
-Offer the Amulet at the right altar and you earn **Counterfeit ascension**.
-The original ending and score stand. **Wake**, death or trying to save
-ends the dream. Keep the turn counter visible. Without it the dream ends
-early. The latest finished dream stays under **Saved games** until
-another replaces it. If storage runs short the real save takes priority.
+**After the run**, if you kept your dream, choose **Dream again**.
+It starts with the echo hound, the last market offer or, if you made
+it that far, your first move on the Astral Plane. A successful offering
+earns **Counterfeit ascension**. Your score and ending stand. Look in
+**Saved games** for your last replay. If storage runs short the real
+save takes priority.
+
+In either case, death or saving ends the dream. Keep the turn counter
+visible or the dream may end early.
+
+### Did I just see myself?
+
+Try stepping east onto empty floor in a dream. Wake, then wait in
+place. Your double can follow the route you left behind. A seller can
+remember the answer you gave there. At low Sanity or under a temporary
+rule, watch the pronouns in what you hear.
+
+**Text** shows the original game screen. Under **Keys**, uncheck
+**Dream distortions** to keep the tiles and turn off these effects.
+The setting stays in this browser.
 
 ### Start on depth 25
 

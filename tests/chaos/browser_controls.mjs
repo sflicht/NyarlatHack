@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {
   COMMAND, DIRECTION, TARGET, EXTENDED, LINE, QUESTION, PAGE, PICK, MULTI, MORE,
-  catalogue, escape, perform, search, shortcut, itemList
+  catalogue, escape, perform, search, shortcut, itemList, perception
 } from '../../chaos/web/controls.js';
 
 const rows = JSON.parse(readFileSync(new URL('../../chaos/web/commands.json', import.meta.url)));
@@ -165,4 +165,73 @@ test('bargain targets only a visible echo hound and leaves the price unanswered'
   await expectSteps(hunt, action, extended, ...name, ['\r',frame(DIRECTION)], ['.',frame(QUESTION)]);
   for (const stop of [frame(MORE), frame(COMMAND), frame(QUESTION), frame(DIRECTION,1), ended])
     await expectSteps(hunt, action, extended, ...name, ['\r',stop]);
+});
+
+test('an echo walks only on visible empty ground, at the right time and depth',()=>{
+  const vision={turn:89,path:[null,['Dlvl:4',5,8]]};
+  const base={input:1,arg:0,cursor:[4,8],echo:[0,0,0,98,0],vision,
+    tiles:[[4,8,11,'@',null,null],[5,8,2055,'·',null,null]]};
+  const message='You hear a jackal howling at the moon.';
+  const original=structuredClone(base);
+  const see=(f=base,level='Dlvl:4',turn=90)=>perception(f,level,turn,message);
+  assert.deepEqual(see().shadow,[5,8]);
+  assert.equal(see().text,'We hear a jackal howling at the moon.');
+  assert.deepEqual(base,original);
+  for (const f of [{...base,input:3},{...base,arg:4},{...base,remaining:5},
+                   {...base,cursor:[5,8]},{...base,tiles:[]},
+                   ...['d','@','>','^',' ',')','+'].map(g=>({...base,tiles:[[5,8,12,g]]}))])
+    assert(!see(f).shadow);
+  assert(!see(base,'Dlvl:5').shadow);
+  assert(!see(base,'Dlvl:4',92).shadow);
+  for(const line of ['Pay 4 Sanity?', 'You hit the orc!', 'You feel dizzy.  Really attack?'])
+    assert.equal(perception(base,'Dlvl:4',90,line).text,line);
+});
+
+test('low Sanity intrusions are deterministic, rare, and leave prompts alone',()=>{
+  for (const sanity of [0,12,24,34,35,99]) {
+    const f={input:1,cursor:[8,8],tiles:[[7,8,2055,'·']],echo:[0,0,0,sanity,0]};
+    let count=0;
+    for(let t=1;t<=1000;t++) {
+      const sample=()=>perception(f,'Dlvl:1',t,'',['Dlvl:1',7,8]);
+      assert.deepEqual(sample(),sample());
+      if(sample().shadow) count++;
+      for (const input of [2,3,4,5,6,7,8,9,10]) {
+        const p=perception({...f,input},'Dlvl:1',t,'You hear a voice.',['Dlvl:1',7,8]);
+        assert.equal(p.text,'You hear a voice.');
+        assert(!p.shadow);
+      }
+    }
+    if (sanity>=35) assert.equal(count,0);
+    else assert(count>=10 && count<=120,count);
+  }
+});
+
+test('only the narrator changes, with different voices for Sanity and Chaos',()=>{
+  const messages=['You hear a bell.','You smell smoke.','You see here a key.'];
+  for (const [sanity,effects,voice] of [[9,0,'I'],[9,1,'We'],[80,8,'We'],[80,0,null]]) {
+    const f={input:COMMAND,cursor:[8,8],tiles:[[7,8,2055,'·']],echo:[0,0,0,sanity,effects]};
+    let altered=0;
+    for (let t=1;t<=2000;t++) {
+      const read=text=>perception(f,'Dlvl:2',t,text,['Dlvl:2',7,8]);
+      const silent=read('');
+      assert.equal(silent.text,'');
+      for(const line of ['You lose 2 HP.','You see here a ring.  Pick it up?','You are dying.']) {
+        assert.equal(read(line).text,line);
+        assert(!read(line).split);
+        assert(!read(line).shadow);
+        assert(!read(line).afterimage);
+      }
+      for(const line of messages) {
+        const p=read(line);
+        assert.equal(p.text,silent.shadow?voice+line.slice(3):line);
+        assert.equal(!!p.split,!!silent.shadow);
+      }
+      const still=perception(f,'Dlvl:2',t,'',['Dlvl:2',8,8]);
+      assert.equal(!!still.afterimage,!!silent.shadow);
+      assert(!still.shadow);
+      if (silent.shadow) altered++;
+    }
+    if (voice) assert(10<altered && altered<200);
+    else assert.equal(altered,0);
+  }
 });

@@ -4,7 +4,7 @@
 const stackSwitch=typeof WebAssembly.Suspending==='function' && typeof WebAssembly.promising==='function';
 importScripts(stackSwitch?'fast.js':'engine.js','screen.js','director.js','run.js');
 
-let resolveInput, configure, exited=false, failed=false, onMismatch, dreaming=false;
+let resolveInput, configure, exited=false, failed=false, onMismatch;
 const tell = message => postMessage({message});
 async function fail(error) {
   if (failed) return;
@@ -39,8 +39,7 @@ self.onmessage = ({data}) => {
     configure=null;
     return;
   }
-  if (dreaming && resolveInput && data?.wake) return wake();
-  if (!resolveInput || !validKey(data)) return;
+  if (!resolveInput || !(validKey(data) || data?.foresee || data?.wake)) return;
   const accept = resolveInput;
   resolveInput = null;
   accept(data);
@@ -84,13 +83,6 @@ function characters(records) {
   return [...slots.values()].sort((a,b)=>b.updated-a.updated);
 }
 
-// A dream runs in a new worker, after the original character has ended.
-// It has no database handle and can never save or replace the real ending.
-function wake(counterfeit=false) {
-  postMessage({frame:counterfeit?{ended:true,counterfeit:true}:{ended:true}});
-  self.close();
-}
-
 let received=0;
 async function load(path) {
   const res=await fetch(path);
@@ -122,7 +114,6 @@ async function boot() {
   // Release the other characters' files before allocating the dungeon.
   records.length=0;
   if (choice.dream) {
-    dreaming=true;
     db.close();
     return play(null,null,choice);
   }
@@ -139,7 +130,7 @@ async function play(db,key,choice) {
   tell('Loading dungeon…');
   const [wasmBinary,data]=await Promise.all([load(stackSwitch?'fast.bin':'game.bin'),load('levels.bin')]);
   const get=k=>checkpoint(db,s=>s.get(k),'readonly');
-  const {dream}=choice;
+  let {dream}=choice;
   let record=choice.resume && await get(key);
   const meta=choice.resume && await get(recoveryKey(key));
   const recovery=meta && !meta.failed ? meta : null;
@@ -165,16 +156,40 @@ async function play(db,key,choice) {
   let pending=[],started=!!recovery,branch,turn=0;
   // Keep a single decision across saves. Its base is an engine snapshot,
   // never the enclosing save record or another dream.
-  let memory=record?.dream;
+  let vision=meta?.vision ?? record?.vision;
+  let memory=vision ? undefined : record?.dream;
+  const labelRow=()=>({key,name,pet,label,count:log.index,updated:Date.now(),vision});
+
+  // The live engine becomes the dream. The last verified prompt on disk
+  // stays untouched. On waking we throw the engine away and recover there.
+  let origin;
+  async function wake(last) {
+    const won=last?.event==='death' && last.phase==='result' && last.detail==='ascended';
+    const result={ended:true};
+    if (origin) {
+      if (won) vision.ascended=last.turn || turn;
+      // A crash before this optional update still leaves the dream spent.
+      try { await checkpoint(db,s=>s.put(origin,recoveryKey(key))); }
+      catch (error) { console.warn('Dream trail unavailable',error); }
+      result.returnTo=key;
+      db.close();
+      done();
+    } else if (won) result.counterfeit=true;
+    postMessage({frame:result});
+    self.close();
+    return new Promise(()=>{}); // never resume a discarded engine
+  }
+
   async function onFrame(frame) {
     const replaying=log.replaying;
     log.check(frame);
+    const level=()=>frame.lines[23].split(/\s+\$| HP:/)[0].trim();
     const previousTurn=turn;
     const clock=frame.lines[23].match(/\bT:(\d+)/)?.[1];
     if (clock) turn=Number(clock);
     // The first playable Astral turn outranks an earlier market or hunt.
     // Use the visible status row, never the dungeon's hidden map.
-    if (!dream && clock && turn>0 && turn>=previousTurn && !branch?.astral && !memory?.astral) {
+    if (!dream && !vision && clock && turn>0 && turn>=previousTurn && !branch?.astral && !memory?.astral) {
       const command=frame.input===1 && !frame.arg;
       const astral=command && frame.lines[23].startsWith('Astral Plane ');
       const hound=command && frame.echo?.[1] && !branch && !memory;
@@ -196,8 +211,11 @@ async function play(db,key,choice) {
       // Menus may obscure the status line. A command with the clock
       // disabled or wrapped can no longer prove the dream is in bounds.
       if (frame.remaining<=0 || turn<previousTurn || (frame.input===1 && !clock)) {
-        wake();
-        return new Promise(()=>{}); // do not resume the abandoned game
+        return wake();
+      }
+      if (origin && frame.input===1 && !frame.arg && clock && frame.cursor) {
+        const offset=turn-vision.turn;
+        if (offset>=0 && offset<64) vision.path[offset]=[level(),...frame.cursor];
       }
     } else if (!replaying) {
       pending.push(log.row);
@@ -212,16 +230,35 @@ async function play(db,key,choice) {
         await checkpoint(db,s=>{
           if (!started && meta?.failed) s.delete(inputRange(key));
           for (const [i,row] of pending.entries()) s.add(row,[key,log.index-pending.length+i]);
-          s.put({key,name,pet,label,count:log.index,updated:Date.now()},recoveryKey(key));
+          s.put(labelRow(),recoveryKey(key));
         });
         pending=[];
         started=true;
       }
     }
-    postMessage({frame});
-    const next=await new Promise(resolve=>{resolveInput=resolve;});
-    log.begin(next);
-    return next;
+    if (!dream && vision) frame.vision=vision;
+    if (!dream && !vision && started && clock && turn>0 && turn>=previousTurn &&
+        ((frame.input===1 && !frame.arg) || frame.market)) frame.canDream=true;
+    for (;;) {
+      postMessage({frame});
+      const next=await new Promise(resolve=>{resolveInput=resolve;});
+      if (next.wake && dream) return wake();
+      if (next.foresee && frame.canDream) {
+        // Debit before displaying a single future turn. No keys from this
+        // point are appended to the real character's input log.
+        vision={turn,level:level(),path:[]};
+        origin=labelRow();
+        await checkpoint(db,s=>s.put(origin,recoveryKey(key)));
+        dream=vision;
+        delete frame.canDream;
+        frame.remaining=64;
+      } else if (validKey(next)) {
+        if (origin && frame.market && turn===vision.turn && (next==='y' || next==='n'))
+          vision.reply={stall:frame.market.name,yes:next==='y'};
+        log.begin(next);
+        return next;
+      }
+    }
   }
   let done;
   const ended=new Promise(resolve=>{done=resolve;});
@@ -230,8 +267,7 @@ async function play(db,key,choice) {
       exited=true;
       if (log.replaying) return fail(new ReplayMismatch('Replay ended early'));
       // Only a native final result can award a dream ascension.
-      if (dream) return wake(!files && last?.event==='death' &&
-        last.phase==='result' && last.detail==='ascended');
+      if (dream) return wake(files ? null : last);
       let chronicle;
       if (branch) {
         // A missing or unreadable dream must never undo a real death.
@@ -252,7 +288,7 @@ async function play(db,key,choice) {
       const commit=dream=>checkpoint(db,s=>{
         s.delete(inputRange(key));
         s.delete(recoveryKey(key));
-        if (files) s.put({key,name,files,label,dream,updated:Date.now()},key);
+        if (files) s.put({key,name,files,label,dream,vision,updated:Date.now()},key);
         else {
           s.delete(key);
           if (dream) s.put({key:lastDream,label:'Dream · '+name+' · '+dream.label,
@@ -268,7 +304,9 @@ async function play(db,key,choice) {
       }
       db.close();
       done();
-      postMessage({frame:{...frame,ended:true,saved:!!files,chronicle,dream:files?undefined:memory}});
+      const victory=!files && last?.event==='death' && last.phase==='result' && last.detail==='ascended';
+      postMessage({frame:{...frame,ended:true,saved:!!files,chronicle,dream:files?undefined:memory,
+        victory,vision,finalTurn:last?.turn}});
     }
   });
   await ended;

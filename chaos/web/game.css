@@ -25,7 +25,7 @@ h1,h2 {font:normal 30px Georgia,serif; letter-spacing:-.03em}
 h1 svg {fill:none; color:var(--gold); width:38px; stroke:currentColor; stroke-width:1.8; margin-right:10px}
 nav,.row {gap:6px}
 nav button,#dismiss,#alternatives button {background:transparent; border-color:transparent; color:var(--muted)}
-nav #save {border-color:var(--rule); padding-inline:20px; color:var(--paper)}
+nav #save {font-variant-numeric:tabular-nums; border-color:var(--rule); padding-inline:20px; color:var(--paper)}
 #where {color:var(--muted); font:14px ui-monospace,monospace; gap:16px}
 #entry {display:flex; align-items:center; flex-direction:column; justify-content:safe center; overflow:auto; gap:10px;
   background:radial-gradient(ellipse 50% 60% at 50% 35%,#192c3a00,#0b1018),radial-gradient(ellipse 38% 46% at 50% 35%,#192c3a,transparent)}
@@ -273,4 +273,14 @@ input:focus {outline:1px solid var(--gold)}
 
 #loading .primary+p {color:var(--muted);font:15px/1.4 system-ui;max-width:min(90vw,25em)}
 #loading:has(.primary+p) pre {max-height:38dvh}
-#save:not([data-key]) {padding-inline:6px;color:var(--gold);font-variant-numeric:tabular-nums}
+main:has(.dreaming) nav #save {padding-inline:6px; color:var(--gold)}
+
+#vision {padding:14px; margin:12px 0; background:#241c2b; border-radius:8px}
+#vision h3 {font:21px Georgia,serif; color:#ffc0d5; margin:0}
+#vision p {color:#e8dae1; font-size:16px; margin:8px 0 14px}
+#vision button {width:100%; min-height:44px}
+#distort {display:flex; gap:8px; align-items:center; min-height:44px; color:var(--muted)}
+#distort input {accent-color:var(--gold); width:18px; height:18px}
+#message.split {text-shadow:-1px 0 #fb649585,1px 0 #66d7ff94}
+.dreaming #world {border-color:#e890ae; box-shadow:0 0 15px #ea77a233}
+@media(max-width:355px) {nav button,nav #save {padding-inline:5px}}

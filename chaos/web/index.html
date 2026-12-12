@@ -67,6 +67,11 @@
     <dialog id="history" aria-label="Echoes">
       <div class="row"><h2>Echoes</h2><button id="closeHistory">Close</button></div>
       <p id="condition"></p>
+      <section id="vision" hidden>
+        <h3>Borrow the next 64 turns</h3>
+        <p id="price"></p>
+        <button class="primary" id="foresee">Spend my dream</button>
+      </section>
       <ol id="entries"></ol>
     </dialog>
     <dialog id="commands" aria-label="Commands">
@@ -83,6 +88,7 @@
     <dialog id="keyboard">
       <div class="row"><strong>Game keys</strong><button id="dismiss">Close</button></div>
       <div id="letters"></div>
+      <label id="distort"><input type="checkbox" id="distortions" checked> Dream distortions</label>
       <p>Tap a tile to step or your character to look underfoot. Press <kbd>#</kbd> for commands. Use the arrows or <kbd>yuhjklbn</kbd> to move, <kbd>.</kbd> to wait and <kbd>?</kbd> for game help.</p>
     </dialog>
     <div id="error" role="alert" hidden></div>

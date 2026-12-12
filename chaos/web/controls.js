@@ -160,3 +160,32 @@ export async function selectChoice(menu,key,step) {
   }
   return step(key);
 }
+
+// A second reading of a quiet turn. The original frame, terminal, targets
+// and controls never change. Derive the effect from this turn, not the RNG.
+export function perception(frame,level,turn,text,previous) {
+  if (frame.input!==COMMAND || frame.arg || frame.remaining || !turn) return {text};
+  const [, , ,sanity,effects]=frame.echo||[];
+  const offset=turn-frame.vision?.turn;
+  const future=frame.vision?.path?.[offset];
+  const odds=sanity<15?14:sanity<35?37:effects?71:0;
+  const hash=Math.imul(turn,2654435761)>>>0;
+  const leak=odds && ((hash ^ (hash>>>16))>>>0)%odds===0;
+  const heard=/^You (hear |see here |smell )/.test(text) && !/[?\n]/.test(text);
+  if (!future && (!leak || (text && !heard))) return {text};
+  const step=future || previous;
+  let shadow;
+  if (step && step[0]===level) {
+    const [,x,y]=step;
+    const [cx,cy]=frame.cursor;
+    if ((cx!==x || cy!==y) && frame.tiles.some(([a,b,,g,bg])=>
+        a===x && b===y && bg==null && (g==='·' || g==='.'))) shadow=[x,y];
+  }
+  if (!leak && !shadow) return {text};
+  if (!text && shadow && offset===1 && future) text='You remember standing there.';
+  // At low Sanity the narration slips into first person. When the Chaos
+  // is present, or the other path crosses ours, someone speaks with us.
+  const voice=effects || future ? 'We' : 'I';
+  if (heard) text=voice+text.slice(3);
+  return {shadow,text,split:heard,afterimage:!!leak && !shadow && !future};
+}

@@ -25,7 +25,7 @@ export function step(key) {
 }
 export function finish(frame,end,enterDream) {
     const title=document.createElement('h2');
-    title.textContent=frame.saved?'Game saved':'Run ended';
+    title.textContent=frame.saved?'Game saved':frame.victory?'You ascended':'Run ended';
     const subtitle=end.querySelector('p');
     subtitle.textContent=frame.saved?'Choose your character under Saved games to continue.':'';
     end.prepend(title);
@@ -39,6 +39,15 @@ export function finish(frame,end,enterDream) {
       details.append(summary,record);
       subtitle.replaceWith(details);
     } else end.prepend(document.getElementById('scene'));
+    if (frame.vision?.ascended && !frame.saved) {
+      const race=document.createElement('p');
+      const delta=frame.finalTurn-frame.vision.ascended;
+      race.textContent=!frame.victory?'Only your double ascended.'
+        :delta===0?'You and your double reached the altar together.'
+        :delta<0?'You beat your double by '+(-delta)+(-delta===1?' turn.':' turns.')
+        :'Your double reached the altar first. Your ascension is real.';
+      title.after(race);
+    }
     if (frame.dream) {
       const {label,turn}=frame.dream;
       const again=document.createElement('button');

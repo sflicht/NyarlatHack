@@ -1,13 +1,18 @@
 import {start,step,finish} from './transport.js';
 import {COMMAND,DIRECTION,TARGET,EXTENDED,LINE,QUESTION,PAGE,PICK,MULTI,MORE,
-        escape,catalogue,search,shortcut,itemList,perform,characterPrompt,chooseCharacter,readChoices,selectChoice} from './controls.js';
+        escape,catalogue,search,shortcut,itemList,perception,perform,characterPrompt,chooseCharacter,readChoices,selectChoice} from './controls.js';
 // Render only what the game printed. The game owns every choice, including item actions.
 const $ = id => document.getElementById(id);
 const map = $('map'), terminal = $('terminal'), panel = $('panel'), keyboard = $('keyboard');
 const atlas = new Image();
-atlas.src = '/atlas.png';
 let ids, frame, busy = true, overview = false, textView = false;
-let center, unit, anchor;
+let center, unit, anchor, reflection, previous, position;
+const distortions=$('distortions');
+try { distortions.checked=localStorage.getItem('nyarlathack-clear')!=='yes'; } catch {}
+distortions.onchange=()=>{
+  try { localStorage.setItem('nyarlathack-clear',distortions.checked?'no':'yes'); } catch {}
+  render();
+};
 const arrows = ['y','k','u','h','.','l','b','j','n'];
 const color = ['#a1b3d0','#ef8172','#92d08a','#e4bb76','#8ba9fa','#dc98e8','#79d5d5','#faf1db'];
 
@@ -90,7 +95,7 @@ function entrance() {
 }
 
 function draw() {
-  if (!frame || !map.clientWidth) return;
+  if (!frame || frame.ended || !map.clientWidth) return;
   if (textView) {
     // The original screen is 80 columns wide. On a phone, keep the
     // cursor in view without moving the surrounding controls.
@@ -146,6 +151,12 @@ function draw() {
     if ((active && frame.input===COMMAND) || bg===4) {
       ctx.fillStyle=bg===4?'#245777':'#8c6744'; ctx.fillRect(a+1,b+1,u-2,u-2);
     }
+    if (active && reflection?.afterimage && !overview && g==='@' && id!==undefined) {
+      ctx.save();
+      ctx.globalAlpha=0.32;
+      sprite(ctx,id,a+Math.round(u/10),b,u);
+      ctx.restore();
+    }
     if (id!==undefined) sprite(ctx,id,a,b,u);
     else {
       ctx.fillStyle=color[fg%8]||'#fff';
@@ -158,6 +169,16 @@ function draw() {
     if (frame.echo?.[1]===y && frame.echo[0]===x && y>0) {
       ctx.strokeStyle='#f5a1c4'; ctx.lineWidth=u>16?3:1;
       ctx.strokeRect(a+1,b+1,u-2,u-2);
+    }
+    // The reflection is paint on the floor. It has no hitbox or target.
+    if (!overview && id===ids.floor && reflection?.shadow?.[0]===x && reflection.shadow[1]===y) {
+      ctx.save();
+      ctx.translate(a+u,b);
+      ctx.scale(-1,1);
+      ctx.globalAlpha=0.36;
+      const double=onCursor?.[3]==='@' ? ids['t'+onCursor[2]] : ids.hero;
+      sprite(ctx,double ?? ids.hero,0,0,u);
+      ctx.restore();
     }
     if (active) {
       ctx.strokeStyle='#ffe4a0'; ctx.lineWidth=u>16?2:1;
@@ -209,6 +230,7 @@ const actions=$('actions'), prompts=$('prompt'), pad=$('pad'), answer=$('answer'
 const palette=$('commands'), filter=$('search'), results=$('results');
 let book, tab, priorMessage, lastCommand;
 
+const heelHint="Hound’s Heel marks your Sanity. It won’t summon your pet.";
 function menu(lines,input) {
   const scroll=panel.scrollTop;
   const page=lines.find(s=>/\(\d+ of \d+\)/.test(s))||'';
@@ -231,6 +253,11 @@ function menu(lines,input) {
       if (!item && (input===PICK || input===MULTI)) div.className='heading';
       panel.append(div);
     }
+  }
+  if (lines.some(line=>line.includes("Hound's Heel"))) {
+    const note=document.createElement('small');
+    note.textContent=heelHint;
+    panel.append(note);
   }
   panel.scrollTop=keep?scroll:0;
 }
@@ -324,6 +351,7 @@ function choices(message) {
 }
 
 let journal;
+const onAstral=()=>frame.lines[23].startsWith('Astral Plane ');
 const historyDialog=$('history');
 $('memories').onclick=()=>{
   // These are memories of observations, never a scan of hidden monsters.
@@ -331,7 +359,8 @@ $('memories').onclick=()=>{
   const pets=frame.tiles.filter(t=>t[4]===4);
   const nearby=pets.filter(t=>Math.max(Math.abs(t[0]-x),Math.abs(t[1]-y))===1);
   const status=[];
-  if (frame.echo) status.push('Sanity '+frame.echo[3]+' / 100');
+  const sanity=frame.echo?.[3] ?? frame.market?.sanity;
+  if (sanity!=null) status.push('Sanity '+sanity+' / 100');
   if (pets.length) status.push(nearby.length+' of '+pets.length+' visible pets beside you');
   $('condition').textContent=status.join('  ·  ');
   const entries=$('entries');
@@ -343,7 +372,18 @@ $('memories').onclick=()=>{
     line.append(label,what);
     entries.append(line);
   }
-  if (frame.echo?.[1]) {
+  $('vision').hidden=!frame.canDream;
+  if (frame.canDream) {
+    const cost=onAstral()?'Nyarlathotep offers a race to the altar.'
+      :frame.market?'Try an answer, then choose for real.':'Try a path before you take it.';
+    $('price').textContent=cost+' Wake on this turn even if you die. Spend your one dream now and you give up Dream again after death.';
+  }
+  if (frame.vision) {
+    const v=frame.vision;
+    entry('T'+v.turn,v.ascended?'Your double ascended on turn '+v.ascended+'. Can you beat it?'
+      :'You spent your dream. You woke where you began.');
+  }
+  if (frame.echo?.[1] && frame.input===COMMAND) {
     entry('Now','Bargain while you can see the hound. Retrace a step or stand on an Elder Sign for a free pact. The hunt ends after 60 turns or when you leave this level.');
     const ward=button(entries,'Draw a ward');
     ward.onclick=()=>{
@@ -351,10 +391,15 @@ $('memories').onclick=()=>{
       send(book.commands.find(c=>c.name==='ward'));
     };
   }
-  if (!journal.length) entry('Now','Something is listening for footsteps. Try crossing your own trail.');
-  for (const [turn,text] of [...journal].reverse()) entry('T'+turn,text);
+  if (!journal?.length && !frame.market && !frame.vision) entry('Now','Something is listening for footsteps. Try crossing your own trail.');
+  for (const [turn,text] of [...(journal||[])].reverse()) entry('T'+turn,text);
   historyDialog.showModal();
   historyDialog.scrollTop=0;
+};
+$('foresee').onclick=()=>{
+  if (!frame.canDream || busy) return;
+  historyDialog.close();
+  send({foresee:true});
 };
 $('closeHistory').onclick=()=>historyDialog.close();
 historyDialog.onclose=()=>$('memories').blur();
@@ -364,8 +409,8 @@ function echoNotice(input,arg,turn) {
   band.replaceChildren();
   const [,y,fee,sanity,effects]=frame.echo || [];
   if (frame.journal) journal=frame.journal;
-  $('memories').hidden=!journal;
-  $('memories').disabled=input!==COMMAND || !!arg;
+  $('memories').hidden=!journal && !frame.market && !frame.vision;
+  $('memories').disabled=!frame.market && (input!==COMMAND || !!arg);
   const talk=input===COMMAND && !arg && y;
   const signs=['Whistles can confuse','Doors resist','Hunger quickens','Wards weaken']
     .filter((_,i)=>effects & (1<<i));
@@ -376,10 +421,15 @@ function echoNotice(input,arg,turn) {
     title.textContent='Night Market';
     details.append(title,' · The '+name+' · '+sanity+' Sanity');
     const hint=document.createElement('small');
-    if (collect) hint.textContent='You paid for '+trades+' dreams. Now you can buy back your voice.';
+    if (collect) hint.textContent='You paid for '+trades+' bargains. Now you can buy back your voice.';
     else if (reason) hint.textContent=reason+'.';
+    const reply=frame.vision?.reply;
+    if (!textView && distortions.checked && frame.vision?.turn===turn && reply?.stall===name)
+      hint.textContent='In the dream, you said '+(reply.yes?'yes.':'no.');
+    if (name==='cobbler') hint.textContent+=' Extends any timed speed you have.';
     if (hint.textContent) details.append(hint);
     band.append(details);
+    if (frame.canDream) button(band,'Dream').onclick=$('memories').onclick;
   } else if (talk) {
     const details=document.createElement('div');
     const title=document.createElement('strong');
@@ -394,7 +444,15 @@ function echoNotice(input,arg,turn) {
     if (fee && !canPay) button(band,'Ward').onclick=()=>send(book.commands.find(c=>c.name==='ward'));
     else button(band,'Bargain').onclick=()=>send({bargain:true});
   } else if (input===COMMAND && frame.echo && !arg) {
-    if (signs.length) band.textContent=signs.join(' · ');
+    if (onAstral() && frame.canDream) {
+      band.append('Nyarlathotep offers a race to the altar.');
+      button(band,'Dream').onclick=$('memories').onclick;
+    } else if (turn && frame.vision?.ascended && onAstral()) {
+      const left=frame.vision.ascended-turn;
+      band.textContent=left>0?'Your double ascends in '+left+(left===1?' turn.':' turns.'):'Your double reached the altar. You can still ascend.';
+    } else if (signs.length) band.textContent=signs.join(' · ');
+    else if (frame.lines[0].includes("Hound's Heel"))
+      band.textContent=heelHint;
     else if (turn===1) band.textContent='Find the stairs down (>). Pets are marked in blue.';
   }
   band.hidden=!band.childNodes.length;
@@ -542,12 +600,9 @@ async function enterDream(dream,note,wake) {
   ending={frame,wake};
   try {
     frame=await start(message=>{note.textContent=message;},async()=>({dream}));
-    center=priorMessage=lastCommand=journal=undefined;
+    center=priorMessage=lastCommand=journal=previous=position=undefined;
     overview=textView=false;
     $('view').textContent='Text';
-    $('save').removeAttribute('data-key');
-    $('save').onclick=()=>send({wake:true});
-    $('save').title='Wake up and return to the chronicle';
     busy=false;
     render();
   } catch {
@@ -583,13 +638,22 @@ function render() {
   $('entry').hidden=!entry;
   $('play').hidden=entry;
   $('save').hidden=entry;
-  $('save').disabled=!ending && (input!==COMMAND || !!arg);
-  if (ending) $('save').textContent='Wake · '+frame.remaining;
+  const asleep=frame.remaining!=null;
+  $('save').disabled=!asleep && (input!==COMMAND || !!arg);
+  $('save').textContent=asleep?'Wake · '+frame.remaining:'Save';
+  $('save').title=asleep?(ending?'Wake and return to the chronicle':'Wake and return to your game'):'Save and leave';
+  $('play').classList.toggle('dreaming',asleep);
   $('keys').hidden=entry;
   if (entry) {map.inert=true; buildMenu(); return;}
   $('scene').hidden=false;
 
-  echoNotice(input,arg,Number(lines[23].match(/\bT:(\d+)/)?.[1]));
+  const turn=Number(lines[23].match(/\bT:(\d+)/)?.[1]);
+  const level=lines[23].split(/\s+\$| HP:/)[0].trim();
+  if (input===COMMAND && !arg && turn && position?.turn!==turn) {
+    previous=position?.step;
+    position={turn,step:[level,...cursor]};
+  }
+  echoNotice(input,arg,turn);
   const status=/\bHP:/.test(lines[23]);
   if (status) stats(lines[23],lines[22]);
   const text=lines.slice(0,status?22:24).map(s=>s.trim()).filter(Boolean);
@@ -608,7 +672,9 @@ function render() {
   if (input===DIRECTION && arg) message=({g:'Run',G:'Run to a fork',m:'Move',M:'Run',F:'Fight'})[String.fromCharCode(arg)]+' in which direction?';
   if (input===DIRECTION && !arg && lastCommand && /^In what direction/i.test(message)) message=lastCommand+' · Choose a direction';
   if (input===TARGET) message=(lastCommand==='Travel'?'Travel · ':lastCommand==='Glance'?'Inspect · ':'')+'Tap a tile or move the cursor and select.';
-  msg.textContent=inMenu?'':message;
+  reflection=!textView && distortions.checked ? perception(frame,level,turn,message,previous) : undefined;
+  msg.classList.toggle('split',!!reflection?.split);
+  msg.textContent=inMenu?'':reflection?.text ?? message;
   msg.scrollTop=0;
 
   prompts.replaceChildren();
@@ -642,13 +708,24 @@ async function send(action,offerItems=false) {
   const main=document.querySelector('main');
   main.setAttribute('aria-busy','true');
   try {
-    if (ending && (action.wake || (action==='S' && frame.input===COMMAND))) {
+    if (frame.remaining!=null && (action.wake || (action==='S' && frame.input===COMMAND))) {
       frame=await step({wake:true});
+    } else if (action.foresee && frame.canDream) {
+      frame=await step({foresee:true});
     } else if (creation && !textView) {
       const choice=await selectChoice(creation,action,step);
       if (!choice) {busy=false;return;}
       frame=choice;
     } else frame=await perform(frame,action,step);
+    if (frame.returnTo) {
+      const resume=frame.returnTo;
+      $('play').hidden=document.querySelector('nav').hidden=true;
+      $('loading').hidden=false;
+      const note=$('loading').querySelector('p');
+      note.textContent='Waking…';
+      center=priorMessage=lastCommand=journal=previous=position=undefined;
+      frame=await start(message=>{note.textContent=message;},async()=>({resume}));
+    }
     const picker=!frame.ended && offerItems && itemList(frame);
     if (picker) frame=await step(picker);
     creation=frame.ended ? null : await readChoices(frame,step,creation);
@@ -691,16 +768,18 @@ document.addEventListener('click',e=>{
     if (keyboard.open) keyboard.close();
     b.blur();
     if (b.dataset.key==='#' && frame?.input===COMMAND) showCommands();
+    else if (b.id==='save' && frame.remaining!=null) send({wake:true});
     else send(b.dataset.key,actions.contains(b));
   }
 });
 document.addEventListener('keydown',e=>{
   if (!$('newGame').hidden) return;
+  if (keyboard.open) return;
   if (e.target.closest('input') && !palette.open) {
     if (e.key==='Escape') { e.preventDefault(); send(escape); }
     return;
   }
-  if(historyDialog.open || palette.open || keyboard.open || e.isComposing || !frame || frame.ended || e.metaKey || e.altKey || e.key==='Tab') return;
+  if(historyDialog.open || palette.open || e.isComposing || !frame || frame.ended || e.metaKey || e.altKey || e.key==='Tab') return;
   if (e.target.closest('button') && ['Enter',' '].includes(e.key)) return;
   let key=({ArrowUp:'k',ArrowDown:'j',ArrowLeft:'h',ArrowRight:'l',Escape:'\x1b',Enter:'\r',Backspace:'\x08',Home:'y',PageUp:'u',End:'b',PageDown:'n'})[e.key] ?? e.key;
   if(!map.inert && e.code.startsWith('Numpad') && /^[1-9]$/.test(e.key)) key=arrows[(2-Math.floor((e.key-1)/3))*3+(e.key-1)%3];
@@ -753,6 +832,10 @@ arrows.forEach((key,i)=>{
 });
 new ResizeObserver(draw).observe(map);
 try {
+  // A restored background tab need not open saves or allocate a worker.
+  while (document.hidden)
+    await new Promise(resolve=>document.addEventListener('visibilitychange',resolve,{once:true}));
+  atlas.src='/atlas.png';
   const [tiles,rows]=await Promise.all([fetch('/tiles.json').then(r=>r.json()),fetch('/commands.json').then(r=>r.json()),atlas.decode()]);
   ids=tiles;
   book=catalogue(rows);

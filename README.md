@@ -71,10 +71,13 @@ depth 10. Returning to the same floor buys it nothing. Whistles, fountains,
 hunger, wards and doors can still change. At game over, answer yes to
 **what watched you** or download the browser chronicle to see what happened.
 
-In the standalone game, **Dream again** lets you revisit one decision
-after a run ends. Change your answer or try to save the hound. Reach
-the Astral Plane and the dream begins there. Can you offer the Amulet
-at the right altar in 64 turns? The original ending stands.
+In the standalone game, open **Echoes → Spend my dream** to play up to
+64 turns and wake back at this one. Take a step in the dream. Wake and
+wait instead. Watch the square where you would have been.
+
+You can save that dream for the Astral Plane and race your double to
+the altar. Or keep it until the end and use **Dream again** to revisit
+one turning point. Only your waking character can win.
 
 [The first haunting](docs/milestone2.md) · [Whistles and fountains](docs/next-use-ordinary.md) ·
 [Director and replay](chaos/README.md) · [Evidence and limits](docs/project-status.md)

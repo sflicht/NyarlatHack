@@ -279,3 +279,49 @@ test('storage pressure drops the optional memory before sacrificing the actual s
   assert.equal(next.slots.length,1);
   assert.equal((await next.choose({resume:next.slots[0].key})).frame.turn,3);
 });
+
+test('a living player can spend the only dream at a market and recover the unanswered offer',async()=>{
+  for (const end of ['wake','die','save','ascend','expire','reload']) {
+    const records=new Map();
+    const live=await open(records);
+    await live.choose({name:'Dreamer',pet:'cat'});
+    await live.send('n');
+    const {frame:offer}=await live.send('.');
+    assert(offer.canDream);
+    const first=await live.send({foresee:true});
+    assert.equal(first.frame.remaining,64);
+    assert.deepEqual(first.frame.lines,offer.lines);
+    assert(!first.frame.canDream);
+    const [{key}]=(await open(records)).slots;
+    const count=records.size;
+    let next=await live.send('y');
+    assert.equal(next.frame.remaining,63);
+    if (end==='expire') {
+      for(let i=0;i<63;i++) next=await live.send('.');
+    } else if (end!=='reload') {
+      next=await live.send({wake:{wake:true},die:'q',save:'S',ascend:'A'}[end]);
+    }
+    if(end!=='reload') {
+      assert.equal(next.frame.returnTo,key);
+      assert.equal(next.frame.ended,true);
+    }
+    assert.equal(records.size,count);
+    const again=await open(records);
+    const {frame:real}=await again.choose({resume:key});
+    assert.deepEqual(real.lines,offer.lines);
+    assert.deepEqual(real.market,offer.market);
+    assert.equal(real.remaining,undefined);
+    assert(!real.canDream);
+    assert.equal(real.vision.turn,2);
+    assert.deepEqual(real.vision.reply,end==='reload'?undefined:{stall:'cobbler',yes:true});
+    assert.equal(!!real.vision.ascended,end==='ascend');
+    assert.equal((await again.send('n')).frame.turn,3);
+    assert((await again.send('S')).frame.saved);
+    const last=await open(records);
+    const resumed=await last.choose({resume:key});
+    assert(!resumed.frame.canDream);
+    assert.equal(resumed.frame.vision.turn,2);
+    assert(!(await last.send('q')).frame.dream);
+    assert.equal(records.size,0);
+  }
+});
