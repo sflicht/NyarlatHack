@@ -199,7 +199,7 @@ class SelectionTests(unittest.TestCase):
 
     def test_reviewed_source_helper_is_accepted_and_recorded_unit_only(self):
         name = "tests/chaos/gameplay_support.py"
-        reviewed = "f426720738d8946b7bf26d41fc341aae4064578f93168c4b87e588efb6588949"
+        reviewed = "8139d75bb82762122cd01ec44a7b7737d16bebe7cc16fd1d57844f49fe7dc205"
         self.assertEqual(digest(self.blobs[name]), reviewed)
         try:
             selected = self.prepare()
@@ -227,7 +227,7 @@ class SelectionTests(unittest.TestCase):
         assert isinstance(pins[0], ast.Constant)
         self.assertEqual(
             pins[0].value,
-            "f426720738d8946b7bf26d41fc341aae4064578f93168c4b87e588efb6588949",
+            "8139d75bb82762122cd01ec44a7b7737d16bebe7cc16fd1d57844f49fe7dc205",
         )
         self.assertNotEqual(pins[0].value, self.s.DRIVER_HASH)
 

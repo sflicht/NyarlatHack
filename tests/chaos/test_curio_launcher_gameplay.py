@@ -337,9 +337,15 @@ class CurioLauncherGameplayTests(unittest.TestCase):
             while pending:
                 pid = pending.pop()
                 p = Path(f"/proc/{pid}")
-                children = [
-                    int(x) for x in (p / f"task/{pid}/children").read_text().split()
-                ]
+                if selection.mode == "archived":
+                    # The historical driver predates child_pids.
+                    children = [
+                        int(x) for x in (p / f"task/{pid}/children").read_text().split()
+                    ]
+                else:
+                    from gameplay_support import child_pids
+
+                    children = child_pids(pid)
                 pending.extend(children)
                 argv = [
                     a.decode() for a in (p / "cmdline").read_bytes().split(b"\0") if a
