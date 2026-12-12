@@ -90,7 +90,9 @@ function draw() {
   if (!frame || !map.clientWidth || textView) return;
   const {tiles, cursor} = frame;
   const w = map.width = map.clientWidth, h = map.height = map.clientHeight;
-  const mid = (h - $('message').offsetHeight)/2;
+  const inset = overview ? 50 : 0;
+  const height = h - $('message').offsetHeight - inset;
+  const mid = inset + height / 2;
   const ctx = map.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   const glow = ctx.createRadialGradient(w/2,mid,0,w/2,mid,Math.max(w,h)*0.64);
@@ -103,14 +105,19 @@ function draw() {
   center = onCursor || hero || center || visible[0];
   const xs=visible.map(t=>t[0]), ys=visible.map(t=>t[1]);
   const left=Math.min(...xs), right=Math.max(...xs), top=Math.min(...ys), bottom=Math.max(...ys);
-  const fit = Math.min((w-20)/(right-left+1),(mid*2-18)/(bottom-top+1));
-  unit = overview ? Math.max(4,Math.min(32,Math.floor(fit))) : w<550 || h<450 ? 32 : w>1100 ? 56 : 48;
+  const fit = Math.floor(Math.min((w-12)/(right-left+1), (height-12)/(bottom-top+1)));
+  const preferred = w<550 || h<450 ? 32 : w>1100 ? 56 : 48;
+  unit = overview ? Math.max(2,Math.min(32,fit)) : preferred;
   function axis(lo, hi, focus, span) {
-    if (overview || (hi-lo+2)*unit<=span) return (lo+hi)/2;
-    return focus;
+    // Center a small room. Pan only once the explored area fills this axis.
+    const radius = (span-12)/unit/2 - 0.5;
+    if (hi-lo <= 2*radius) return (lo+hi)/2;
+    return Math.max(lo+radius, Math.min(focus,hi-radius));
   }
-  anchor = [Math.round(w/2-(axis(left,right,center[0],w)+0.5)*unit),
-            Math.round(mid-(axis(top,bottom,center[1],mid*2)+0.5)*unit)];
+  anchor = [
+    Math.round(w/2 - (axis(left,right,center[0],w)+0.5)*unit),
+    Math.round(mid - (axis(top,bottom,center[1],height)+0.5)*unit),
+  ];
   const u=unit;
   for (const [x,y,t,g,bg,fg] of visible) {
     const a=anchor[0]+x*u, b=anchor[1]+y*u;
@@ -161,7 +168,10 @@ function stats(line, name) {
   const summary = document.createElement('div'); summary.className='summary';
   summary.textContent=depth+' · T'+turn;
   const rest = document.createElement('small');
-  rest.textContent=name.replace(/^.*? St:/,'St:').replace(/\s+/g,' ')+'\n'+line.replace(/(HP|Pw):-?\d+\(\d+\)|T:\d+/g,'').replace(depth,'').replace(/^Dlvl:\d+/,'').trim().replace(/\s+/g,' ');
+  const attributes=name.replace(/^.*? St:/,'St:').replace(/\s+/g,' ');
+  const details=line.split(/T:\d+/)[0].replace(/(HP|Pw):-?\d+\(\d+\)/g,'')
+    .replace(depth,'').replace(/^Dlvl:\d+/,'').trim().replace(/\s+/g,' ');
+  rest.textContent=attributes+'\n'+details;
   const effects = line.split(/T:\d+/)[1]?.trim();
   if (effects) {
     const alert = document.createElement('strong');
@@ -312,7 +322,10 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(key.length!==1 || key.charCodeAt(0)>127) return;
-  if(e.ctrlKey) key=String.fromCharCode(key.toUpperCase().charCodeAt(0)&31);
+  if (e.ctrlKey) {
+    key=String.fromCharCode(key.toUpperCase().charCodeAt(0)&31);
+    if (['\x00','\x03','\x1a'].includes(key)) return;
+  }
   e.preventDefault();
   if(!e.repeat || arrows.includes(key)) send(key);
 });
