@@ -269,3 +269,7 @@ input:focus {outline:1px solid var(--gold)}
   #choices.many kbd {display:none}
 }
 @media(max-height:580px){#entry #scene {display:none}}
+
+#loading .primary+p {color:var(--muted);font:15px/1.4 system-ui;max-width:min(90vw,25em)}
+#loading:has(.primary+p) pre {max-height:38dvh}
+#save:not([data-key]) {padding-inline:6px;color:var(--gold);font-variant-numeric:tabular-nums}

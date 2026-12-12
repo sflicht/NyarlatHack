@@ -84,7 +84,12 @@ class OrdinaryDefaultTests(unittest.TestCase):
         choice = self.choice(run)
         self.assertEqual(
             {k: choice[k] for k in ("v", "haunt", "next_use", "whispers")},
-            dict(v=6, haunt=True, next_use=True, whispers=dict(backend="m1", seed=0)),
+            dict(
+                v=6,
+                haunt=True,
+                next_use=True,
+                whispers=dict(backend="adaptive", seed=0),
+            ),
         )
         self.assertEqual(
             choice["m2"],
@@ -107,7 +112,7 @@ class OrdinaryDefaultTests(unittest.TestCase):
                 haunt_pack=None,
                 haunt_sha256=None,
                 next_use=False,
-                whispers=dict(backend="m1", seed=0),
+                whispers=dict(backend="adaptive", seed=0),
             ),
         )
         for flags, haunt, next_use in (
@@ -171,11 +176,11 @@ class OrdinaryDefaultTests(unittest.TestCase):
         self.assert_next_use(False)
         self.assertFalse((run / "ordinary-choice.json").exists())
 
-    def test_m1_menu_recorded_and_followed_on_restore(self):
-        # #1 M1: --seed picks the menu seed; explicit whisper flags opt out.
+    def test_adaptive_menu_recorded_and_followed_on_restore(self):
+        # Explicit whisper flags opt out. --seed still controls next-use.
         run, result = self.fresh("seeded", "--ordinary", "--seed", "9")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.choice(run)["whispers"], dict(backend="m1", seed=9))
+        self.assertEqual(self.choice(run)["whispers"], dict(backend="adaptive", seed=9))
         record = (run / "ordinary-choice.json").read_bytes()
         result = self.run_cli("--ordinary", "--reuse-run-dir", str(run))
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -194,6 +199,30 @@ class OrdinaryDefaultTests(unittest.TestCase):
                 run, result = self.fresh("-".join(flags), "--ordinary", *flags)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIsNone(self.choice(run)["whispers"])
+
+    def test_restore_rebuilds_the_recorded_policy_from_the_same_history(self):
+        from test_director import append
+        from test_ordinary_m1 import dl1_opening, dl2_arrival
+
+        rows = dl1_opening() + dl2_arrival()
+        rows.append(dict(rows[-1], event="backtrack", detail="", seq=8))
+        for policy, expected in (
+            ("m1", "door_reluctance"),
+            ("adaptive", "night_market"),
+        ):
+            with self.subTest(policy=policy):
+                run, result = self.fresh(
+                    policy, "--ordinary", "--no-next-use", "--no-haunt"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                record = self.choice(run)
+                record["whispers"]["backend"] = policy
+                (run / "ordinary-choice.json").write_text(json.dumps(record))
+                append(run / "events.jsonl", *rows)
+                result = self.run_cli("--ordinary", "--reuse-run-dir", str(run))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                r = json.loads((run / "whisper.json").read_text())
+                self.assertEqual((r["mutation"], r["id"], r["at"]), (expected, 2, 3))
 
     def test_restore_of_v1_record_keeps_the_pack(self):
         from types import SimpleNamespace
@@ -225,13 +254,13 @@ class OrdinaryDefaultTests(unittest.TestCase):
             no_next_use=False,
         )
         self.assertIsNone(launcher._resolve_choice(args, run))
-        self.assertIsNone(args.m1_seed)
+        self.assertIsNone(args.whispers)
         self.assertEqual(args.next_use_programs, 1)
         record = dict(json.loads(target.read_text()), v=2)
-        for whispers, seed in ((dict(backend="m1", seed=4), 4), (None, None)):
+        for whispers in (dict(backend="m1", seed=4), None):
             target.write_text(json.dumps(dict(record, whispers=whispers)))
             self.assertIsNone(launcher._resolve_choice(args, run))
-            self.assertEqual(args.m1_seed, seed)
+            self.assertEqual(args.whispers, whispers)
             self.assertEqual(args.next_use_programs, 1)
         for version, flags in (
             (3, ()),
@@ -259,6 +288,7 @@ class OrdinaryDefaultTests(unittest.TestCase):
         bad_v2 = [
             dict(base),  # v2 without whispers
             dict(base, whispers=dict(backend="random", seed=0)),
+            dict(base, whispers=dict(backend="adaptive", seed=0)),
             dict(base, whispers=dict(backend="m1", seed="0")),
             dict(base, whispers=dict(backend="m1", seed=-1)),
             dict(base, whispers=dict(backend="m1")),

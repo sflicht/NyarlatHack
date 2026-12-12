@@ -31,8 +31,8 @@ To try the hand-written variation offline, start a fresh game with
 Try turning a corner, then walking back over your own prints. Does the
 hound behave differently? Compare with an ordinary start.
 
-The browser gives the director a day by default. Terminal play uses
-`--ordinary` and defaults to five minutes. Override either with
+The browser and fresh offline `--ordinary` games give the director a day.
+Explicit terminal backends and old M1 runs default to five minutes. Override with
 `--max-runtime SECONDS`. The game can continue afterward.
 
 Save with **Save → Yes**. Keep the run directory and the matching save.

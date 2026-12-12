@@ -19,7 +19,7 @@ export function step(key) {
   worker.postMessage(key);
   return reply;
 }
-export function finish(frame,end) {
+export function finish(frame,end,enterDream) {
     const title=document.createElement('h2');
     title.textContent=frame.saved?'Game saved':'Run ended';
     const subtitle=end.querySelector('p');
@@ -30,10 +30,23 @@ export function finish(frame,end) {
       record.textContent=frame.chronicle.split('\n').slice(3).join('\n').trim();
       subtitle.replaceWith(record);
     } else end.prepend(document.getElementById('scene'));
+    if (frame.dream) {
+      const {label,turn}=frame.dream;
+      const again=document.createElement('button');
+      again.className='primary';
+      again.textContent='Dream again · '+label+' · Turn '+turn;
+      const note=document.createElement('p');
+      note.textContent='Try a different choice for 64 turns. Your ending stays the same.';
+      again.onclick=async()=>{
+        again.disabled=true;
+        await enterDream(frame.dream,note);
+      };
+      title.after(again,note);
+    }
     const restart=document.createElement('button');
     restart.textContent=frame.saved?'Saved games':'Play again';
     end.append(restart);
-    restart.className='primary';
+    if (!frame.dream) restart.className='primary';
     restart.onclick=()=>location.reload();
     if (frame.chronicle) {
       const link=document.createElement('a');

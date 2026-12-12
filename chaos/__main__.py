@@ -222,7 +222,13 @@ def main(argv=None):
         p.add_argument("--poll", type=float, default=0.25, help="seconds, default .25")
         p.add_argument("--max-events", type=int, default=DEFAULT_EVENTS)
         p.add_argument("--max-bytes", type=int, default=DEFAULT_BYTES)
-        p.add_argument("--max-submissions", type=int, default=12)
+        p.add_argument(
+            "--max-submissions",
+            type=int,
+            help="defaults to the full validated schedule"
+            if name == "replay"
+            else "defaults to 12",
+        )
         if name == "pack":
             p.add_argument("name", choices=("ambient", "silence", "ward", "hunger"))
             p.add_argument("--id", type=int, default=1)

@@ -61,11 +61,19 @@ shows your Sanity and the turns you remember. The way the hunt ends can
 change a whistle you find downstairs. Its last note may remember what
 your Sanity was when you prayed, drank or whistled.
 
-A whistle may
-ring on, or a fountain may behave differently. Later the director can
-propose hunger, weaker wards or reluctant doors. You may see only a few
-of these. At game over, answer yes to **what watched you** or download
-the chronicle in the browser to see what happened.
+Keep doubling back and you may dream of a cobbler selling you the steps
+you took twice. He wants 4 Sanity for 40 turns of speed. Walking away
+is free. If you trade often enough, listen for a child in the empty
+market. The child has your voice.
+
+Going deeper gives the Chaos more chances to intervene, starting at
+depth 10. Returning to the same floor buys it nothing. Whistles, fountains,
+hunger, wards and doors can still change. At game over, answer yes to
+**what watched you** or download the browser chronicle to see what happened.
+
+In the standalone game, **Dream again** lets you revisit one decision
+after a run ends. Change your answer or try to save the hound. You
+have 64 turns. The original ending stands.
 
 [The first haunting](docs/milestone2.md) · [Whistles and fountains](docs/next-use-ordinary.md) ·
 [Director and replay](chaos/README.md) · [Evidence and limits](docs/project-status.md)

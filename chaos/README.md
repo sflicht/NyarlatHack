@@ -27,17 +27,19 @@ acceptance and a measured rule effect remain different claims.
 
 ### Current prototype and old-save migration
 
-Ambient now costs **0 mechanical / 1 cosmetic**: at most three deliveries per
-game, each fixed value 1/2/3 once, at least 50 native moves apart. This is a
-prototype, not tuned pacing or continuous full-run presence. Mechanics retain
-the 12-point lifetime ceiling and Sanity gates: curio1, haunt2, hunger3, ward4.
-New games also pace spending by depth by default (#164; see
-[`docs/chaos-protocol.md`](../docs/chaos-protocol.md#pacing-164-on-by-default)).
-Expiry refunds no lifetime spending. Saved cosmetic mask/timestamp survive
-restore; restarting/changing directors or waiting cannot refill them.
+Ambient omens cost one cosmetic point. Each of the three can appear once,
+at least 50 moves apart. The mechanical allowance grows with lost Sanity,
+descent and witnessed events. New depths 10, 14 and every fourth depth
+through 46 each add three points. The [protocol](../docs/chaos-protocol.md#pacing-164-on-by-default)
+defines prices, caps and the transition for earlier saves.
 
-State/save version2 emits ordinary events3 and optional observations4; requests
-remain v1, and journals use policy2 with separate `cosmetic_cost`. Historical
+Fresh offline ordinary games use the adaptive director for up to 24 hours
+and 48 submissions by default. It waits at least 150 turns and two level
+entries between admitted non-ambient rules. A restored M1 run keeps its
+original policy. Replay follows the entire recorded schedule unless capped.
+
+Native state version 5 emits ordinary events v3 and optional observations v4.
+Requests remain v1, and journals use policy2 with separate `cosmetic_cost`. Historical
 v1/v2 logs remain readable offline, **not current replay/publication inputs**.
 Both ordinary and history replay require exact current accepted ACKs matching
 the policy2 journal, including request, native turn/safe, both tariffs and expiry.
@@ -425,13 +427,10 @@ publication, whole-phase sign-off or consequential-vision (#26) completion.
 
 ## Safety and lifecycle limits
 
-- The engine currently allows at most 12 lifetime mechanical cruelty points;
-  ambient costs 0 mechanical / 1 cosmetic, hunger 3 and ward weakening 3.
-  Mechanical capacity starts at 2 and gains one for each
-  ten Sanity points lost. Expiry releases active reservation but **does not refund
-  lifetime spending**. This is conservative prototype policy, not tuned balance.
-- Effects last at most 50 game turns, do not stack by type, and cannot be refreshed
-  while active. Ordinary food eligibility is checked again when hunger is used.
+- Mechanical spending never resets. New depth can raise the allowance.
+  See the [registry](../docs/chaos-protocol.md#registry-engine-owned-prices-and-messages)
+  for prices and durations. Active rule changes cannot be refreshed. Ordinary
+  food eligibility is checked again when hunger is used.
 - Player state survives actual save/restore. If restoring an older save makes
   the event stream go backward relative to already-observed history, the sidecar
   stops for reconciliation; it does not guess which history to discard.

@@ -129,7 +129,7 @@ class EpisodeScopesTests(unittest.TestCase):
             "An unnatural hunger coils in your stomach.",
         )
         ambient = (
-            "The shadows lean closer.",
+            "The shadows lean closer.  Something is listening for footsteps.",
             "Something beyond the walls listens.",
             "For a moment, silence has teeth.",
         )

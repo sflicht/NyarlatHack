@@ -1,8 +1,9 @@
 # Project status, evidence scope and limitations
 
-This page holds the implementation status, evidence scope and limitations that
-used to open the top-level README. The text is moved here unchanged apart from
-link paths. For how to play, start with the [README](../README.md).
+For the current standalone game, see [how to play](../chaos/standalone/README.md),
+[the Night Market and recovery checks](evidence/night-market/README.md)
+and [the comparison on 138 games](measurements/night-market/README.md).
+The milestone reports below document earlier builds.
 
 ## Milestone 2 summary
 

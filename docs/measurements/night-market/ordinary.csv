@@ -1,0 +1,17 @@
+run,role,turns,maxlvl,points,doors,trades,death
+m01,Brd,399,4,430,1,,killed by a gnome
+m02,Brd,669,5,320,1,,killed by a giant bat
+m03,Brd,1178,3,284,1,,killed by a dagger
+m04,Brd,237,4,234,0,187/5,killed by a dwarf
+m05,Brd,426,4,402,1,,killed by a gnome lord
+m06,Brd,4500,1,52,0,,died of starvation
+m07,Brd,3050,1,323,0,,killed by a jackal
+m08,Brd,1762,7,708,1,1246/5,killed by a rothe
+m09,Brd,6821,1,3763,0,,"killed by a manes, while fainted from lack of food"
+m10,Brd,1417,6,846,0,760/5,killed by a battle-bat
+mad01,Mad,129,3,157,0,127/6,"killed by a hobbit, while praying"
+mad02,Mad,896,4,249,0,884/5,"killed by a giant bat, while praying"
+mad03,Mad,1381,5,1166,0,516/6,killed by a fog cloud
+mad04,Mad,784,3,436,0,781/5,killed by an iguana
+mad05,Mad,659,4,306,0,645/6,"killed by a dwarf, while praying"
+mad06,Mad,871,6,459,0,141/6,killed by a fall onto poison spikes

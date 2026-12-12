@@ -1,4 +1,4 @@
-// NyarlatHack ordinary play, seed 0. NetHack General Public License.
+// NyarlatHack ordinary play. NetHack General Public License.
 // The worker calls this only while the game is paused for input. C owns all
 // admissions, costs, time limits and effects. Only the host writes proposals.
 var Director = (() => {
@@ -43,51 +43,13 @@ return {
 `;
   }
   const omen = {v:1, id:1, mutation:'ambient', value:1, duration:0, telegraph:1, at:1};
-  const menu = [
-    // name, cost, max sanity, value, max duration, telegraph
-    ['ward_efficacy', 3, 80, 50, 50, 2],
-    ['hunger_rate', 3, 90, 2, 50, 3],
-    ['door_reluctance', 1, 100, 50, 300, 4]
-  ];
-
-  // OrdinaryBackend uses Python Random("m1:0:id:at") for each slot.
-  // Convert the string and its SHA-512 to little-endian limbs, seed MT19937,
-  // and sample high bits with rejection, even for a one-element menu.
-  async function slotRandom(label) {
-    const seed = new TextEncoder().encode(label);
-    const hash = await crypto.subtle.digest('SHA-512', seed);
-    const n = 16 + Math.ceil(seed.length / 4);
-    const bytes = new Uint8Array(n * 4);
-    bytes.set(seed, bytes.length - seed.length - 64);
-    bytes.set(new Uint8Array(hash), bytes.length - 64);
-    const key = new DataView(bytes.buffer);
-    const mt = new Uint32Array(624);
-    const mix = (x, a) => Math.imul(x ^ (x >>> 30), a);
-    mt[0] = 19650218;
-    for (let j = 1; j < 624; j++) mt[j] = mix(mt[j - 1], 1812433253) + j;
-    let i = 1;
-    for (let k = 0; k < 624 + 623; k++) {
-      const j = k % n;
-      mt[i] = k < 624
-        ? (mt[i] ^ mix(mt[i-1], 1664525)) + key.getUint32(4 * (n - 1 - j)) + j
-        : (mt[i] ^ mix(mt[i-1], 1566083941)) - i;
-      if (++i === 624) { mt[0] = mt[623]; i = 1; }
-    }
-    mt[0] = 0x80000000;
-    i = 0;
-    return size => {
-      for (;;) {
-        const y = (mt[i] & 0x80000000) | (mt[(i+1)%624] & 0x7fffffff);
-        let x = mt[i] = mt[(i+397)%624] ^ (y >>> 1) ^ ((y & 1) ? 0x9908b0df : 0);
-        i = (i+1)%624;
-        x ^= x >>> 11;
-        x ^= (x << 7) & 0x9d2c5680;
-        x ^= (x << 15) & 0xefc60000;
-        x = (x ^ (x >>> 18)) >>> Math.clz32(size);
-        if (x < size) return x;
-      }
-    };
-  }
+  const stalls = ['','locksmith','bird seller','surgeon','lamplighter','tailor','cobbler','child'];
+  const outcomes = {
+    accepted:'You traded away 4 Sanity.',
+    collected:'You recovered 8 Sanity and sounded the alarm.',
+    declined:'You walked away.',
+    unavailable:'The stalls were closed.'
+  };
 
   const envelope = n => 'next_use-envelope' + (n === 1 ? '' : '.' + n) + '.json';
   const hex = v => v.toString(16).padStart(16, '0');
@@ -100,7 +62,8 @@ return {
       this.anchors = new Map();
       this.journal = [];
       this.expires = new Map();
-      this.submitted = restored ? 0 : 1;
+      this.lastOffer = this.sales = this.submitted = 0;
+      this.resetCues();
       if (restored) {
         if (![footsteps, retrace].includes(this.read('haunting.lua'))) throw Error('Haunting pack mismatch');
         this.pending = JSON.parse(this.read('whisper.json'));
@@ -131,9 +94,82 @@ return {
       if (!this.anchors.has(voice)) this.anchors.set(voice, {voice,turn:e.turn,sanity:e.sanity,seq:e.seq});
     }
 
+    // Reconstruct this short memory from the same public events on restore.
+    // Only an admitted rule starts a quiet interval. Declining still counts
+    // as a visit, but only actual purchases can summon the child.
+    resetCues() {
+      this.cues = new Map();
+      this.kills = this.prayers = this.doors = 0;
+      this.food = this.doorTurn = this.door = undefined;
+    }
+
+    cue(value,e,what) {
+      this.cues.delete(value);
+      this.cues.set(value,what+' on turn '+e.turn);
+    }
+
+    learn(e) {
+      const {event,phase,detail,turn}=e;
+      if (event==='ack' && e.status==='accepted') {
+        this.submitted++;
+        if (e.mutation==='ambient') return;
+        this.invoice=undefined;
+        if (e.mutation==='night_market') {
+          this.invoice=e.id;
+          this.lastOffer=e.value;
+          const reason=this.cues.get(e.value);
+          this.offer={name:stalls[e.value],sanity:e.sanity,reason,
+            trades:this.sales,collect:e.value===7};
+          if (reason) this.note(e,reason+'. The '+stalls[e.value]+' remembers.');
+        }
+        this.lastVisit={turn,entries:this.entries};
+        this.resetCues();
+      }
+      if (event==='apply' && phase==='result' && this.invoice && e.last_id===this.invoice) {
+        if (!detail.startsWith('market:')) return;
+        const result=detail.slice(7);
+        if (!Object.hasOwn(outcomes,result)) return;
+        if (result==='accepted' && this.lastOffer===7 || result==='collected' && this.lastOffer!==7) return;
+        if (result==='accepted') this.sales++;
+        if (result==='collected') this.sales=0;
+        this.note(e,'The '+stalls[this.lastOffer]+'. '+outcomes[result]);
+        this.invoice=undefined;
+      }
+      if (event==='pray' && detail==='confirmed' && phase==='attempt') {
+        this.prayers++;
+        this.cue(3,e,'You prayed');
+      }
+      if (event==='kill' && phase==='attempt' && ++this.kills>=3) this.cue(5,e,'You fought');
+      if (event==='eat' && phase==='attempt') this.food=turn;
+      if (event==='backtrack' && phase==='result') this.cue(6,e,'You doubled back');
+    }
+
+    choice() {
+      const e=this.event;
+      if (!e || this.entries<2 || !e.budget) return;
+      if (this.lastVisit && (e.turn-this.lastVisit.turn<150 || this.entries-this.lastVisit.entries<2)) return;
+      const {hp,hp_max,power,power_max}=e.vitals||{};
+      const hurt=hp>0 && 2*hp<=hp_max;
+      const drained=power_max>=6 && 3*power<=power_max;
+      if (e.budget>=2) {
+        const preferences=[this.sales>=2 && e.sanity<=92 && 7,
+          hurt && 3,drained && 4,...Array.from(this.cues.keys()).reverse()];
+        const value=preferences.find(n=>n && n!==this.lastOffer && (n===7 || e.sanity>=54));
+        if (value) return {mutation:'night_market',value,duration:0,telegraph:12};
+      }
+      const ready=name=>!(this.expires.get(name)>e.turn);
+      if (this.prayers>=2 && e.budget>=3 && e.sanity<=80 && ready('ward_efficacy'))
+        return {mutation:'ward_efficacy',value:50,duration:45,telegraph:2};
+      if (e.turn-this.food<=150 && 2*hp>hp_max && e.budget>=3 && e.sanity<=90 && ready('hunger_rate'))
+        return {mutation:'hunger_rate',value:2,duration:35,telegraph:3};
+      if (this.doors>=2 && ready('door_reluctance'))
+        return {mutation:'door_reluctance',value:50,duration:150,telegraph:4};
+    }
+
     ingest(e) {
       if (e.seq !== ++this.seq || this.seq > 50000) throw Error('Invalid event sequence or event limit');
       this.latest = e;
+      this.learn(e);
       // Only the engine can close the hunt. A kill *attempt*, a missing
       // monster, and an interrupted whistle are not evidence of an outcome.
       if (e.event === 'pray' && e.detail === 'confirmed') this.anchor(e,'P');
@@ -148,6 +184,8 @@ return {
         }
         if (this.hunting && memories.has(e.detail)) {
           this.memory = memories.get(e.detail);
+          if (this.memory===step) this.cue(2,e,'The hound joined you');
+          if (this.memory===flight) this.cue(6,e,'The hunt ended');
           const entry = {
             bound_cost:'You gave up 2 Sanity. The hound joined your pack.',
             bound_ward:'The Elder Sign paid the toll. The hound joined your pack.',
@@ -173,7 +211,21 @@ return {
       }
       if (e.event === 'observation') {
         const o = e.observation;
-        if (o.stage === 'enabled' || o.operation === 'door_open') return;
+        if (o.stage === 'enabled') return;
+        if (o.operation === 'door_open') {
+          if (o.stage==='started') this.door={root:e.seq,turn:e.turn,safe:e.safe};
+          else if (this.door && this.door.root===o.root_seq && this.door.turn===e.turn && this.door.safe===e.safe) {
+            if (o.stage==='notice') this.door.seen=['opened','resisted'].includes(o.fact);
+            else if (o.stage==='completed') {
+              if (this.door.seen && this.doorTurn!==e.turn) {
+                this.doorTurn=e.turn;
+                if (++this.doors>=2) this.cue(1,e,'You tried another door');
+              }
+              this.door=undefined;
+            }
+          }
+          return;
+        }
         if (o.stage === 'started') {
           this.roots.push({root:e.seq});
           if (this.roots.length > 32) this.roots.shift();
@@ -190,6 +242,7 @@ return {
               if (!this.anchors.has(r.family))
                 this.note(e,r.family==='W'?'You heard the whistle.':'You drank refreshing water.');
               this.anchor(e,r.family);
+              if (r.family==='W') this.cue(2,e,'You whistled');
             }
           }
         }
@@ -197,6 +250,7 @@ return {
       }
       this.event = e;
       if (e.event === 'session') this.roots = [];
+      if (['session','level_enter','level_leave','death'].includes(e.event)) this.door=undefined;
       if (e.event === 'safe_point' && e.detail === 'level_enter') this.entries++;
       if (e.event === 'death' && e.phase === 'result') this.done = true;
       if (e.event === 'ack') {
@@ -214,26 +268,12 @@ return {
       this.write('curio.lua', lastNote(source,anchor));
     }
 
-    async whisper() {
-      // Leave the next safe point free for a curio that is still waiting.
-      if (!this.closed && this.has('curio.lua')) return;
-      const e = this.event;
-      if (!e || this.entries < 2 || this.pending || this.chosen === e.safe) return;
-      const options = menu.filter(([name,cost,max]) => e.budget >= cost && e.sanity <= max
-        && !(this.expires.get(name) > e.turn));
-      if (!options.length) {
-        const c = e.cosmetic;
-        if (c.seen !== 7 && (!c.seen || e.turn - c.last_turn >= 50)) this.chosen = e.safe;
-        return;
-      }
-      if (this.submitted >= 12) { this.done = true; return; }
-      this.chosen = e.safe;
-      const id = e.last_id + 1, at = e.safe + 1;
-      const pick = await slotRandom(`m1:0:${id}:${at}`);
-      const [mutation,,,value,max,telegraph] = options[pick(options.length)];
-      this.pending = {v:1, id, at, mutation, value, duration:1+pick(max), telegraph};
-      this.write('whisper.json', this.pending);
-      this.submitted++;
+    whisper() {
+      if (this.pending || this.submitted>=48 || (!this.closed && this.has('curio.lua'))) return;
+      const offer=this.choice();
+      if (!offer) return;
+      this.pending={v:1,id:this.event.last_id+1,at:this.event.safe+1,...offer};
+      this.write('whisper.json',this.pending);
     }
 
     nextUse() {
@@ -299,7 +339,7 @@ return {
         if (this.done || this.offset < size) return;
         this.remember();
         this.nextUse();
-        await this.whisper();
+        this.whisper();
       } catch (error) {
         this.done = true;
         console.warn('Offline director stopped', error);

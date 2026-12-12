@@ -24,13 +24,16 @@ import time
 from .director import (
     DEFAULT_BYTES,
     DEFAULT_EVENTS,
+    AdaptiveBackend,
     EventReader,
     Mailbox,
     OrdinaryBackend,
     RandomBackend,
     ScheduleBackend,
     State,
-    eligible,
+    choose_live,
+    default_submissions,
+    ingest_live,
     secure_open,
 )
 from .haunt import DEFAULT_PACK as HAUNT_DEFAULT
@@ -52,7 +55,7 @@ def add_parser(sub):
     p.add_argument(
         "--backend",
         choices=("pack", "random"),
-        help="default pack; a fresh --ordinary run defaults to the #1 M1 menu",
+        help="default pack, or an adaptive director for fresh ordinary play",
     )
     p.add_argument(
         "--pack",
@@ -119,14 +122,18 @@ def add_parser(sub):
     p.add_argument(
         "--max-runtime",
         type=float,
-        help="director seconds, default 86400 in browser or 300 in terminal; game continues",
+        help="director seconds, default 86400 in browser or offline adaptive play, otherwise 300",
     )
     p.add_argument(
         "--poll", type=float, default=0.25, help="director poll seconds, default .25"
     )
     p.add_argument("--max-events", type=int, default=DEFAULT_EVENTS)
     p.add_argument("--max-bytes", type=int, default=DEFAULT_BYTES)
-    p.add_argument("--max-submissions", type=int, default=12)
+    p.add_argument(
+        "--max-submissions",
+        type=int,
+        help="proposal cap, default 48 for adaptive play, otherwise 12",
+    )
     p.add_argument(
         "--ordinary",
         action="store_true",
@@ -171,8 +178,8 @@ def add_parser(sub):
     )
 
 
-def _m1_default(args):
-    """#1 M1: --ordinary with no explicit whisper option (--seed allowed)."""
+def _ordinary_whispers(args):
+    """--ordinary with no explicit whisper option (--seed allowed)."""
     return (
         args.ordinary
         and args.backend is None
@@ -185,7 +192,8 @@ def _configuration(args):
     if (
         not 0 < args.max_runtime <= 86400
         or not 0.01 <= args.poll <= 60
-        or min(args.max_events, args.max_bytes, args.max_submissions) < 1
+        or min(args.max_events, args.max_bytes) < 1
+        or (args.max_submissions is not None and args.max_submissions < 1)
     ):
         raise ValueError("invalid director limits")
     from .author_config import resolve as resolve_author
@@ -204,10 +212,13 @@ def _configuration(args):
         getattr(args, name, None) is not None
         for name in ("author_provider", "author_model", "api_key_env")
     )
-    m1 = _m1_default(args)
     if args.backend in ("pack", None):
-        if (args.seed is not None and not m1) or args.ordinary_food:
+        if (
+            args.seed is not None and not _ordinary_whispers(args)
+        ) or args.ordinary_food:
             raise ValueError("random options require random backend")
+        if args.seed is not None and not 0 <= args.seed < 2**63:
+            raise ValueError("ordinary seed must be an unsigned 63-bit integer")
         raw = (
             Path(__file__).parent / "packs" / ((args.pack or "ambient") + ".json")
         ).read_bytes()
@@ -215,8 +226,7 @@ def _configuration(args):
         request.update(
             id=1 if args.id is None else args.id, at=1 if args.at is None else args.at
         )
-        # #1 M1: play() swaps in OrdinaryBackend when the fresh record (or a
-        # restored v2 record) selects it; the pack is the pre-M1 fallback.
+        # play() replaces this fallback when the run records a director.
         backend = ScheduleBackend([request])
     else:
         if any(x is not None for x in (args.pack, args.at, args.id)):
@@ -500,7 +510,8 @@ def _read_choice(directory):
     if whispers is not None and (
         not isinstance(whispers, dict)
         or set(whispers) != {"backend", "seed"}
-        or whispers["backend"] != "m1"
+        or whispers["backend"] not in ("m1", "adaptive")
+        or (whispers["backend"] == "adaptive" and version < 6)
         or type(whispers["seed"]) is not int
         or not 0 <= whispers["seed"] < 2**63
     ):
@@ -540,13 +551,13 @@ def _resolve_choice(args, restore_dir):
     author = getattr(args, "author", None)
     author_flags = getattr(args, "author_flags", False)
     args.author = None
+    args.whispers = None
     args.next_use_programs = 1
     args.next_use_repair = False
     args.next_use_broad = False
     args.next_use_ring = False
     if restore_dir is not None:
         record = _read_choice(restore_dir)
-        args.m1_seed = None
         # Restore follows the record; the environment is not re-read. Explicit
         # authoring flags must match what the run recorded.
         from .author_config import from_record
@@ -566,13 +577,13 @@ def _resolve_choice(args, restore_dir):
             raise ValueError("restore options conflict with the run's recorded choice")
         whispers = record.get("whispers")
         if whispers is not None and (
-            not _m1_default(args)
+            not _ordinary_whispers(args)
             or (args.seed is not None and args.seed != whispers["seed"])
         ):
             raise ValueError("restore options conflict with the run's recorded choice")
         if whispers is None and args.seed is not None and args.backend is None:
             raise ValueError("restore options conflict with the run's recorded choice")
-        args.m1_seed = None if whispers is None else whispers["seed"]
+        args.whispers = whispers
         if record["haunt"]:
             pack = args.haunt if args.haunt is not None else record["haunt_pack"]
             if _pack_digest(pack) != record["haunt_sha256"]:
@@ -588,7 +599,6 @@ def _resolve_choice(args, restore_dir):
             # A v5 record keeps C's rules: no ring.
             args.next_use_ring = record["m2"].get("ring", False)
         return None
-    args.m1_seed = None
     args.authoring = None
     if not args.ordinary:
         # Model authoring is an --ordinary feature: plain play validates the
@@ -601,9 +611,10 @@ def _resolve_choice(args, restore_dir):
     if haunt is None:
         args.haunt = HAUNT_DEFAULT
     args.next_use = next_use is not False
-    args.m1_seed = (
-        (0 if args.seed is None else args.seed) if _m1_default(args) else None
-    )
+    if _ordinary_whispers(args):
+        args.whispers = dict(
+            backend="adaptive", seed=0 if args.seed is None else args.seed
+        )
     args.next_use_programs = 3 if args.next_use else 1
     args.next_use_repair = args.next_use
     args.next_use_broad = args.next_use
@@ -614,9 +625,7 @@ def _resolve_choice(args, restore_dir):
         "cap": 3,
         **dict.fromkeys(M2_FLAGS, args.next_use),
     }
-    record["whispers"] = (
-        None if args.m1_seed is None else {"backend": "m1", "seed": args.m1_seed}
-    )
+    record["whispers"] = args.whispers
     if author is not None:
         record["v"] = 7
         record["author"] = author.record()
@@ -657,10 +666,7 @@ def _validate_startup_pending(backend, state, pending):
 
 def _observe(reader, state, box, backend, *, next_use=False):
     for event in reader.read(allow_observations=next_use):
-        # Match the opt-in live loop; observations are not legacy whisper state.
-        if event.get("v") in (2, 4) and event.get("event") == "observation":
-            continue
-        state.ingest(event)
+        ingest_live(state, backend, event)
     if reader.tail:
         raise ValueError("incomplete existing event history; reconcile before restore")
     if state.ended:
@@ -706,9 +712,8 @@ def _offline_loop(box, backend, reader, state, args, ready):
         # Authoring tasks have their own deadlines after scheduling ends.
         whispers = time.monotonic() < deadline or first
         for event in reader.read(allow_observations=getattr(args, "next_use", False)):
-            if event.get("v") in (2, 4) and event.get("event") == "observation":
+            if not ingest_live(state, backend, event):
                 continue
-            state.ingest(event)
             if lane is not None:
                 lane.note(event)
             if hound is not None:
@@ -736,19 +741,11 @@ def _offline_loop(box, backend, reader, state, args, ready):
             hound.poll(safe=state.safe)
         done = False
         if whispers and not pending:
-            request = None
-            if isinstance(backend, (ScheduleBackend, OrdinaryBackend)):
-                request = backend.next(state)
             if isinstance(backend, ScheduleBackend):
+                request = backend.next(state)
                 done = request is None and not getattr(args, "next_use", False)
-            elif (
-                request is None
-                and state.latest
-                and last_choice != state.safe
-                and eligible(state, backend.ordinary_food)
-            ):
-                last_choice = state.safe
-                request = backend.choose(state, state.last_id + 1, state.safe + 1)
+            else:
+                request, last_choice = choose_live(state, backend, last_choice)
             if request:
                 if submitted >= args.max_submissions:
                     done = True
@@ -1023,7 +1020,8 @@ def play(args):
         args.ordinary = True
         if args.game_args or args.game != Path("dnethack"):
             raise ValueError("browser play uses the standard game")
-    if args.max_runtime is None:
+    default_runtime = args.max_runtime is None
+    if default_runtime:
         args.max_runtime = 86400 if tiled else 300
     backend, root, executable = _configuration(args)
     refused = _refuse_ordinary_over_save(args, root)
@@ -1032,8 +1030,16 @@ def play(args):
     curio = _curio_preflight(args)
     restore_dir = _directory(args) if args.reuse_run_dir is not None else None
     choice = _resolve_choice(args, restore_dir)
-    if args.m1_seed is not None:
-        backend = OrdinaryBackend(args.m1_seed)
+    if args.whispers is not None:
+        if args.whispers["backend"] == "adaptive":
+            args.seed = args.whispers["seed"]
+            backend = AdaptiveBackend(args.seed)
+            if default_runtime and args.author is None:
+                args.max_runtime = 86400
+        else:
+            backend = OrdinaryBackend(args.whispers["seed"])
+    if args.max_submissions is None:
+        args.max_submissions = default_submissions(backend)
     authoring = _authoring_startup(args, choice, root, restore_dir)
     haunt = _haunt_preflight(args)
     directory = restore_dir if restore_dir is not None else _directory(args)

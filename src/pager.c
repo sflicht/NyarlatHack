@@ -988,10 +988,10 @@ bad_data_file:	impossible("'data' file in wrong format");
 		char *encyc_header = "Encyclopedia entry:";
 		if(wizard)
 			encyc_header = "Encyclopedia entry for ";
-		putstr(*printwindow, 0, "\n");
+		putstr(*printwindow, 0, "");
 		putstr(*printwindow, 0, encyc_header);
 		if(wizard) putstr(*printwindow, 0, dbase_str);
-		putstr(*printwindow, 0, "\n");
+		putstr(*printwindow, 0, "");
 	    for (i = 0; i < entry_count; i++) {
 		if (!dlb_fgets(buf, BUFSZ, fp)) goto bad_data_file;
 		if ((ep = index(buf, '\n')) != 0) *ep = 0;

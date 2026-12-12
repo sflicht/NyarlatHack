@@ -369,7 +369,18 @@ function echoNotice(input,arg,turn) {
   const talk=input===COMMAND && !arg && y;
   const signs=['Whistles can confuse','Doors resist','Hunger quickens','Wards weaken']
     .filter((_,i)=>effects & (1<<i));
-  if (talk) {
+  if (frame.market) {
+    const {name,sanity,reason,trades,collect}=frame.market;
+    const details=document.createElement('div');
+    const title=document.createElement('strong');
+    title.textContent='Night Market';
+    details.append(title,' · The '+name+' · '+sanity+' Sanity');
+    const hint=document.createElement('small');
+    if (collect) hint.textContent='You paid for '+trades+' dreams. Now you can buy back your voice.';
+    else if (reason) hint.textContent=reason+'.';
+    if (hint.textContent) details.append(hint);
+    band.append(details);
+  } else if (talk) {
     const details=document.createElement('div');
     const title=document.createElement('strong');
     title.textContent='Echo hound';
@@ -426,7 +437,12 @@ function responseControls(input,arg,all) {
       button(actions,'Help','?');
       cancel();
       break;
-    case QUESTION: choices(all); cancel(); break;
+    case QUESTION:
+      if (frame.market) {
+        button(prompts,frame.market.collect?'Sound the alarm':'Pay 4 Sanity','y');
+        button(prompts,'Walk away','n');
+      } else { choices(all); cancel(); }
+      break;
     case MULTI:
       button(prompts,'All','.');
       button(prompts,'None','-');
@@ -464,7 +480,7 @@ function welcome(inBrowser,slots=[]) {
     saves.hidden=false;
     saves.textContent='Saved games';
     for (const slot of slots) {
-      const resume=button(saves,slot.label);
+      const resume=button(saves,(slot.interrupted?'Continue · ':'')+slot.label);
       resume.value='resume';
       resume.dataset.resume=slot.key;
       resume.formNoValidate=true;
@@ -517,6 +533,30 @@ function buildMenu() {
   $('stage').focus({preventScroll:true});
 }
 
+// The original chronicle stays in the page while a new worker plays a
+// temporary branch. Waking restores the same ending and download.
+let ending;
+async function enterDream(dream,note) {
+  if (busy) return;
+  busy=true;
+  ending=frame;
+  try {
+    frame=await start(message=>{note.textContent=message;},async()=>({dream}));
+    center=priorMessage=lastCommand=journal=undefined;
+    overview=textView=false;
+    $('view').textContent='Text';
+    $('save').removeAttribute('data-key');
+    $('save').onclick=()=>send({wake:true});
+    $('save').title='Wake up and return to the chronicle';
+    busy=false;
+    render();
+  } catch {
+    note.textContent='This dream could not be recovered. Your chronicle is still here.';
+    ending=undefined;
+    busy=false;
+  }
+}
+
 function render() {
   document.querySelector('nav').hidden=false;
   $('loading').hidden=true;
@@ -524,7 +564,13 @@ function render() {
     $('entry').hidden=$('play').hidden=document.querySelector('nav').hidden=true;
     $('where').textContent='';
     $('loading').hidden=false;
-    finish(frame,$('loading'));
+    if (ending) {
+      frame=ending;
+      ending=undefined;
+      $('loading').querySelector('h2').textContent='You wake.';
+      $('loading').querySelector('button').remove();
+      $('loading').querySelector('p').remove();
+    } else finish(frame,$('loading'),enterDream);
     return;
   }
   const {lines,tiles,cursor,input,arg}=frame;
@@ -539,7 +585,8 @@ function render() {
   $('entry').hidden=!entry;
   $('play').hidden=entry;
   $('save').hidden=entry;
-  $('save').disabled=input!==COMMAND || !!arg;
+  $('save').disabled=!ending && (input!==COMMAND || !!arg);
+  if (ending) $('save').textContent='Wake · '+frame.remaining;
   $('keys').hidden=entry;
   if (entry) {map.inert=true; buildMenu(); return;}
   $('scene').hidden=false;
@@ -597,14 +644,16 @@ async function send(action,offerItems=false) {
   const main=document.querySelector('main');
   main.setAttribute('aria-busy','true');
   try {
-    if (creation && !textView) {
+    if (ending && (action.wake || (action==='S' && frame.input===COMMAND))) {
+      frame=await step({wake:true});
+    } else if (creation && !textView) {
       const choice=await selectChoice(creation,action,step);
       if (!choice) {busy=false;return;}
       frame=choice;
     } else frame=await perform(frame,action,step);
-    const picker=offerItems && itemList(frame);
+    const picker=!frame.ended && offerItems && itemList(frame);
     if (picker) frame=await step(picker);
-    creation=await readChoices(frame,step,creation);
+    creation=frame.ended ? null : await readChoices(frame,step,creation);
     busy=false;
     render();
   } catch (err) {

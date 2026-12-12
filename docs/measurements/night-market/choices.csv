@@ -1,0 +1,120 @@
+run,turn,id,safe,old,pre_safe,pre_safe_seq,pre_turn,first_new,matching,validated,allowed_values
+asce1,1261,3,6,door_reluctance,night_market:5,160,night_market:5,door_reluctance,53,True,"['door_reluctance', 'night_market:1', 'night_market:5', 'night_market:6']"
+asce1,1728,4,8,door_reluctance,quiet,234,quiet,quiet,34,True,['quiet']
+asce1,2416,5,11,door_reluctance,night_market:6,502,night_market:6,night_market:5,213,True,"['night_market:1', 'night_market:5', 'night_market:6']"
+asce1,2636,6,13,door_reluctance,quiet,539,quiet,quiet,17,True,['quiet']
+ash03,568,2,9,door_reluctance,night_market:6,130,night_market:6,door_reluctance,10,True,"['door_reluctance', 'night_market:6']"
+beech,384,2,4,door_reluctance,quiet,36,quiet,night_market:2,5,True,"['night_market:2', 'quiet']"
+beech,695,3,6,door_reluctance,quiet,124,quiet,quiet,5,True,['quiet']
+bell01,419,2,8,door_reluctance,night_market:6,65,night_market:6,night_market:6,10,True,"['night_market:6', 'quiet']"
+bell03,19,2,4,door_reluctance,quiet,27,quiet,night_market:2,5,True,"['night_market:2', 'quiet']"
+bell03,197,3,6,door_reluctance,quiet,71,quiet,quiet,6,True,['quiet']
+bell03,632,4,10,door_reluctance,door_reluctance,175,door_reluctance,night_market:1,29,True,"['door_reluctance', 'night_market:1']"
+bell06,1514,2,10,door_reluctance,night_market:3,159,night_market:3,door_reluctance,11,True,"['door_reluctance', 'night_market:3']"
+binder02,25,2,3,door_reluctance,night_market:6,14,night_market:6,night_market:6,3,True,['night_market:6']
+binder04,79,2,3,door_reluctance,night_market:1,27,night_market:1,night_market:1,3,True,['night_market:1']
+binder04,1085,3,5,door_reluctance,quiet,131,quiet,quiet,90,True,['quiet']
+binder04,1171,4,7,door_reluctance,quiet,146,quiet,quiet,3,True,['quiet']
+brook01,339,2,5,door_reluctance,quiet,63,quiet,quiet,15,True,['quiet']
+brook04,399,2,5,door_reluctance,door_reluctance,88,door_reluctance,door_reluctance,5,True,['door_reluctance']
+brook05,1114,2,5,door_reluctance,night_market:3,144,night_market:5,night_market:5,2,True,"['night_market:3', 'night_market:5']"
+brook08,64,2,3,door_reluctance,quiet,20,quiet,night_market:6,10,True,"['night_market:6', 'quiet']"
+compat04,927,2,7,door_reluctance,door_reluctance,139,door_reluctance,door_reluctance,78,True,"['door_reluctance', 'quiet']"
+compat04,1077,3,9,door_reluctance,quiet,172,quiet,quiet,2,True,['quiet']
+compat06,237,2,7,door_reluctance,quiet,63,quiet,quiet,7,True,['quiet']
+compat06,547,3,9,door_reluctance,quiet,113,quiet,quiet,3,True,['quiet']
+compat06,903,4,10,door_reluctance,quiet,133,quiet,quiet,6,True,['quiet']
+dream01,43,2,3,hunger_rate,night_market:6,18,night_market:6,night_market:6,3,True,['night_market:6']
+dream01,734,3,6,door_reluctance,night_market:3,108,night_market:5,night_market:6,52,True,"['night_market:3', 'night_market:5', 'night_market:6']"
+dream02,394,2,3,door_reluctance,night_market:6,39,night_market:6,night_market:6,3,True,['night_market:6']
+dream02,791,3,5,door_reluctance,quiet,96,quiet,quiet,4,True,['quiet']
+dream02,919,4,7,ward_efficacy,quiet,115,quiet,quiet,11,True,['quiet']
+dream03,378,2,3,hunger_rate,night_market:6,78,night_market:6,night_market:6,3,True,['night_market:6']
+dream03,690,3,6,door_reluctance,quiet,110,quiet,quiet,11,True,['quiet']
+dream03,829,4,8,door_reluctance,quiet,134,quiet,quiet,2,True,['quiet']
+dream04,145,2,3,ward_efficacy,night_market:6,31,night_market:6,night_market:6,3,True,['night_market:6']
+dream04,814,3,6,door_reluctance,quiet,76,quiet,quiet,14,True,['quiet']
+dream05,118,2,3,door_reluctance,night_market:6,22,night_market:6,night_market:6,3,True,['night_market:6']
+dream05,551,3,6,door_reluctance,night_market:6,68,night_market:6,night_market:5,6,True,"['night_market:5', 'night_market:6']"
+dream07,332,2,3,door_reluctance,night_market:6,39,night_market:6,night_market:6,3,True,['night_market:6']
+dream07,844,3,6,door_reluctance,quiet,97,quiet,quiet,8,True,['quiet']
+dream11,49,2,3,hunger_rate,quiet,18,quiet,night_market:6,3,False,"['night_market:6', 'quiet']"
+dream11,809,3,5,door_reluctance,quiet,34,quiet,quiet,5,True,['quiet']
+dream12,209,2,3,hunger_rate,night_market:3,46,night_market:5,night_market:6,26,True,"['night_market:3', 'night_market:5', 'night_market:6']"
+dream13,195,3,4,door_reluctance,night_market:6,48,night_market:6,night_market:6,3,True,['night_market:6']
+dream13,339,4,7,ward_efficacy,quiet,84,quiet,quiet,20,True,['quiet']
+dream13,632,5,10,door_reluctance,quiet,126,quiet,quiet,5,True,['quiet']
+dream17,430,2,3,hunger_rate,night_market:6,54,night_market:6,night_market:6,33,True,"['night_market:5', 'night_market:6']"
+dream17,504,3,5,door_reluctance,quiet,68,quiet,quiet,6,True,['quiet']
+dream18,159,2,3,hunger_rate,night_market:3,29,night_market:5,night_market:6,8,True,"['night_market:3', 'night_market:5', 'night_market:6']"
+dream23,397,2,4,door_reluctance,night_market:5,82,night_market:5,night_market:5,1,False,['night_market:5']
+fir,561,2,7,door_reluctance,night_market:6,149,night_market:6,door_reluctance,10,True,"['door_reluctance', 'night_market:6']"
+harp03,12,2,3,door_reluctance,quiet,12,quiet,quiet,3,True,['quiet']
+harp03,385,3,6,door_reluctance,quiet,47,quiet,quiet,3,True,['quiet']
+harp08,1202,2,9,door_reluctance,night_market:5,140,night_market:3,door_reluctance,26,True,"['door_reluctance', 'night_market:1', 'night_market:3', 'night_market:5', 'night_market:6']"
+harp08,1491,3,11,door_reluctance,quiet,170,quiet,quiet,8,True,['quiet']
+jade,314,2,3,door_reluctance,quiet,29,quiet,night_market:6,16,True,"['night_market:6', 'quiet']"
+jade2,404,2,4,door_reluctance,door_reluctance,80,door_reluctance,door_reluctance,3,True,['door_reluctance']
+jade3,173,2,5,door_reluctance,night_market:6,62,door_reluctance,door_reluctance,4,True,"['door_reluctance', 'night_market:6']"
+jade3,364,3,8,door_reluctance,night_market:1,127,quiet,night_market:1,19,True,"['night_market:1', 'quiet']"
+onyx,982,2,6,door_reluctance,night_market:3,99,night_market:3,door_reluctance,44,True,"['door_reluctance', 'night_market:1', 'night_market:3', 'night_market:6']"
+onyx2,783,2,7,door_reluctance,night_market:2,103,door_reluctance,door_reluctance,4,True,"['door_reluctance', 'night_market:2']"
+onyx2,1236,3,9,door_reluctance,quiet,184,quiet,quiet,17,True,['quiet']
+onyx2,2372,4,12,door_reluctance,quiet,267,quiet,quiet,24,True,['quiet']
+pearl2,130,2,8,door_reluctance,door_reluctance,169,door_reluctance,door_reluctance,3,True,['door_reluctance']
+pearl3,138,2,7,door_reluctance,night_market:2,203,door_reluctance,door_reluctance,4,True,"['door_reluctance', 'night_market:2']"
+pearl5,299,2,5,door_reluctance,quiet,163,quiet,door_reluctance,1,False,['door_reluctance']
+pearl5,474,3,11,door_reluctance,night_market:2,239,night_market:2,night_market:2,3,True,['night_market:2']
+pearl5,798,4,15,door_reluctance,door_reluctance,328,door_reluctance,door_reluctance,28,True,['door_reluctance']
+river,1237,3,6,door_reluctance,night_market:5,194,night_market:5,door_reluctance,62,True,"['door_reluctance', 'night_market:1', 'night_market:5', 'night_market:6']"
+slate2,332,2,5,door_reluctance,quiet,85,quiet,quiet,11,True,['quiet']
+slate7,322,2,4,door_reluctance,night_market:5,51,night_market:5,night_market:5,2,False,['night_market:5']
+slate7,524,3,8,hunger_rate,night_market:6,77,night_market:6,night_market:6,7,True,"['night_market:5', 'night_market:6', 'quiet']"
+slate7,915,4,10,door_reluctance,quiet,105,quiet,quiet,7,True,['quiet']
+slate7,1374,5,13,door_reluctance,night_market:3,140,night_market:3,night_market:4,5,True,"['night_market:3', 'night_market:4']"
+slate7,2084,6,15,door_reluctance,quiet,201,quiet,quiet,34,True,['quiet']
+snow,661,2,4,door_reluctance,night_market:1,95,night_market:1,night_market:6,43,True,"['night_market:1', 'night_market:2', 'night_market:3', 'night_market:5', 'night_market:6']"
+snow,1033,3,9,door_reluctance,night_market:2,169,night_market:2,night_market:2,4,True,['night_market:2']
+snow,1436,4,16,door_reluctance,night_market:1,371,night_market:1,night_market:2,15,True,"['night_market:1', 'night_market:2']"
+snow,1996,5,18,door_reluctance,quiet,449,quiet,quiet,6,True,['quiet']
+song01,1041,2,6,door_reluctance,door_reluctance,180,quiet,door_reluctance,4,True,['door_reluctance']
+song01,1310,3,9,door_reluctance,quiet,228,quiet,quiet,4,True,['quiet']
+spring02,754,2,5,door_reluctance,night_market:5,119,night_market:5,night_market:6,53,True,"['night_market:5', 'night_market:6']"
+spring03,61,2,3,door_reluctance,quiet,17,quiet,night_market:6,7,True,"['night_market:6', 'quiet']"
+spring04,276,2,5,door_reluctance,door_reluctance,84,door_reluctance,door_reluctance,19,True,['door_reluctance']
+spring04,629,3,7,door_reluctance,quiet,110,quiet,quiet,9,True,['quiet']
+spring05,200,2,3,door_reluctance,night_market:3,17,night_market:6,night_market:6,2,True,"['night_market:3', 'night_market:6']"
+spring07,36,2,3,door_reluctance,quiet,18,quiet,night_market:6,8,True,"['night_market:6', 'quiet']"
+spring10,255,2,3,door_reluctance,night_market:3,52,night_market:6,night_market:6,6,True,"['night_market:3', 'night_market:6']"
+spring11,388,2,6,door_reluctance,door_reluctance,70,door_reluctance,door_reluctance,27,True,"['door_reluctance', 'quiet']"
+spring14,956,2,4,door_reluctance,night_market:1,168,night_market:1,night_market:1,108,True,"['night_market:1', 'night_market:5', 'night_market:6']"
+spring14,1048,3,7,door_reluctance,quiet,193,quiet,quiet,3,True,['quiet']
+spring15,938,2,5,door_reluctance,night_market:3,113,night_market:5,night_market:6,32,True,"['night_market:1', 'night_market:3', 'night_market:5', 'night_market:6']"
+spring17,574,2,5,door_reluctance,night_market:5,118,night_market:5,night_market:1,62,True,"['night_market:1', 'night_market:5', 'night_market:6']"
+spring18,89,2,3,door_reluctance,quiet,19,quiet,night_market:6,8,True,"['night_market:6', 'quiet']"
+spring27,1017,2,3,door_reluctance,night_market:5,130,night_market:6,night_market:5,107,True,"['night_market:1', 'night_market:5', 'night_market:6']"
+spring27,1307,3,9,door_reluctance,night_market:6,185,night_market:6,night_market:6,16,True,"['night_market:1', 'night_market:6']"
+spring29,356,2,8,door_reluctance,night_market:6,125,night_market:6,night_market:1,10,True,"['night_market:1', 'night_market:5', 'night_market:6']"
+trail01,96,2,4,door_reluctance,door_reluctance,39,door_reluctance,door_reluctance,5,True,['door_reluctance']
+trail01,289,3,8,door_reluctance,night_market:5,75,night_market:5,night_market:5,5,True,"['night_market:5', 'quiet']"
+trail02,295,2,7,door_reluctance,door_reluctance,66,door_reluctance,door_reluctance,24,True,"['door_reluctance', 'quiet']"
+trail02,2517,3,10,door_reluctance,quiet,91,quiet,quiet,5,True,['quiet']
+trail03,214,2,3,door_reluctance,quiet,33,quiet,quiet,4,True,['quiet']
+trail03,505,3,6,door_reluctance,door_reluctance,85,door_reluctance,door_reluctance,3,True,['door_reluctance']
+trail03,597,4,8,door_reluctance,quiet,108,quiet,quiet,3,True,['quiet']
+trail03,959,5,11,door_reluctance,quiet,172,quiet,quiet,20,True,['quiet']
+trail03,1105,6,13,door_reluctance,quiet,204,quiet,quiet,5,True,['quiet']
+trail04,811,2,6,door_reluctance,door_reluctance,96,door_reluctance,door_reluctance,3,True,['door_reluctance']
+trail04,2367,3,9,door_reluctance,quiet,199,quiet,quiet,18,True,['quiet']
+trail05,102,2,4,door_reluctance,quiet,24,quiet,quiet,3,True,['quiet']
+trail05,187,3,7,door_reluctance,quiet,42,quiet,quiet,4,True,['quiet']
+trail05,2641,4,9,door_reluctance,quiet,194,quiet,quiet,32,True,['quiet']
+trail06,249,2,4,door_reluctance,quiet,44,quiet,quiet,3,True,['quiet']
+trail06,399,3,7,door_reluctance,quiet,78,quiet,quiet,6,True,['quiet']
+trail06,790,4,10,door_reluctance,night_market:5,138,night_market:5,night_market:6,35,True,"['night_market:1', 'night_market:5', 'night_market:6']"
+trail06,981,5,12,door_reluctance,quiet,167,quiet,quiet,5,True,['quiet']
+trail07,2005,2,5,door_reluctance,door_reluctance,175,door_reluctance,door_reluctance,3,True,['door_reluctance']
+trail07,2561,3,9,door_reluctance,night_market:5,287,night_market:5,night_market:5,6,True,['night_market:5']
+umber2,152,2,5,door_reluctance,door_reluctance,65,door_reluctance,door_reluctance,6,True,['door_reluctance']
+umber2,885,3,9,door_reluctance,quiet,169,quiet,quiet,22,True,['quiet']
+umber2,1333,4,16,door_reluctance,night_market:1,313,night_market:1,night_market:1,3,True,['night_market:1']

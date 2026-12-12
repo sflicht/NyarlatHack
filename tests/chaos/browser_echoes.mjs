@@ -102,3 +102,65 @@ test('the record distinguishes a hunt that ended from a hound that died later',(
   emit('haunting','killed');
   assert.match(game.journal.at(-1)[1], /no longer bargain/);
 });
+
+function entering() {
+  const s=session();
+  const point={safe:2,budget:3,last_id:1,sanity:100,turn:120};
+  s.emit('safe_point','level_enter',{safe:1});
+  s.emit('safe_point','level_enter',point);
+  return {...s,point};
+}
+
+test('the same stairs lead to different stalls based on public evidence',()=>{
+  for(const [reason,count,stall] of [['backtrack',1,6],['kill',3,5],['pray',1,3],['eat',1,0]]) {
+    const {game,emit,point}=entering();
+    for(let i=0;i<count;i++)
+      emit(reason,reason==='pray'?'confirmed':'',{...point,phase:reason==='backtrack'?'result':'attempt'});
+    assert.equal(game.choice()?.value??0,stall);
+  }
+  const {game,emit,point}=entering();
+  assert.equal(game.choice(),undefined);
+  emit('pray','cancelled',point);
+  emit('kill','',{...point,phase:'attempt'});
+  assert.equal(game.choice(),undefined);
+  emit('sanity','',{...point,vitals:{hp:4,hp_max:10,power:1,power_max:10}});
+  assert.equal(game.choice().value,3);
+  emit('sanity','',{...point,vitals:{hp:9,hp_max:10,power:1,power_max:10}});
+  assert.equal(game.choice().value,4);
+});
+
+test('a door habit needs witnessed completed attempts on distinct turns',()=>{
+  const {game,emit,point}=entering();
+  const door=(turn,notice,finish)=>{
+    const root=game.seq+1;
+    for(const stage of ['started',...(notice?['notice']:[]),...(finish?['completed']:[])])
+      emit('observation','',{...point,turn,observation:{stage,root_seq:root,operation:'door_open',fact:'opened'}});
+  };
+  door(120,true,true);door(120,true,true);door(121,false,true);door(122,true,false);
+  assert.equal(game.choice(),undefined);
+  door(123,true,true);
+  assert.equal(game.choice().value,1);
+  emit('sanity','',{...point,turn:124,budget:1});
+  assert.equal(game.choice().mutation,'door_reluctance');
+});
+
+test('two real sales unlock a buyback, duplicate receipts and refusals do not',()=>{
+  const {game,emit,point}=entering();
+  const sell=(id,value,turn,answer)=>{
+    const props={...point,turn,last_id:id,sanity:92};
+    emit('ack','ok',{...props,status:'accepted',mutation:'night_market',value,id});
+    emit('apply','market:'+answer,props);
+    emit('apply','market:'+answer,props);
+    assert.equal(game.choice(),undefined);
+    emit('safe_point','level_enter',{...props,turn:turn+200});
+    assert.equal(game.choice(),undefined);
+    emit('safe_point','level_enter',{...props,turn:turn+201});
+  };
+  sell(2,2,200,'accepted');
+  sell(3,1,410,'declined');
+  assert.equal(game.choice(),undefined);
+  sell(4,3,630,'accepted');
+  assert.equal(game.choice().value,7);
+  sell(5,7,860,'collected');
+  assert.equal(game.choice(),undefined);
+});

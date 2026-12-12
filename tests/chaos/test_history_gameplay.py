@@ -610,8 +610,9 @@ def native(args):
         "compiled base identity mismatch",
     )
     require(
-        len(manifest["objects"]) == 165
+        len(manifest["objects"]) == 166
         and "sys/unix/unixmain.o" in manifest["objects"]
+        and "src/chaos_market.o" in manifest["objects"]
         and "src/chaos_next_use_journal.o" in manifest["objects"]
         and "src/chaos_presentation.o" in manifest["objects"]
         and "src/chaos_reveal.o" in manifest["objects"]

@@ -2,12 +2,32 @@
 
 Choose a role, roll a random character or start a human Troubadour.
 Pet preference applies where the role allows it. Save each character
-separately in this browser. Reopen the game and select a saved character
-to resume, including a Troubadour saved in the earlier browser version.
+separately in this browser. Choose **Save** before leaving or updating the
+game. An unexpected reload offers **Continue**. The game replays inputs
+since the last save and checks each prompt before handing control back.
+A different build may fail that check. Clearing site data removes both
+the save and the recovery record. Neither travels to another browser.
+
+## Dream again
+
+After death or quitting, return to your last market offer since saving.
+If you saw the echo hound instead, return to the first turn you saw it.
+Keep the turn counter visible. **Wake** takes you back to your chronicle.
+The dream ends after 64 turns, on death, on saving or if the game can no
+longer read the turn counter. It cannot change your score or write a save.
+Leaving the page closes the dream.
+
+## The Night Market
+
+The Chaos remembers which paths you retrace, your fights, your prayers
+and the doors you try. Each offer tells you the price before you choose.
+Pay 4 Sanity or walk away for free. After two purchases, the child can
+offer 8 Sanity back if you let it call out to the entire floor.
+**Echoes** shows what you did and which offers you took.
 
 The worker runs the game in your browser. When the engine pauses for input,
-the director reads completed public events and can offer one object. C
-decides whether to admit it and where it can appear. Seeing the warning
+the director reads public events and can propose a trade, a temporary
+rule or one object. C decides whether to admit it. Seeing a curio warning
 doesn't mean the object is on this floor. The placement window ends after
 depth 5. Saves include the original Lua and event stream.
 
@@ -26,8 +46,7 @@ At 94 it asks for −1. At 93 it asks for zero. Inspect before you use it.
 The four sources were written and tested during development. At runtime
 the director can compose a last note with only a fixed word and bounded
 integers from the event log. There is no service call. A kill attempt, a
-blocked drink and an interrupted whistle supply no such memory. The
-terminal director has its own policy.
+blocked drink and an interrupted whistle supply no such memory. New offline terminal games use the same trade selection rules.
 
 ## Build and test
 
