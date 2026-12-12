@@ -4,7 +4,7 @@ const map = $('map'), terminal = $('terminal'), panel = $('panel'), keyboard = $
 const atlas = new Image();
 atlas.src = '/atlas.png';
 let ids, frame, busy = false, overview = false, textView = false, retry;
-let center, unit, anchor, lastMessage = '';
+let center, unit, anchor;
 const arrows = ['y','k','u','h','.','l','b','j','n'];
 const color = ['#a1b3d0','#ef8172','#92d08a','#e4bb76','#8ba9fa','#dc98e8','#79d5d5','#faf1db'];
 
@@ -87,12 +87,21 @@ function entrance() {
 }
 
 function draw() {
-  if (!frame || !map.clientWidth || textView) return;
+  if (!frame || !map.clientWidth) return;
+  if (textView) {
+    // The original screen is 80 columns wide. On a phone, keep the
+    // cursor in view without moving the surrounding controls.
+    const mark=terminal.querySelector('mark');
+    for (const [offset,size,scroll] of [['offsetLeft','clientWidth','scrollLeft'],['offsetTop','clientHeight','scrollTop']]) {
+      const pos=mark[offset]-terminal[scroll];
+      if (pos<14 || pos>terminal[size]-20) terminal[scroll]=mark[offset]-terminal[size]/2;
+    }
+    return;
+  }
   const {tiles, cursor} = frame;
   const w = map.width = map.clientWidth, h = map.height = map.clientHeight;
-  const inset = overview ? 50 : 0;
-  const height = h - $('message').offsetHeight - inset;
-  const mid = inset + height / 2;
+  const height = h - $('message').offsetHeight;
+  const mid = height / 2;
   const ctx = map.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   const glow = ctx.createRadialGradient(w/2,mid,0,w/2,mid,Math.max(w,h)*0.64);
@@ -224,28 +233,27 @@ function render() {
   const inMenu = /\(end\)|\(\d+ of \d+\)/.test(all) || text.length>3 || !tiles.length;
   terminal.hidden=!textView;
   panel.hidden=textView||!inMenu;
-  $('zoom').hidden=textView||inMenu;
   if(!panel.hidden) menu(lines.slice(0,status?22:24).filter(s=>s.trim() && s.trim()!=='--More--' && s.trim()!=='(end)'));
   if(status) stats(lines[23],lines[22]);
   const msg=$('message');
-  if(!inMenu && all) lastMessage=all.replace('--More--','').trim();
-  if (!all && /[?]\s*(?:\[.*\])?\s*(?:\(.\))?$/.test(lastMessage)) lastMessage='';
-  msg.textContent=inMenu ? '' : lastMessage;
-  msg.classList.toggle('old',!all);
+  msg.textContent=inMenu ? '' : all.replace('--More--','').trim();
+  msg.scrollTop=0;
   const prompts=$('prompt'); prompts.replaceChildren();
   const choices=all.match(/\[([ynq]+)\]/i);
   // A shortcut for Inventory is also an item letter. Northwest means Yes.
   // Keep literal typing available, but never turn movement into a menu decision.
   const itemPrompt=/\[.+\?\*?\]/.test(all);
-  const choosing=!!(ended || more || choices || inMenu || itemPrompt);
+  const direction=/\bdirection\?/i.test(all);
+  const typing=/^#/.test(all);
+  const choosing=!!(ended || more || choices || inMenu || itemPrompt || typing);
   map.inert=choosing;
-  $('save').disabled=choosing;
-  for (const b of document.querySelectorAll('#actions button, #pad button')) b.disabled=choosing;
+  for (const b of $('pad').children) b.disabled=choosing;
+  for (const b of document.querySelectorAll('#actions button, #save')) b.disabled=choosing || direction;
   if (ended) {
     $('where').textContent='Session ended';
     prompts.classList.add('ended');
     prompts.textContent=all.includes('Be seeing you') ? 'Saved. See the terminal to resume.' : 'You can close this tab.';
-    for (const id of ['actions','pad','zoom','stats','view']) $(id).hidden=true;
+    for (const id of ['actions','pad','stats','view']) $(id).hidden=true;
     if (frame.chronicle) {
       const link=document.createElement('a');
       link.href=URL.createObjectURL(new Blob([frame.chronicle], {type:'text/html'}));
@@ -259,9 +267,24 @@ function render() {
       for (const key of choices[1]) button(prompts,({y:'Yes',n:'No',q:'Quit'})[key]||key,key);
     } else if (!inMenu && itemPrompt) button(prompts,'Show choices','?').className='primary wide';
     else if (inMenu) button(prompts,all.includes('(end)')?'Done':'Next page',' ').className='primary wide';
-    else button(prompts,'Space',' ');
+    else if (typing) button(prompts,'Enter','\r').className='primary wide';
+    else {
+      if (!direction) {
+        if (all.endsWith('?')) button(prompts,'Space',' ');
+        else button(prompts,'Look here',':');
+      }
+      if (!textView) {
+        const zoom=button(prompts,overview?'Zoom in':'Overview');
+        zoom.id='zoom';
+        zoom.onclick=()=>{
+          overview=!overview;
+          zoom.textContent=overview?'Zoom in':'Overview';
+          zoom.blur();
+          draw();
+        };
+      }
+    }
     button(prompts,'Esc','\x1b');
-    if (prompts.children.length!==2 && !choices) button(prompts,'Enter','\r');
   }
   draw();
 }
@@ -281,12 +304,6 @@ async function send(key='') {
     $('error').textContent='Connection lost. Open the full link printed by the running game to reconnect.';
     $('error').hidden=false;
   } finally {busy=false;}
-}
-
-function toggleZoom() {
-  overview=!overview;
-  $('zoom').textContent=overview?'Zoom in':'Overview';
-  draw();
 }
 
 function keyPanel(upper=false, ctrl=false) {
@@ -338,7 +355,6 @@ map.onclick=e=>{
 $('view').onclick=()=>{
   textView=!textView; $('view').textContent=textView?'Tiles':'Text'; $('view').blur(); render();
 };
-$('zoom').onclick=()=>{toggleZoom(); $('zoom').blur();};
 $('keys').onclick=()=>{keyPanel(); keyboard.showModal();};
 $('dismiss').onclick=()=>keyboard.close();
 keyboard.onclose=()=>$('keys').blur();

@@ -28,9 +28,11 @@ For remote play or an optional live model, see the [solo playtest guide](docs/pl
 1. Start without an heirloom for a human Bard with a dog. Press **Continue**
    or Space to read the opening messages.
 2. Tap the map to take one step, or use the arrows. The center dot waits.
-   Use **Keys** for any other command and **Text** for the original screen.
+   **Look here** checks what's under your feet. **Overview** shows explored
+   rooms. **Keys** has the other commands and **Text** shows the original screen.
 3. **Save** and confirm before leaving. Closing a tab just disconnects it.
-   Reopen the link to reconnect. To resume a save, use the printed run directory.
+   Reopen the link to reconnect. After saving, the terminal prints the
+   exact command to resume. The browser keeps run data in `dnethackdir`.
 
 ```sh
 python3 -m chaos play --browser --reuse-run-dir /path/to/run
