@@ -217,13 +217,23 @@ def observation(pid):
 
 
 def owned_children():
-    # Single-threaded process: never scan the host process table or trust names.
-    return [
-        int(p)
-        for p in Path("/proc/self/task/" + str(os.getpid()) + "/children")
-        .read_text()
-        .split()
-    ]
+    try:
+        child_list = Path(f"/proc/self/task/{os.getpid()}/children").read_text()
+    except FileNotFoundError:
+        # Some kernels omit task/children. Use numeric entries only as
+        # candidates. waitid proves direct ownership without reaping the PID.
+        children = []
+        for name in os.listdir("/proc"):
+            if not name.isdecimal():
+                continue
+            pid = int(name)
+            try:
+                observation(pid)
+            except ChildProcessError:
+                continue
+            children.append(pid)
+        return children
+    return list(map(int, child_list.split()))
 
 
 def owned_signal(pid, sig):
@@ -260,9 +270,13 @@ def cleanup(pid, grace, pump):
         if all(states.values()) and set(owned_children()) == set(children):
             for child in children:
                 os.waitpid(child, os.WNOHANG)
-            if owned_children():
-                raise RuntimeError("unexpected children after final reap")
-            break
+            # A restricted /proc view can hide an adopted child. Only ECHILD
+            # proves completion. None means a child is still running.
+            try:
+                os.waitid(os.P_ALL, 0, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+            except ChildProcessError:
+                break
+            raise RuntimeError("unexpected children after final reap")
         if time.monotonic() >= deadline:
             raise TimeoutError("owned descendant cleanup deadline; " + repr(errors))
         pump()
