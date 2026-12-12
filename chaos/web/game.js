@@ -536,10 +536,10 @@ function buildMenu() {
 // The original chronicle stays in the page while a new worker plays a
 // temporary branch. Waking restores the same ending and download.
 let ending;
-async function enterDream(dream,note) {
+async function enterDream(dream,note,wake) {
   if (busy) return;
   busy=true;
-  ending=frame;
+  ending={frame,wake};
   try {
     frame=await start(message=>{note.textContent=message;},async()=>({dream}));
     center=priorMessage=lastCommand=journal=undefined;
@@ -565,11 +565,9 @@ function render() {
     $('where').textContent='';
     $('loading').hidden=false;
     if (ending) {
-      frame=ending;
+      ending.wake(frame.counterfeit);
+      frame=ending.frame;
       ending=undefined;
-      $('loading').querySelector('h2').textContent='You wake.';
-      $('loading').querySelector('button').remove();
-      $('loading').querySelector('p').remove();
     } else finish(frame,$('loading'),enterDream);
     return;
   }

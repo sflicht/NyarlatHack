@@ -6,7 +6,11 @@ export function start(progress,setup) {
   worker=new Worker('worker.js');
   worker.onerror=()=>fail(Error('The game could not start. Reload to try again.'));
   worker.onmessage=({data})=>{
-    if (data.setup) return setup(true,data.slots).then(character=>worker.postMessage({character})).catch(fail);
+    if (data.setup) {
+      if (location.hash==='#hilda' && !data.slots.some(slot=>slot.key==='hilda'))
+        data.slots.unshift({key:'hilda',label:'Play Hilda · Valkyrie · Depth 25'});
+      return setup(true,data.slots).then(character=>worker.postMessage({character})).catch(fail);
+    }
     if (data.message) return progress(data.message);
     if (data.failure) return fail(Error(data.failure));
     if (data.frame.ended) worker.terminate();
@@ -26,9 +30,14 @@ export function finish(frame,end,enterDream) {
     subtitle.textContent=frame.saved?'Choose your character under Saved games to continue.':'';
     end.prepend(title);
     if (frame.chronicle) {
+      const details=document.createElement('details');
+      const summary=document.createElement('summary');
       const record=document.createElement('pre');
-      record.textContent=frame.chronicle.split('\n').slice(3).join('\n').trim();
-      subtitle.replaceWith(record);
+      const [,turn,,...lines]=frame.chronicle.split('\n');
+      summary.textContent='Chronicle · '+turn;
+      record.textContent=lines.join('\n').trim();
+      details.append(summary,record);
+      subtitle.replaceWith(details);
     } else end.prepend(document.getElementById('scene'));
     if (frame.dream) {
       const {label,turn}=frame.dream;
@@ -36,10 +45,18 @@ export function finish(frame,end,enterDream) {
       again.className='primary';
       again.textContent='Dream again · '+label+' · Turn '+turn;
       const note=document.createElement('p');
-      note.textContent='Try a different choice for 64 turns. Your ending stays the same.';
+      note.textContent=frame.dream.astral
+        ? 'Offer the Amulet at the right altar in 64 turns. Only your dream can ascend.'
+        : 'Try a different choice for 64 turns. Your ending stays the same.';
       again.onclick=async()=>{
         again.disabled=true;
-        await enterDream(frame.dream,note);
+        await enterDream(frame.dream,note,counterfeit=>{
+          again.remove();
+          title.textContent=counterfeit?'Counterfeit ascension':'You wake.';
+          if (counterfeit) note.textContent=
+            'The choir sings in your voice. You ascended in a dream. Your original ending stands.';
+          else note.remove();
+        });
       };
       title.after(again,note);
     }

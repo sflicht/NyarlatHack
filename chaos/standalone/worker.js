@@ -49,6 +49,7 @@ self.onmessage = ({data}) => {
 // The original string keys are full engine saves. A second string holds the
 // recovery label. Array keys [slot, sequence] let us append just one input and
 // list the characters without fetching every key played in every game.
+const lastDream='last-dream';
 const recoveryKey=key=>'recovery:'+key;
 const inputRange=key=>IDBKeyRange.bound([key,0],[key,Infinity]);
 function openStore() {
@@ -85,8 +86,8 @@ function characters(records) {
 
 // A dream runs in a new worker, after the original character has ended.
 // It has no database handle and can never save or replace the real ending.
-function wake() {
-  postMessage({frame:{ended:true}});
+function wake(counterfeit=false) {
+  postMessage({frame:counterfeit?{ended:true,counterfeit:true}:{ended:true}});
   self.close();
 }
 
@@ -112,6 +113,14 @@ async function boot() {
     configure=resolve;
     postMessage({setup:true,slots:characters(records)});
   });
+  if (choice.resume===lastDream) {
+    db.close();
+    const memory=records.find(r=>r.key===lastDream);
+    if (!memory) throw Error('Dream unavailable');
+    return postMessage({frame:{ended:true,dream:memory.dream,chronicle:memory.chronicle}});
+  }
+  // Release the other characters' files before allocating the dungeon.
+  records.length=0;
   if (choice.dream) {
     dreaming=true;
     db.close();
@@ -131,9 +140,18 @@ async function play(db,key,choice) {
   const [wasmBinary,data]=await Promise.all([load(stackSwitch?'fast.bin':'game.bin'),load('levels.bin')]);
   const get=k=>checkpoint(db,s=>s.get(k),'readonly');
   const {dream}=choice;
-  const record=choice.resume && await get(key);
+  let record=choice.resume && await get(key);
   const meta=choice.resume && await get(recoveryKey(key));
   const recovery=meta && !meta.failed ? meta : null;
+  // A fixed, first-party playtest save. Never import a user-supplied
+  // URL or replace progress made since this character was started.
+  if (key==='hilda' && !record && !meta) {
+    const files=JSON.parse(new TextDecoder().decode(await load('hilda.bin')));
+    for (const path of Object.keys(files))
+      files[path]=Uint8Array.from(atob(files[path]),c=>c.charCodeAt(0));
+    record={key,name:'Hilda',label:'Hilda · Depth 25',files};
+    await checkpoint(db,s=>s.add(record,key));
+  }
   if (choice.resume && !record && !recovery) throw Error('This game has already ended.');
   // The first browser build saved just the files under a fixed name.
   const saved=dream?.saved ?? record?.files ?? record;
@@ -145,17 +163,23 @@ async function play(db,key,choice) {
   if (recovery && (!rows.length || rows.length!==recovery.count)) throw new ReplayMismatch('Incomplete recovery');
   const log=new InputLog(rows);
   let pending=[],started=!!recovery,branch,turn=0;
+  // Keep a single decision across saves. Its base is an engine snapshot,
+  // never the enclosing save record or another dream.
+  let memory=record?.dream;
   async function onFrame(frame) {
     const replaying=log.replaying;
     log.check(frame);
     const previousTurn=turn;
     const clock=frame.lines[23].match(/\bT:(\d+)/)?.[1];
     if (clock) turn=Number(clock);
-    // Keep one decision in this chapter, including across interrupted replays.
-    if (!dream && clock && turn>0 && turn>=previousTurn) {
-      const hound=!branch && frame.input===1 && !frame.arg && frame.echo?.[1];
-      if (hound || frame.market) branch={count:log.index,turn,
-        label:hound?'The echo hound':'The '+frame.market.name};
+    // The first playable Astral turn outranks an earlier market or hunt.
+    // Use the visible status row, never the dungeon's hidden map.
+    if (!dream && clock && turn>0 && turn>=previousTurn && !branch?.astral && !memory?.astral) {
+      const command=frame.input===1 && !frame.arg;
+      const astral=command && frame.lines[23].startsWith('Astral Plane ');
+      const hound=command && frame.echo?.[1] && !branch && !memory;
+      if (astral || hound || frame.market) branch={count:log.index,turn,astral,
+        label:astral?'Astral Plane':hound?'The echo hound':'The '+frame.market.name};
     }
     if (log.replaying) {
       if (log.index%64===0) tell((dream?'Dreaming':'Recovering')+' · '+log.index+' of '+rows.length+' inputs');
@@ -202,32 +226,49 @@ async function play(db,key,choice) {
   let done;
   const ended=new Promise(resolve=>{done=resolve;});
   await startGame({wasmBinary,data,saved,name,pet,log,onFrame,onFail:fail,
-    async onFinish(frame,files,fs) {
+    async onFinish(frame,files,fs,last) {
       exited=true;
       if (log.replaying) return fail(new ReplayMismatch('Replay ended early'));
-      if (dream) return wake();
-      let chronicle,copy;
-      if (!files && branch) {
+      // Only a native final result can award a dream ascension.
+      if (dream) return wake(!files && last?.event==='death' &&
+        last.phase==='result' && last.detail==='ascended');
+      let chronicle;
+      if (branch) {
         // A missing or unreadable dream must never undo a real death.
         try {
           const range=IDBKeyRange.bound([key,0],[key,branch.count-1]);
           const prefix=await checkpoint(db,s=>s.getAll(range),'readonly');
-          if (prefix.length===branch.count) copy={...branch,rows:prefix,name,pet,saved};
+          if (prefix.length===branch.count) memory={...branch,rows:prefix,name,pet,saved};
         } catch (error) { console.error(error); }
       }
       if (!files && fs.readdir('/run').includes('reveal.json')) {
         const reveal=JSON.parse(fs.readFile('/run/reveal.json',{encoding:'utf8'}));
-        chronicle=['NyarlatHack', 'Turn '+reveal.final_turn,'',...reveal.lines].join('\n');
+        const lines=['NyarlatHack','Turn '+reveal.final_turn,'',...reveal.lines];
+        if (reveal.admitted>reveal.delivered) lines.push(
+          '“Delivered” counts confirmed encounters, including offers you declined.',
+          'Timed rules can take effect without a record of changing a move.');
+        chronicle=lines.join('\n');
       }
-      await checkpoint(db,s=>{
+      const commit=dream=>checkpoint(db,s=>{
         s.delete(inputRange(key));
         s.delete(recoveryKey(key));
-        if (files) s.put({key,name,files,label,updated:Date.now()},key);
-        else s.delete(key);
+        if (files) s.put({key,name,files,label,dream,updated:Date.now()},key);
+        else {
+          s.delete(key);
+          if (dream) s.put({key:lastDream,label:'Dream · '+name+' · '+dream.label,
+            dream,chronicle},lastDream);
+        }
       });
+      // IndexedDB aborts the entire transaction on a quota error. Give
+      // the real save or ending priority over retaining a spare timeline.
+      try { await commit(memory); }
+      catch (error) {
+        if (!memory || error.name!=='QuotaExceededError') throw error;
+        await commit();
+      }
       db.close();
       done();
-      postMessage({frame:{...frame, ended:true, saved:!!files, chronicle,dream:copy}});
+      postMessage({frame:{...frame,ended:true,saved:!!files,chronicle,dream:files?undefined:memory}});
     }
   });
   await ended;

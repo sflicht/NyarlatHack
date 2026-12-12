@@ -15,7 +15,7 @@ function database(records) {
     getAll:range=>({result:structuredClone([...records].filter(([k])=>range(k)).map(([,v])=>v))}),
     put:(value,key)=>records.set(key,structuredClone(value)),
     add(value,key) {
-      const id=key.join('/');
+      const id=Array.isArray(key)?key.join('/'):key;
       assert(!records.has(id),'a completed input must never be overwritten');
       this.put(value,id);
     },
@@ -27,8 +27,8 @@ function database(records) {
   return {
     close(){},
     transaction(){
-      const tx={objectStore:()=>store};
-      queueMicrotask(()=>tx.oncomplete());
+      const tx={objectStore:()=>store,abort(){this.aborted=true;}};
+      queueMicrotask(()=>{if (!tx.aborted) tx.oncomplete();});
       return tx;
     }
   };
@@ -52,10 +52,14 @@ async function engine({name,pet,saved,log,onFrame,onFinish}) {
       lines[22]=name+' St:14';
       lines[23]='Dlvl:1 HP:12(12)'+(name==='Finch'?'':' T:'+turn);
     }
-    const offer=name==='Dreamer' && turn===2;
+    if (name==='Astrid' && turn>=4) lines[23]='Astral Plane $:2 HP:12(12) T:'+turn;
+    const offer=(name==='Dreamer' || name==='Astrid') && turn===2;
     const key=await onFrame({lines,input:offer?6:turn?1:8,turn,
       market:offer?{name:'cobbler'}:undefined});
-    if (key==='S' || key==='q') return onFinish({},key==='S'?{turn}:null,{readdir:()=>[]});
+    if (key==='S' || key==='q' || key==='A') {
+      const end={event:'death',phase:'result',detail:key==='A'?'ascended':'quit'};
+      return onFinish({},key==='S'?{turn}:null,{readdir:()=>[]},end);
+    }
     turn++;
   }
 }
@@ -163,7 +167,8 @@ test('a finished run can branch at the last market, with no slot or second score
   const {dream}=end.frame;
   assert.equal(dream.label,'The cobbler');
   assert.equal(dream.turn,2);
-  assert.deepEqual([...records.keys()],['old']);
+  assert.deepEqual([...records.keys()],['old','last-dream']);
+  const before=structuredClone(records);
   for (const mode of ['wake','save','play']) {
     const copy=await open(records);
     const start=await copy.choose({dream});
@@ -176,7 +181,7 @@ test('a finished run can branch at the last market, with no slot or second score
       for (let i=0;i<63;i++) next=await copy.send('.');
     } else next=await copy.send(mode==='wake'?{wake:true}:'S');
     assert.deepEqual(next.frame,{ended:true});
-    assert.deepEqual([...records],[['old',{turn:25}]]);
+    assert.deepEqual(records,before);
   }
 });
 
@@ -192,4 +197,85 @@ test('a missing dream input cannot leave a dead character available to continue'
   assert.equal(frame.ended,true);
   assert.equal(frame.dream,undefined);
   assert.equal(records.size,0);
+});
+
+test('a market decision survives two manual saves and replay never nests old saves',async()=>{
+  const records=new Map();
+  const first=await open(records);
+  await first.choose({name:'Dreamer',pet:'cat'});
+  await first.send('n');
+  const {frame:market}=await first.send('.');
+  await first.send('y');
+  await first.send('S');
+  for (const action of ['S','q']) {
+    const next=await open(records);
+    const slot=next.slots.find(s=>s.key!=='last-dream');
+    assert(slot);
+    await next.choose({resume:slot.key});
+    await next.send('.');
+    const {frame}=await next.send(action);
+    if (action==='q') {
+      assert.equal(frame.dream.turn,2);
+      assert.equal(frame.dream.saved,undefined);
+      const reopened=await open(records);
+      const memory=await reopened.choose({resume:'last-dream'});
+      assert.deepEqual(memory.frame.dream,frame.dream);
+      const replay=await open(records);
+      const start=await replay.choose({dream:memory.frame.dream});
+      assert.deepEqual(start.frame.lines,market.lines);
+    }
+  }
+});
+
+test('the first playable Astral turn wins over the market and later saves',async()=>{
+  const records=new Map();
+  const first=await open(records);
+  await first.choose({name:'Astrid',pet:'cat'});
+  for (let i=0;i<4;i++) await first.send('.');
+  await first.send('S');
+  const next=await open(records);
+  await next.choose({resume:next.slots[0].key});
+  await next.send('.');
+  const {frame}=await next.send('q');
+  assert.equal(frame.dream.label,'Astral Plane');
+  assert.equal(frame.dream.turn,4);
+  const before=structuredClone(records);
+  for (const [key,won] of [['q',false],['S',false],['A',true]]) {
+    const trial=await open(records);
+    const start=await trial.choose({dream:frame.dream});
+    assert.equal(start.frame.turn,4);
+    const end=await trial.send(key);
+    assert.equal(!!end.frame.counterfeit,won);
+    assert.deepEqual(records,before);
+  }
+});
+
+test('a saved Hilda resumes from the player’s turn without fetching the starting position',async()=>{
+  const records=new Map([['hilda',{key:'hilda',name:'Hilda',files:{turn:9500}}]]);
+  const next=await open(records);
+  assert.equal((await next.choose({resume:'hilda'})).frame.turn,9500);
+  assert(!next.downloads.includes('hilda.bin'));
+});
+
+test('storage pressure drops the optional memory before sacrificing the actual save',async()=>{
+  const records=new Map();
+  const game=await open(records);
+  await game.choose({name:'Dreamer',pet:'cat'});
+  await game.send('n');
+  await game.send('.');
+  await game.send('y');
+  let refused=false;
+  records.set=function(k,v){
+    if (v.dream) {
+      refused=true;
+      throw Object.assign(Error('quota'),{name:'QuotaExceededError'});
+    }
+    return Map.prototype.set.call(this,k,v);
+  };
+  const {frame}=await game.send('S');
+  assert(refused);
+  assert(frame.saved);
+  const next=await open(records);
+  assert.equal(next.slots.length,1);
+  assert.equal((await next.choose({resume:next.slots[0].key})).frame.turn,3);
 });

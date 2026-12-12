@@ -144,7 +144,7 @@ function startGame({wasmBinary, data, saved, name="ChaosReview", pet="", log, on
       if (status) return onFail(Error(frame.lines.filter(Boolean).join(' ') || 'Game exited with code '+status));
       const files = snapshot();
       const saved = Object.keys(files).some(path=>path.startsWith('/play/save/') && files[path].length);
-      onFinish(frame, saved ? files : null, fs);
+      onFinish(frame, saved ? files : null, fs, director.latest);
     }
   });
 }

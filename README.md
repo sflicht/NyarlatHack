@@ -72,8 +72,9 @@ hunger, wards and doors can still change. At game over, answer yes to
 **what watched you** or download the browser chronicle to see what happened.
 
 In the standalone game, **Dream again** lets you revisit one decision
-after a run ends. Change your answer or try to save the hound. You
-have 64 turns. The original ending stands.
+after a run ends. Change your answer or try to save the hound. Reach
+the Astral Plane and the dream begins there. Can you offer the Amulet
+at the right altar in 64 turns? The original ending stands.
 
 [The first haunting](docs/milestone2.md) · [Whistles and fountains](docs/next-use-ordinary.md) ·
 [Director and replay](chaos/README.md) · [Evidence and limits](docs/project-status.md)

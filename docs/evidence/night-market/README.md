@@ -62,3 +62,25 @@ stock and historic binaries see [quality control](../../quality-control.md).
 PYTHONPATH=.:tests/chaos NYARLATHACK_GAME_TESTS=1 python3 -m unittest test_engine test_protocol test_adaptive test_reveal
 node --test tests/chaos/browser_*.mjs
 ```
+
+## The final altar
+
+The ordinary Valkyrie continued past the child, reached depth 25 and
+removed her blindfold on turn 8,144. Both browser engines loaded the
+same playtest save with 107/132 HP, experience level 14, 96 Sanity and
+18 points spent. Both saved it separately from an unrelated character.
+A copy continued to depth 26. A minotaur killed her on turn 8,736 for
+183,676 points. Her final 12 admissions included seven offers, one omen
+and four timed rules. The eight confirmed deliveries exclude the four
+rules because there is no record of how often a door resisted.
+
+For the ending only, a scratch host enabled wizard mode. Level teleport
+and a wished-for altar let the test reach the real offering code. The
+browser worker reproduced the same 50 inputs in each engine. It saved on
+the Astral Plane, resumed, quit, then reopened the recorded ending. From
+the identical restored Astral screen, offering the real Amulet at an
+aligned altar earned Counterfeit ascension. Offering at the wrong altar,
+quitting and trying to save did not. Dream workers made zero writes to
+the simulated browser store. This tests the ending in isolation. It
+does not establish a normal victory, a 64-turn completion rate or
+physical phone compatibility. The deployed player has no wizard shortcut.

@@ -10,12 +10,25 @@ the save and the recovery record. Neither travels to another browser.
 
 ## Dream again
 
-After death or quitting, return to your last market offer since saving.
-If you saw the echo hound instead, return to the first turn you saw it.
-Keep the turn counter visible. **Wake** takes you back to your chronicle.
-The dream ends after 64 turns, on death, on saving or if the game can no
-longer read the turn counter. It cannot change your score or write a save.
-Leaving the page closes the dream.
+The game remembers one turning point, even across manual saves. It starts
+with the echo hound. A later market offer replaces that memory. Reaching
+the Astral Plane fixes it at your first playable turn there.
+
+After a run ends, **Dream again** gives you 64 turns to change your mind.
+Offer the Amulet at the right altar and you earn **Counterfeit ascension**.
+The original ending and score stand. **Wake**, death or trying to save
+ends the dream. Keep the turn counter visible. Without it the dream ends
+early. The latest finished dream stays under **Saved games** until
+another replaces it. If storage runs short the real save takes priority.
+
+### Start on depth 25
+
+Open the private Site with `#hilda` at the end of the address and choose
+**Play Hilda**. This is the playtester's dwarf Valkyrie on turn 8,144
+after Medusa. Read **Echoes** to see her deals. Her progress has its own
+slot. Reopening the link resumes that slot. After she dies the link lets
+you start from Medusa again. Self-hosted builds need the optional
+`web/hilda.bin` from the Site's source download for this shortcut.
 
 ## The Night Market
 
