@@ -50,7 +50,8 @@ class Terminal:
     def frame(self, serial: str | None, key: bytes) -> bytes:
         with self.lock:
             s = self.screen
-            if key and not self.ended and serial == str(self.serial):
+            stale = bool(key) and serial != str(self.serial)
+            if key and not self.ended and not stale:
                 os.write(self.fd, key)
                 self.serial += 1
                 s.ready = False
@@ -84,14 +85,18 @@ class Terminal:
                         )
                         line[x] = " "
                 lines.append("".join(line).rstrip())
+            waiting = s.ready and not self.ended
             return json.dumps(
                 dict(
                     serial=self.serial,
+                    stale=stale,
                     cursor=[s.x, s.y],
                     tiles=tiles,
                     lines=lines,
                     ended=self.ended,
                     ready=s.ready,
+                    input=s.input if waiting else 0,
+                    arg=s.arg if waiting else 0,
                     chronicle=self._chronicle(),
                 )
             ).encode()
@@ -158,6 +163,12 @@ class Browser(ThreadingHTTPServer):
         self.assets = {
             "/": ("text/html; charset=utf-8", (WEB / "index.html").read_bytes()),
             "/game.js": ("text/javascript", (WEB / "game.js").read_bytes()),
+            "/controls.js": ("text/javascript", (WEB / "controls.js").read_bytes()),
+            "/transport.js": ("text/javascript", (WEB / "transport.js").read_bytes()),
+            "/commands.json": (
+                "application/json",
+                (WEB / "commands.json").read_bytes(),
+            ),
             "/game.css": ("text/css", (WEB / "game.css").read_bytes()),
             "/atlas.png": ("image/png", image),
             "/tiles.json": ("application/json", json.dumps(index).encode()),

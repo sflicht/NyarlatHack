@@ -65,7 +65,7 @@ meter::-webkit-meter-bar {background:var(--rule); border:0}
 meter::-webkit-meter-optimum-value {background:var(--fill)}
 meter::-moz-meter-bar {background:var(--fill)}
 .hp {--fill:#dc7259} .pw {--fill:#5ebdc4}
-#actions,#pad,#prompt {display:grid; gap:5px}
+#actions,#pad {display:grid; gap:5px}
 #actions {grid-template-columns:repeat(2,1fr); border-top:1px solid var(--rule); padding-top:18px}
 #actions button {display:flex; justify-content:space-between; align-items:center; padding:9px}
 #pad {grid-template-columns:repeat(3,1fr); align-self:center; width:min(100%,180px)}
@@ -77,12 +77,9 @@ meter::-moz-meter-bar {background:var(--fill)}
 #pad span::before {width:2px; height:15px; left:7px; top:1px; background:currentColor}
 #pad span::after {width:9px; height:9px; left:2.5px; top:2px; transform:rotate(45deg); border-left:2px solid; border-top:2px solid}
 #message:empty {visibility:hidden}
-#prompt.ended {display:block; color:var(--muted); margin-top:0}
-#prompt a {display:block; text-align:center; padding:12px; border-radius:6px; background:var(--gold); color:var(--ink); text-decoration:none; font-weight:600}
-#prompt {grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; margin-top:auto}
-#prompt:has(.wide) {grid-template-columns:2fr 1fr}
-#prompt:has(:nth-child(3)) {grid-template-columns:2fr 2fr 1fr}
-#prompt button {padding-inline:5px}
+#prompt {display:flex; gap:5px; flex-wrap:wrap; align-content:start; margin-top:auto}
+#prompt button {flex:1 0 auto; padding-inline:5px; min-height:44px}
+#prompt .primary {flex-grow:2}
 dialog {width:min(560px,96vw); padding:16px; color:var(--paper); border-color:#435060}
 dialog::backdrop {background:#05080ccd}
 #letters {margin:12px auto; display:flex; flex-direction:column; gap:5px}
@@ -119,8 +116,7 @@ dialog::backdrop {background:#05080ccd}
   #actions kbd {display:none}
   #pad button {min-height:40px}
   #message {font-size:17px; padding:11px 12px; min-height:70px}
-  #prompt button {flex:1; min-width:max-content}
-  #prompt {overflow:auto}
+  #prompt button {min-width:max-content}
   #panel {inset:2%; font-size:14px}
   #entry p {font-size:12px}
 }
@@ -139,7 +135,7 @@ dialog::backdrop {background:#05080ccd}
   #prompt {order:-1; margin:0; display:flex; flex-wrap:wrap}
   #prompt button {flex:1; padding:4px; min-height:34px}
   #message {min-height:50px; padding:8px 12px; font-size:16px}
-  #scene {width:300px; margin:0}
+  #scene {width:min(270px,57dvh); margin:0}
   #entry {gap:4px}
   #entry p {margin:0}
   #entry>button {padding-block:5px}
@@ -149,4 +145,85 @@ dialog::backdrop {background:#05080ccd}
   #stats .summary {font-size:11px}
   dialog {padding:10px}
   #letters button {font-size:14px}
+}
+
+#loading {display:grid;place-content:center;justify-items:center;gap:18px}
+#loading p {color:var(--gold);font:22px Georgia,serif;text-align:center}
+.about {margin-top:12px}
+.about a {color:var(--gold)}
+
+#loading {overflow:auto;align-content:safe center;text-align:center}
+#loading h2 {font-size:clamp(27px,4vw,40px)}
+#loading h2+p {font:16px system-ui;color:var(--muted)}
+#loading p:empty {display:none}
+#loading pre {text-align:left;max-width:min(640px,94vw);max-height:55dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:16px/1.6 system-ui;color:var(--paper)}
+#loading a {color:var(--gold)}
+#loading .primary {min-width:220px;font-size:16px;padding:12px}
+main[aria-busy] button,main[aria-busy] #map {cursor:progress;pointer-events:none}
+main[aria-busy] {cursor:progress}
+
+/* Keep the direction pad anchored while a command asks where to act. */
+#panel button {min-height:46px; cursor:pointer; user-select:none}
+#panel button[aria-pressed=true] {color:var(--gold); background:#282a2b}
+#panel button:focus-visible {outline-offset:-2px}
+@media (hover:hover) {#panel button:hover {background:#1b2938}}
+.aim #actions {align-content:center}
+@media (min-width:761px) and (min-height:521px) {
+  .aim #actions {min-height:187px}
+}
+@media (min-width:761px) and (min-height:741px) {
+  .aim #actions {min-height:202px}
+}
+@media (max-width:760px) and (orientation:portrait) and (min-height:715px) {
+  #actions,#pad {height:177px}
+}
+@media (max-width:355px) {
+  h1 svg {display:none}
+  #actions button {font-size:12px}
+}
+.aim #actions button {justify-content:center; min-height:44px}
+.aim #actions button:nth-child(odd):last-child {grid-column:1/-1}
+.aim #actions button:first-child:nth-last-child(3) {grid-column:1/-1}
+.aim #actions button:last-child:nth-child(3) {grid-column:auto}
+input {min-width:0; padding:10px; border:1px solid #455769; border-radius:6px; background:var(--ink);
+  color:var(--paper); font:16px/1.4 system-ui,sans-serif; user-select:text; -webkit-user-select:text}
+input:focus {outline:1px solid var(--gold)}
+#answer {display:flex; grid-column:1/-1; gap:6px}
+#answer input {flex:1}
+#commands {width:min(560px,96vw); height:min(680px,92dvh); max-height:95dvh; padding:16px; overflow:hidden}
+#commands[open] {display:flex; flex-direction:column; gap:12px}
+#commands h2 {font-size:26px; margin-right:auto}
+#commands .row button {padding-inline:12px}
+#close {background:none; border-color:transparent; color:var(--muted)}
+#search {width:100%; flex-shrink:0}
+#tabs {display:grid; grid-template-columns:repeat(6,1fr); gap:4px}
+#tabs button {font-size:14px; padding:4px 0; min-height:40px}
+#tabs [aria-pressed=true] {background:#302b24; border-color:var(--gold); color:var(--gold)}
+#results {overflow:auto; overscroll-behavior:contain; scrollbar-color:#475462 transparent; scrollbar-width:thin}
+#results button {width:100%; display:flex; align-items:center; justify-content:space-between;
+  min-height:54px; padding:9px 10px; gap:12px; background:none; border:0; border-radius:0;
+  border-bottom:1px solid var(--rule); text-align:left}
+#results button:is(:focus-visible,:hover) {background:#1c2937; outline-offset:-2px}
+#results strong {font-size:15px; font-weight:500}
+#results kbd {flex-shrink:0; text-align:center; padding:3px 7px; border-radius:5px; background:#2b3036; min-width:26px}
+#commands:has(#repeat:not([hidden])) {height:auto}
+#repeat {display:grid; gap:12px}
+@media (max-width:510px) {
+  #commands {padding:12px; gap:8px}
+  #tabs {grid-template-columns:repeat(3,1fr)}
+  #results button {padding-inline:4px}
+  #prompt button {padding-inline:9px}
+  #play:has(#pad[hidden]) aside {gap:5px}
+  #stats:empty {display:none}
+}
+@media (max-height:520px) {
+  #commands {height:96dvh; padding:6px 12px}
+  #commands[open] {gap:5px}
+  #tabs button {min-height:32px}
+  #results button {min-height:44px}
+  .aim #actions button:nth-child(n+3) {display:flex}
+  #prompt button {min-height:36px; font-size:13px; padding-inline:3px}
+  #prompt:has(.primary) button {flex:auto}
+  .aim #actions button {min-height:34px; padding:4px}
+  #commands h2 {font-size:21px}
 }

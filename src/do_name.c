@@ -3,6 +3,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "chaos_tty_input.h"
 #include "chaos_curio.h"
 
 #include "artifact.h"
@@ -223,7 +224,9 @@ const char *goal;
 		auto_describe(cx, cy);
 		curs(WIN_MAP,cx,cy);
 	}
+	TTY_REQUEST(TTY_TARGET, 0);
 	c = nh_poskey(&tx, &ty, &sidx);
+	TTY_REQUEST(TTY_KEY, 0);
 	if (c == '\033') {
 	    cx = cy = -10;
 	    msg_given = TRUE;	/* force clear */

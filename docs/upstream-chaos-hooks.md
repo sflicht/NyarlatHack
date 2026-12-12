@@ -42,6 +42,9 @@ The actual contracts are in `include/chaos.h`, `include/chaos_curio.h`, and
 - Observation begin returns `0L`; take-message/map return an empty token.
 - Curio tagged/apply return zero; generation/safe hooks become no-ops.
 - Haunt pick returns `-2`; commit is a no-op.
+- `include/chaos_tty_input.h` makes `TTY_REQUEST` a no-op. The request variables
+  and the extra terminal sequence are compiled out. The existing inline sync
+  still marks an input boundary for tile clients.
 - CHAOS-guarded persistent fields, restoration validation, bones demotion, save
   feature bits and echo insertion are omitted. Selected delivery adapters also
   depend on `TTY_GRAPHICS`.
@@ -64,13 +67,29 @@ player-only token/latch are excluded from CHAOS-off structures and bones.
 Internal initial-level safe points, Sanity thresholds and haunt ticks remain
 in owned engine files. The reviewed `CHAOS=1` object block includes the owned
 `chaos_next_use_journal.o` and its source/header dependencies; `CHAOS=0` omits it.
-The current history driver receipt requires 162 production objects and 129
-headers, including `src/chaos_next_use_journal.o` and
-`include/chaos_next_use_journal.h`. Every recorded input remains hash-checked;
-these current-build counts do not revise historical receipts or acceptance.
+The current history driver receipt requires 165 production objects and 132
+headers, including `src/chaos_next_use_journal.o`,
+`include/chaos_next_use_journal.h` and `include/chaos_tty_input.h`. Every
+recorded input remains hash-checked. These current-build counts do not revise
+historical receipts or acceptance.
 `test_history_build_inventory.py` independently evaluates the GNUmakefile object
 assignments without compiling, and tests missing/extra receipt entries and
-same-count journal substitutions. These are metadata checks, not native replay.
+same-count journal and terminal header substitutions. These checks cover build
+metadata. The native gameplay tests cover replay.
+
+## TTY input requests
+
+With `CHAOS=1` and `vt_tiledata`, `tty_nhgetch` writes `CSI 4;kind;arg z`
+immediately before the inline sync. The numeric request kinds are defined in
+`include/chaos_tty_input.h`. They tell clients whether a key will move the
+player, move a cursor, enter text, answer a question or operate a menu. For
+example, cancelling a direction request can leave the previous question on
+screen after the game has returned to command input. An interrupting
+`--More--` takes precedence until dismissed.
+
+The audit covers each request and reset in the command reader, cursor,
+line editor, question handler and menu routines. It also checks the two
+request variables, the message override and the escape sequence format.
 
 ## Extending an authorized seam (#1 / #25)
 

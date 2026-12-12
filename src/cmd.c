@@ -5,6 +5,7 @@
 #include <ctype.h>
 
 #include "hack.h"
+#include "chaos_tty_input.h"
 #include "artifact.h"
 #include "lev.h"
 #include "func_tab.h"
@@ -4432,8 +4433,12 @@ const char *s;
 	    dirsym = readchar();
 	else
 #endif
+	{
+	    TTY_REQUEST(TTY_DIRECTION, 0);
 	    dirsym = yn_function ((s && *s != '^') ? s : "In what direction?",
 					(char *)0, '\0');
+	    TTY_REQUEST(TTY_KEY, 0);
+	}
 #ifdef REDO
 	savech(dirsym);
 #endif
@@ -4692,7 +4697,9 @@ parse()
 
 	if (!iflags.num_pad || (foo = readchar()) == 'n')
 	    for (;;) {
+		TTY_REQUEST(TTY_COMMAND, multi);
 		foo = readchar();
+		TTY_REQUEST(TTY_KEY, 0);
 		if (foo >= '0' && foo <= '9') {
 		    multi = 10 * multi + foo - '0';
 		    if (multi < 0 || multi >= 200) multi = 200;
@@ -4731,7 +4738,9 @@ parse()
 	if (foo == DORUSH || foo == DORUN || foo == DOFORCEFIGHT
 	    || foo == DONOPICKUP || foo == DORUN_NOPICKUP
 	    || (iflags.num_pad && (foo == '5' || foo == '-'))) {
+	    TTY_REQUEST(TTY_DIRECTION, foo);
 	    foo = readchar();
+	    TTY_REQUEST(TTY_KEY, 0);
 #ifdef REDO
 	    savech((char)foo);
 #endif

@@ -16,7 +16,7 @@
     "src/dogmove.c": "815fefe568ad8691b4477637270413e15aadfd90a4600acbb9308a0e386928b8",
     "src/fountain.c": "418d5bddeb8a22ad427e18b97b88560f08071dc0ddc051a00ba6e34e85f41f86",
     "src/u_init.c": "9c9a4788d2c3ceffc91d18ed9c7168556571781d99ea3fe44ed95fbd01e5db68",
-    "win/tty/wintty.c": "814b162e0923c1d880f1c6ab1655c0d1df8796aa431a4dc660e2fbd0f50bab41"
+    "win/tty/wintty.c": "0bf3d95f4a2e6a6add71cd9513d0d3d762b0cab0048869ed2a82206f928c0338"
   },
   "revision": "8288162be57ed3ab1c556b87f1812cff1d854da7"
 }

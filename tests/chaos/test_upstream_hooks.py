@@ -100,6 +100,13 @@ class HookTests(unittest.TestCase):
             ("util/makedefs.c", "| (1L << 26)", "", "MISSING"),
             ("include/you.h", "#ifdef CHAOS", "#ifdef OTHER", "MISSING"),
             (
+                "src/cmd.c",
+                "TTY_REQUEST(TTY_COMMAND, multi)",
+                "TTY_REQUEST(TTY_KEY, 0)",
+                "MISSING",
+            ),
+            ("win/tty/wintty.c", "4;%d;%dz", "4;%d;0z", "MISSING"),
+            (
                 "src/detect.c",
                 "tty_display_map_presented",
                 "different_adapter",

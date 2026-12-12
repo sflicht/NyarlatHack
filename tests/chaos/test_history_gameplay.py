@@ -619,11 +619,12 @@ def native(args):
         "complete original production object receipt required",
     )
     require(
-        len(manifest["generated_headers"]) == 131
+        len(manifest["generated_headers"]) == 132
         and "include/date.h" in manifest["generated_headers"]
         and "include/chaos_next_use_schedule.h" in manifest["generated_headers"]
         and "include/chaos_next_use_journal.h" in manifest["generated_headers"]
         and "include/chaos_presentation.h" in manifest["generated_headers"]
+        and "include/chaos_tty_input.h" in manifest["generated_headers"]
         and "include/chaos_reveal.h" in manifest["generated_headers"],
         "complete frozen header receipt required",
     )

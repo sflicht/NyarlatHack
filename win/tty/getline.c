@@ -3,6 +3,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "chaos_tty_input.h"
 
 #ifdef TTY_GRAPHICS
 
@@ -62,6 +63,7 @@ getlin_hook_proc hook;
 		(void) fflush(stdout);
 		Sprintf(toplines, "%s ", query);
 		Strcat(toplines, obufp);
+		TTY_REQUEST(hook ? TTY_EXTENDED : TTY_LINE, (int)(bufp - obufp));
 		if((c = Getchar()) == EOF) {
 			iflags.term_gone = 1;
 #ifndef NEWAUTOCOMP
@@ -184,6 +186,7 @@ getlin_hook_proc hook;
 			tty_nhbell();
 	}
 	ttyDisplay->toplin = 2;		/* nonempty, no --More-- required */
+	TTY_REQUEST(TTY_KEY, 0);
 	ttyDisplay->inread--;
 	clear_nhwindow(WIN_MESSAGE);	/* clean up after ourselves */
 }

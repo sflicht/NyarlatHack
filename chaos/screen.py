@@ -22,6 +22,8 @@ class Screen:
         self._color: int | None = None
         self._tile: int | None = None
         self.ready = False
+        self.input = self.arg = 0
+        self._request = (0, 0)
         self._background: Color = None
         self.y = self.x = 0
         self._pending = ""
@@ -84,7 +86,12 @@ class Screen:
             elif nums[0] == 1:
                 self._tile = None
             elif nums[0] == 3:
+                self.input, self.arg = self._request
+                self._request = (0, 0)
                 self.ready = True
+            elif nums[0] == 4 and len(nums) == 3:
+                # The request and its inline sync can arrive in separate reads.
+                self._request = (nums[1], nums[2])
         elif final == "m":
             self._sgr(nums or [0])
         elif final == "H" or final == "f":

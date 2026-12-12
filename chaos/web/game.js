@@ -1,9 +1,12 @@
-// Render only what the game printed. All choices, including menus, go back as keys.
+import {start,step,finish} from './transport.js';
+import {COMMAND,DIRECTION,TARGET,EXTENDED,LINE,QUESTION,PAGE,PICK,MULTI,MORE,
+        escape,catalogue,search,shortcut,itemList,perform} from './controls.js';
+// Render only what the game printed. The game owns every choice, including item actions.
 const $ = id => document.getElementById(id);
 const map = $('map'), terminal = $('terminal'), panel = $('panel'), keyboard = $('keyboard');
 const atlas = new Image();
 atlas.src = '/atlas.png';
-let ids, frame, busy = false, overview = false, textView = false, retry;
+let ids, frame, busy = true, overview = false, textView = false;
 let center, unit, anchor;
 const arrows = ['y','k','u','h','.','l','b','j','n'];
 const color = ['#a1b3d0','#ef8172','#92d08a','#e4bb76','#8ba9fa','#dc98e8','#79d5d5','#faf1db'];
@@ -111,8 +114,9 @@ function draw() {
   if (!visible.length) return;
   const onCursor = visible.find(t=>t[0]===cursor[0] && t[1]===cursor[1]);
   const hero = visible.find(t=>ids['t'+t[2]]===ids.hero && t[3]==='@');
-  center = onCursor || hero || center || visible[0];
+  center = frame.input===TARGET ? cursor : onCursor || hero || center || visible[0];
   const xs=visible.map(t=>t[0]), ys=visible.map(t=>t[1]);
+  if (frame.input===TARGET) {xs.push(cursor[0]); ys.push(cursor[1]);}
   const left=Math.min(...xs), right=Math.max(...xs), top=Math.min(...ys), bottom=Math.max(...ys);
   const fit = Math.floor(Math.min((w-12)/(right-left+1), (height-12)/(bottom-top+1)));
   const preferred = w<550 || h<450 ? 32 : w>1100 ? 56 : 48;
@@ -155,6 +159,11 @@ function draw() {
       ctx.strokeRect(a+1,b+1,u-2,u-2);
     }
   }
+  if (frame.input===TARGET) {
+    ctx.strokeStyle='#fff2b6';
+    ctx.lineWidth=3;
+    ctx.strokeRect(anchor[0]+cursor[0]*u+1,anchor[1]+cursor[1]*u+1,u-2,u-2);
+  }
 }
 
 function stats(line, name) {
@@ -191,27 +200,201 @@ function stats(line, name) {
 
 }
 
-function menu(lines) {
+const actions=$('actions'), prompts=$('prompt'), pad=$('pad'), answer=$('answer');
+const palette=$('commands'), filter=$('search'), results=$('results');
+let book, tab, priorMessage, lastCommand;
+
+function menu(lines,input) {
+  const scroll=panel.scrollTop;
+  const page=lines.find(s=>/\(\d+ of \d+\)/.test(s))||'';
+  const keep=input===MULTI && panel.dataset.page===page && panel.dataset.title===lines[0];
+  panel.dataset.page=page;
+  panel.dataset.title=lines[0];
   panel.replaceChildren();
-  const inventory=lines.some(s=>s.trimStart().startsWith('Inventory:'));
   for (const line of lines) {
-    const item=line.match(/^\s*(\S)\s+([-+#])\s+(.+)/);
-    if (item && !inventory) {
+    if (line==='(end)' || line==='--More--') continue;
+    const item=line.match(/^(\S)\s+([-+#])\s+(.+)/);
+    if (item && (input===PICK || input===MULTI)) {
       const b=button(panel,'',item[1]);
-      const k=document.createElement('kbd'); k.textContent=item[1];
-      b.append(k,(item[2]==='+'?'✓ ':'')+item[3]);
+      const k=document.createElement('kbd');
+      k.textContent=item[1];
+      b.append(k,(item[2]==='-'?'':'✓ ')+item[3]);
+      if (input===MULTI) b.setAttribute('aria-pressed',String(item[2]!=='-'));
     } else {
       const div=document.createElement('div');
-      div.textContent=line.trim();
-      if (div.textContent && !item && line.trim().length<32) div.className='heading';
+      div.textContent=line.replace('--More--','');
+      if (!item && (input===PICK || input===MULTI)) div.className='heading';
       panel.append(div);
     }
   }
-  panel.scrollTop=0;
+  panel.scrollTop=keep?scroll:0;
+}
+
+function showResults() {
+  const query=filter.value.trim();
+  const list=query ? search(book.commands,query) : book.tabs[tab];
+  $('tabs').hidden=!!query;
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed',String(b.textContent===tab));
+  results.replaceChildren();
+  for (const row of list) {
+    const b=button(results,'');
+    const key=document.createElement('kbd');
+    key.textContent=shortcut(row);
+    const name=document.createElement('strong');
+    const title=({untrap:'Disarm a trap',rest:'Wait one turn',wait:'Tell pets to wait',glance:'Inspect a tile',
+      look:'Look underfoot',travel:'Travel to a tile',pets:'Pet orders',enhance:'Improve skills',chat:'Talk',
+      dropit:'Tell pets to drop items',seeall:'Show equipped items',getem:'Let pets attack peaceful creatures',
+      previous:'Message history',help:'Game help',attributes:'Show attributes',versionext:'Show build options',
+      quit:'Quit without saving'})[row.name]||row.description;
+    name.textContent=title[0].toUpperCase()+title.slice(1);
+    b.append(name,key);
+    b.onclick=()=>{palette.close(); send(row,true);};
+  }
+  if (!list.length) results.textContent='No matching commands.';
+  results.scrollTop=0;
+}
+
+function showCommands(typing=false) {
+  if (busy || frame.input!==COMMAND) return;
+  tab='Common';
+  filter.value='';
+  $('repeat').hidden=true;
+  $('count').hidden=!!frame.arg;
+  filter.hidden=results.hidden=false;
+  showResults();
+  palette.showModal();
+  if (typing) filter.focus();
+  else $('close').focus();
+}
+$('count').onclick=()=>{
+  $('count').hidden=$('tabs').hidden=results.hidden=filter.hidden=true;
+  $('repeat').hidden=false;
+  $('amount').focus();
+  $('amount').select();
+};
+$('repeat').onsubmit=e=>{
+  e.preventDefault();
+  palette.close();
+  send({count:Number($('amount').value)});
+};
+$('close').onclick=()=>palette.close();
+palette.onclose=()=>document.activeElement?.blur();
+filter.oninput=showResults;
+palette.onkeydown=e=>{
+  if (e.isComposing || !$('repeat').hidden) return;
+  if (e.key.length===1 && e.key!==' ' && e.target!==filter && !e.altKey && !e.ctrlKey && !e.metaKey) filter.focus();
+  const row=e.target.closest('#results button');
+  if (e.key==='ArrowDown' || e.key==='ArrowUp') {
+    e.preventDefault();
+    if (e.key==='ArrowDown') (row?row.nextElementSibling:results.firstElementChild)?.focus();
+    else (row?.previousElementSibling||filter).focus();
+  } else if (e.target===filter && e.key==='Enter') {
+    e.preventDefault();
+    if (filter.value.trim()) results.querySelector('button')?.click();
+  }
+};
+answer.onsubmit=e=>{
+  e.preventDefault();
+  const field=answer.querySelector('input');
+  if (/[^\x20-\x7e]/.test(field.value)) {
+    field.setCustomValidity('Use English letters, numbers, spaces or plain punctuation.');
+    field.reportValidity();
+    field.oninput=()=>field.setCustomValidity('');
+  } else send({text:field.value});
+};
+
+function choices(message) {
+  const options=Array.from(message.matchAll(/\[([^\]]+)\]/g)).at(-1)?.[1] || '';
+  if (options==='*') button(prompts,'All items','*').className='primary';
+  else if (options.includes('?')) {
+    button(prompts,'Choose item','?').className='primary';
+    if (options.includes('*')) button(prompts,'All items','*');
+    if (options.startsWith('-')) button(prompts,'None','-');
+  } else if (options && !/\s/.test(options) && options.length<16) {
+    const names=/^[ynqa#]+$/i.test(options)?{y:'Yes',n:'No',q:'Quit',a:'All','#':'Number'}:{};
+    for (const key of options) button(prompts,names[key]||key,key);
+  } else {
+    button(prompts,'Answer').onclick=()=>$('keys').click();
+  }
+}
+
+function commandControls(arg) {
+  const open=button(prompts,'# Commands');
+  open.className='primary';
+  open.onclick=()=>showCommands();
+  if (arg) {
+    button(prompts,'Cancel ×'+arg,escape);
+    return;
+  }
+  button(prompts,'Untrap').onclick=()=>send(book.commands.find(c=>c.name==='untrap'));
+  if (!textView) {
+    const zoom=button(prompts,overview?'Zoom':'Map');
+    zoom.title=overview?'Zoom in':'Fit the whole explored map';
+    zoom.onclick=()=>{overview=!overview; zoom.blur(); render();};
+  }
+}
+
+function responseControls(input,arg,all) {
+  const page=all.match(/\((\d+) of (\d+)\)/);
+  const morePages=page && Number(page[1])<Number(page[2]);
+  const cancel=()=>button(prompts,'Cancel',escape);
+  if (page && +page[1]>1) button(prompts,'Previous','<');
+  if (morePages) button(prompts,'Next','>');
+  switch(input) {
+    case COMMAND: commandControls(arg); break;
+    case DIRECTION:
+      if (!arg) {
+        button(actions,'Here','.');
+        button(actions,'Up','<');
+        button(actions,'Down','>');
+      }
+      cancel();
+      break;
+    case TARGET:
+      button(actions,'Select','.').className='primary';
+      button(actions,'Help','?');
+      cancel();
+      break;
+    case QUESTION: choices(all); cancel(); break;
+    case MULTI:
+      button(prompts,'All','.');
+      button(prompts,'None','-');
+      button(prompts,'Done','\r').className='primary';
+      cancel();
+      break;
+    case PICK: cancel(); break;
+    case PAGE:
+      if (!morePages) button(prompts,all.includes('(end)')?'Done':'Continue',' ').className='primary';
+      if (!all.includes('(end)')) button(prompts,'Skip',escape);
+      break;
+    case MORE:
+      if (arg>32 && arg<127) button(prompts,'Choose '+String.fromCharCode(arg),String.fromCharCode(arg));
+      button(prompts,'Continue',' ').className='primary';
+      button(prompts,'Esc',escape);
+      break;
+    case LINE: case EXTENDED:
+      answer.hidden=false;
+      answer.querySelector('input').value='';
+      button(prompts,arg?'Clear':'Cancel',escape);
+      break;
+    default:
+      button(prompts,'Space',' ');
+      button(prompts,'Enter','\r');
+      cancel();
+  }
 }
 
 function render() {
-  const {lines, tiles, cursor, ended}=frame;
+  document.querySelector('nav').hidden=false;
+  $('loading').hidden=true;
+  if (frame.ended) {
+    $('entry').hidden=$('play').hidden=document.querySelector('nav').hidden=true;
+    $('where').textContent='';
+    $('loading').hidden=false;
+    finish(frame,$('loading'));
+    return;
+  }
+  const {lines,tiles,cursor,input,arg}=frame;
   const full=lines.map(s=>Array.from(s.padEnd(80)));
   for (const [x,y,,g] of tiles) full[y][x]=g;
   const raw=full.map(r=>r.join('')).join('\n');
@@ -221,89 +404,82 @@ function render() {
   const entry=!textView && lines[0].includes('Pick the inheritance') && lines.some(s=>s.includes('No past inheritance'));
   $('entry').hidden=!entry;
   $('play').hidden=entry;
-  $('save').hidden=entry||ended;
-  $('keys').hidden=entry||ended;
-  if (entry) {
-    map.inert=true;
-    return;
-  }
+  $('save').hidden=entry;
+  $('save').disabled=input!==COMMAND || !!arg;
+  $('keys').hidden=entry;
+  if (entry) {map.inert=true; return;}
+
   const status=/\bHP:/.test(lines[23]);
+  if (status) stats(lines[23],lines[22]);
   const text=lines.slice(0,status?22:24).map(s=>s.trim()).filter(Boolean);
-  const all=text.join(' '), more=all.includes('--More--');
-  const inMenu = /\(end\)|\(\d+ of \d+\)/.test(all) || text.length>3 || !tiles.length;
+  const all=text.join(' ');
+  const inMenu=[PAGE,PICK,MULTI].includes(input) || (input===MORE && text.length>3);
   terminal.hidden=!textView;
   panel.hidden=textView||!inMenu;
-  if(!panel.hidden) menu(lines.slice(0,status?22:24).filter(s=>s.trim() && s.trim()!=='--More--' && s.trim()!=='(end)'));
-  if(status) stats(lines[23],lines[22]);
+  if (!panel.hidden) menu(text,input);
+
   const msg=$('message');
-  msg.textContent=inMenu ? '' : all.replace('--More--','').trim();
+  let message=all.replace('--More--','').trim();
+  if (input===COMMAND && message===priorMessage) message='';
+  if (input!==COMMAND) priorMessage=message;
+  else if (message) priorMessage=undefined;
+  if (input===COMMAND && arg) message='×'+arg+' · Choose an action or direction';
+  if (input===DIRECTION && arg) message=({g:'Run',G:'Run to a fork',m:'Move',M:'Run',F:'Fight'})[String.fromCharCode(arg)]+' in which direction?';
+  if (input===DIRECTION && !arg && lastCommand && /^In what direction/i.test(message)) message=lastCommand+' · Choose a direction';
+  if (input===TARGET) message=(lastCommand==='Travel'?'Travel · ':lastCommand==='Glance'?'Inspect · ':'')+'Tap a tile or move the cursor and select.';
+  msg.textContent=inMenu?'':message;
   msg.scrollTop=0;
-  const prompts=$('prompt'); prompts.replaceChildren();
-  const choices=all.match(/\[([ynq]+)\]/i);
-  // A shortcut for Inventory is also an item letter. Northwest means Yes.
-  // Keep literal typing available, but never turn movement into a menu decision.
-  const itemPrompt=/\[.+\?\*?\]/.test(all);
-  const direction=/\bdirection\?/i.test(all);
-  const typing=/^#/.test(all);
-  const choosing=!!(ended || more || choices || inMenu || itemPrompt || typing);
-  map.inert=choosing;
-  for (const b of $('pad').children) b.disabled=choosing;
-  for (const b of document.querySelectorAll('#actions button, #save')) b.disabled=choosing || direction;
-  if (ended) {
-    $('where').textContent='Session ended';
-    prompts.classList.add('ended');
-    prompts.textContent=all.includes('Be seeing you') ? 'Saved. See the terminal to resume.' : 'You can close this tab.';
-    for (const id of ['actions','pad','stats','view']) $(id).hidden=true;
-    if (frame.chronicle) {
-      const link=document.createElement('a');
-      link.href=URL.createObjectURL(new Blob([frame.chronicle], {type:'text/html'}));
-      link.download='NyarlatHack.html';
-      link.textContent='Download chronicle';
-      prompts.replaceChildren(link);
-    }
-  } else {
-    if (more) button(prompts,'Continue',' ').className='primary wide';
-    else if (choices) {
-      for (const key of choices[1]) button(prompts,({y:'Yes',n:'No',q:'Quit'})[key]||key,key);
-    } else if (!inMenu && itemPrompt) button(prompts,'Show choices','?').className='primary wide';
-    else if (inMenu) button(prompts,all.includes('(end)')?'Done':'Next page',' ').className='primary wide';
-    else if (typing) button(prompts,'Enter','\r').className='primary wide';
-    else {
-      if (!direction) {
-        if (all.endsWith('?')) button(prompts,'Space',' ');
-        else button(prompts,'Look here',':');
-      }
-      if (!textView) {
-        const zoom=button(prompts,overview?'Zoom in':'Overview');
-        zoom.id='zoom';
-        zoom.onclick=()=>{
-          overview=!overview;
-          zoom.textContent=overview?'Zoom in':'Overview';
-          zoom.blur();
-          draw();
-        };
-      }
-    }
-    button(prompts,'Esc','\x1b');
-  }
+
+  prompts.replaceChildren();
+  actions.replaceChildren();
+  answer.hidden=true;
+  answer.querySelector('input').setCustomValidity('');
+  const aiming=[DIRECTION,TARGET].includes(input);
+  pad.hidden=map.inert=!(aiming || input===COMMAND);
+  pad.setAttribute('aria-label',aiming?'Choose a direction':'Move one step');
+  pad.children[4].setAttribute('aria-label',input===TARGET?'Select tile':aiming?'Here':'Wait');
+  pad.children[4].disabled=input===DIRECTION && !!arg;
+  if (input===COMMAND)
+    for (const [key,label] of Object.entries({i:'Inventory',a:'Apply',',':'Pick up',s:'Search',o:'Open','>':'Down',e:'Eat','<':'Up'})) button(actions,label,key,true);
+  responseControls(input,arg,all);
+  actions.hidden=pad.hidden;
+  $('play').classList.toggle('aim',aiming);
+  map.setAttribute('aria-label',input===TARGET?'Select a tile':aiming?'Choose a direction':'Tap to step or tap your character to look underfoot');
+  if (!answer.hidden && matchMedia('(pointer:fine)').matches) answer.querySelector('input').focus({preventScroll:true});
   draw();
 }
 
-async function send(key='') {
-  if (busy || frame?.ended) return;
+async function send(action,offerItems=false) {
+  if (!frame || busy || frame.ended) return;
+  if (action==='#' && frame.input===COMMAND) return showCommands(true);
+  if (typeof action==='string' && '\x00\x03\x1a'.includes(action)) return;
+  if (frame.input===COMMAND) {
+    const name=action.name||book.commands.find(c=>c.key===action)?.name;
+    lastCommand=name ? name[0].toUpperCase()+name.slice(1) : '';
+  }
   busy=true;
-  clearTimeout(retry);
+  const main=document.querySelector('main');
+  main.setAttribute('aria-busy','true');
   try {
-    const res=await fetch('/frame',{method:'POST', headers:{'X-Game':location.hash.slice(1),'X-Frame':String(frame?.serial)},body:key});
-    if (!res.ok) throw new Error();
-    frame=await res.json();
-    $('error').hidden=true;
+    frame=await perform(frame,action,step);
+    const picker=offerItems && itemList(frame);
+    if (picker) frame=await step(picker);
+    busy=false;
     render();
-    if (!frame.ready && !frame.ended) retry=setTimeout(()=>send(),80);
-  } catch {
-    $('error').textContent='Connection lost. Open the full link printed by the running game to reconnect.';
-    $('error').hidden=false;
-  } finally {busy=false;}
+  } catch (err) {
+    failure(err.message);
+  } finally {
+    main.removeAttribute('aria-busy');
+  }
+}
+
+function failure(message) {
+  busy=true;
+  $('loading').hidden=true;
+  $('error').replaceChildren(message);
+  $('error').hidden=false;
+  const retry=button($('error'),'Reload');
+  retry.onclick=()=>location.reload();
 }
 
 function keyPanel(upper=false, ctrl=false) {
@@ -326,14 +502,19 @@ document.addEventListener('click',e=>{
   if(b && !b.disabled) {
     if (keyboard.open) keyboard.close();
     b.blur();
-    send(b.dataset.key);
+    if (b.dataset.key==='#' && frame?.input===COMMAND) showCommands();
+    else send(b.dataset.key,actions.contains(b));
   }
 });
 document.addEventListener('keydown',e=>{
-  if(keyboard.open || !frame || frame.ended || e.metaKey || e.altKey || e.key==='Tab') return;
+  if (e.target.closest('input') && !palette.open) {
+    if (e.key==='Escape') { e.preventDefault(); send(escape); }
+    return;
+  }
+  if(palette.open || keyboard.open || e.isComposing || !frame || frame.ended || e.metaKey || e.altKey || e.key==='Tab') return;
   if (e.target.closest('button') && ['Enter',' '].includes(e.key)) return;
   let key=({ArrowUp:'k',ArrowDown:'j',ArrowLeft:'h',ArrowRight:'l',Escape:'\x1b',Enter:'\r',Backspace:'\x08',Home:'y',PageUp:'u',End:'b',PageDown:'n'})[e.key] ?? e.key;
-  if(e.code.startsWith('Numpad') && /^[1-9]$/.test(e.key)) key=arrows[(2-Math.floor((e.key-1)/3))*3+(e.key-1)%3];
+  if(!map.inert && e.code.startsWith('Numpad') && /^[1-9]$/.test(e.key)) key=arrows[(2-Math.floor((e.key-1)/3))*3+(e.key-1)%3];
   if (map.inert && arrows.includes(key) && key!==e.key) {
     e.preventDefault();
     return;
@@ -344,11 +525,22 @@ document.addEventListener('keydown',e=>{
     if (['\x00','\x03','\x1a'].includes(key)) return;
   }
   e.preventDefault();
-  if(!e.repeat || arrows.includes(key)) send(key);
+  if(!e.repeat || (frame.input===COMMAND && arrows.includes(key))) send(key);
 });
 map.onclick=e=>{
   if(!center || !anchor || map.inert || !panel.hidden || !terminal.hidden) return;
-  const dx=Math.floor((e.offsetX-anchor[0])/unit)-center[0], dy=Math.floor((e.offsetY-anchor[1])/unit)-center[1];
+  const x=Math.floor((e.offsetX-anchor[0])/unit), y=Math.floor((e.offsetY-anchor[1])/unit);
+  if (frame.input===TARGET) {
+    // tty_curs subtracts one from game x. The first screen row is the message line.
+    if (x>=0 && x<79 && y>=1 && y<=21) send(256+80*(y-1)+x+1);
+    return;
+  }
+  const dx=x-center[0], dy=y-center[1];
+  if (!dx && !dy) {
+    if (frame.input===COMMAND) send(':');
+    else if (!frame.arg) send('.');
+    return;
+  }
   const sx=Math.abs(dx)*2<Math.abs(dy)?0:Math.sign(dx), sy=Math.abs(dy)*2<Math.abs(dx)?0:Math.sign(dy);
   send(arrows[4+3*sy+sx]);
 };
@@ -358,8 +550,11 @@ $('view').onclick=()=>{
 $('keys').onclick=()=>{keyPanel(); keyboard.showModal();};
 $('dismiss').onclick=()=>keyboard.close();
 keyboard.onclose=()=>$('keys').blur();
-keyboard.onclick=e=>{if(e.target===keyboard) keyboard.close();};
-for(const [key,label] of Object.entries({i:'Inventory',a:'Apply',',':'Pick up',s:'Search',o:'Open','>':'Down',e:'Eat','<':'Up'})) button($('actions'),label,key,true);
+for (const dialog of [keyboard,palette]) dialog.onclick=e=>{
+  if (e.target!==dialog) return;
+  const r=dialog.getBoundingClientRect();
+  if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) dialog.close();
+};
 arrows.forEach((key,i)=>{
   const b=button($('pad'),'',key);
   const icon=document.createElement('span');
@@ -367,14 +562,18 @@ arrows.forEach((key,i)=>{
   b.append(icon);
   b.setAttribute('aria-label',['Northwest','North','Northeast','West','Wait','East','Southwest','South','Southeast'][i]);
 });
-// A resumed game at the same address has a new session fragment.
-window.addEventListener('hashchange',()=>location.reload());
 new ResizeObserver(draw).observe(map);
 try {
-  [ids]=await Promise.all([fetch('/tiles.json').then(r=>r.json()),atlas.decode()]);
+  const [tiles,rows]=await Promise.all([fetch('/tiles.json').then(r=>r.json()),fetch('/commands.json').then(r=>r.json()),atlas.decode()]);
+  ids=tiles;
+  book=catalogue(rows);
+  for (const title of Object.keys(book.tabs)) button($('tabs'),title).onclick=()=>{tab=title; showResults();};
   entrance();
-  await send();
-} catch {
-  $('error').hidden=false;
-  $('error').textContent='Could not load the game tiles. Reload the link from your terminal.';
+  $('loading').prepend($('scene'));
+  frame=await start(message=>{$('loading').querySelector('p').textContent=message;});
+  $('entry').prepend($('scene'));
+  busy=false;
+  render();
+} catch (err) {
+  failure(err.message||'Could not load the dungeon. Check your connection and reload.');
 }

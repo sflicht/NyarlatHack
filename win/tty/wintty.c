@@ -9,6 +9,7 @@
  */
 
 #include "hack.h"
+#include "chaos_tty_input.h"
 #include "dlb.h"
 #include "hashmap.h"
 #include "hashutil.h"
@@ -215,6 +216,9 @@ static const char default_menu_cmds[] = {
 #ifdef USE_TILES
 
 int vt_tile_current_window = -2;
+#ifdef CHAOS
+int tty_request_kind, tty_request_arg;
+#endif
 
 void
 print_vt_code(i, c)
@@ -1129,7 +1133,9 @@ dmore(cw, s)
     if(flags.standout)
 	standoutend();
 
+    TTY_REQUEST(TTY_PAGE + cw->how, 0);
     xwaitforspace(s);
+    TTY_REQUEST(TTY_KEY, 0);
 }
 
 STATIC_OVL void
@@ -1486,7 +1492,9 @@ struct WinDesc *cw;
 	} else {
 	    /* just put the cursor back... */
 	    tty_curs(window, (int) strlen(cw->morestr) + 2, page_lines);
+	    TTY_REQUEST(TTY_PAGE + cw->how, 0);
 	    xwaitforspace(resp);
+	    TTY_REQUEST(TTY_KEY, 0);
 	}
 
 	morc = map_menu_cmd(morc);
@@ -2902,6 +2910,14 @@ tty_nhgetch()
     char nestbuf;
 #endif
 
+#ifdef CHAOS
+    if (iflags.vt_nethack) {
+        /* A message can interrupt any request. Report the innermost one. */
+        int more = ttyDisplay && ttyDisplay->inmore;
+        printf("\033[4;%d;%dz", more ? TTY_MORE : tty_request_kind,
+               more ? (unsigned char)ttyDisplay->dismiss_more : tty_request_arg);
+    }
+#endif
     print_vt_code(AVTC_INLINE_SYNC, -1);
     (void) fflush(stdout);
     /* Note: if raw_print() and wait_synch() get called to report terminal

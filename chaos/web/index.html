@@ -12,10 +12,10 @@
     <header>
       <h1><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 24Q24 2 45 24Q24 46 3 24Z M24 2V9 M24 39V46 M8 8L13 13 M35 35L40 40 M40 8L35 13 M13 35L8 40"/><circle cx="24" cy="24" r="9"/><path fill="currentColor" d="M24 18L27 24L24 30L21 24Z"/></svg>NyarlatHack</h1>
       <div id="where"></div>
-      <nav>
+      <nav hidden>
         <button id="view" title="Switch between the tiled map and terminal">Text</button>
         <button id="keys">Keys</button>
-        <button data-key="S" id="save">Save</button>
+        <button data-key="S" id="save" title="Save and leave. Reopen here to resume.">Save</button>
       </nav>
     </header>
     <section id="entry" hidden>
@@ -26,7 +26,10 @@
       <button data-key="y"><span>Inherit an artifact<small>Lower stats and tougher enemies</small></span> <kbd>y</kbd></button>
       <div><button data-key="*">Random</button><button data-key="q">Quit</button></div>
     </section>
-    <section id="play">
+    <section id="loading" role="status">
+      <p>Loading dungeon…</p>
+    </section>
+    <section id="play" hidden>
       <div id="world">
         <canvas id="map" aria-label="Dungeon map. Tap to take one step in that direction."></canvas>
         <div id="message" role="status">Opening the game…</div>
@@ -38,12 +41,27 @@
         <div id="actions"></div>
         <div id="pad" aria-label="Move one step"></div>
         <div id="prompt"></div>
+        <form id="answer" hidden>
+          <input aria-label="Your answer" maxlength="72" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done">
+          <button class="primary">Enter</button>
+        </form>
       </aside>
     </section>
+    <dialog id="commands" aria-label="Commands">
+      <div class="row"><h2>Commands</h2><button id="count">Count</button><button id="close">Close</button></div>
+      <input id="search" type="search" placeholder="Search by name or action" aria-label="Search commands" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go">
+      <div id="tabs"></div>
+      <div id="results"></div>
+      <form id="repeat" hidden>
+        <label for="amount">How many times?</label>
+        <input id="amount" type="number" inputmode="numeric" min="1" max="200" value="10" required>
+        <button class="primary">Choose action</button>
+      </form>
+    </dialog>
     <dialog id="keyboard">
       <div class="row"><strong>Game keys</strong><button id="dismiss">Close</button></div>
       <div id="letters"></div>
-      <p>Tap a tile to move one step. Use the arrows or <kbd>yuhjklbn</kbd> to move, <kbd>.</kbd> to wait and <kbd>?</kbd> for game help.</p>
+      <p>Tap a tile to step or your character to look underfoot. Press <kbd>#</kbd> for commands. Use the arrows or <kbd>yuhjklbn</kbd> to move, <kbd>.</kbd> to wait and <kbd>?</kbd> for game help.</p>
     </dialog>
     <div id="error" role="alert" hidden></div>
   </main>

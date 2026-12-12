@@ -27,10 +27,15 @@ For remote play or an optional live model, see the [solo playtest guide](docs/pl
 
 1. Start without an heirloom for a human Bard with a dog. Press **Continue**
    or Space to read the opening messages.
-2. Tap the map to take one step, or use the arrows. The center dot waits.
-   **Look here** checks what's under your feet. **Overview** shows explored
-   rooms. **Keys** has the other commands and **Text** shows the original screen.
-3. **Save** and confirm before leaving. Closing a tab just disconnects it.
+2. Tap the map to step, or use the arrows. Tap your character to look
+   underfoot. The center dot waits one turn. **Map** fits explored rooms.
+3. Tap **Untrap**, then a direction. For other actions tap **# Commands**
+   or press `#`. Browse by task or search for a word like *drink*. To search
+   a room ten times, choose **Count**, enter 10, then tap **Search**.
+4. Tap **Inventory**, then an item to see its actions. Or tap **Apply**
+   and choose a tool. **Keys** opens the keyboard. **Text** shows the
+   original screen.
+5. **Save** and confirm before leaving. Closing a tab just disconnects it.
    Reopen the link to reconnect. After saving, the terminal prints the
    exact command to resume. The browser keeps run data in `dnethackdir`.
 
