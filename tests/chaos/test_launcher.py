@@ -27,9 +27,20 @@ try:
 except BlockingIOError:
     locked = True
 os.close(lock)
-siblings = pathlib.Path('/proc/%s/task/%s/children' % (os.getppid(), os.getppid())).read_text().split()
+# Linux's optional task/children file is absent on some kernels. Match the
+# launcher by PPID after the last ')' because process names can contain ')'.
+siblings = []
+parent = os.getppid()
+for path in pathlib.Path('/proc').glob('[0-9]*/stat'):
+    try:
+        fields = path.read_bytes().rpartition(b')')[2].split()
+    except (FileNotFoundError, ProcessLookupError, PermissionError):
+        continue  # Unrelated processes can exit or be private.
+    pid = int(path.parent.name)
+    if int(fields[1]) == parent and pid != os.getpid():
+        siblings.append(pid)
 info = dict(args=sys.argv[1:], cwd=os.getcwd(), run=str(run), locked=locked,
-            tty=os.isatty(0), pid=os.getpid(), director=[int(x) for x in siblings if int(x) != os.getpid()],
+            tty=os.isatty(0), pid=os.getpid(), director=siblings,
             mailbox=(run / 'whisper.json').exists(),
             nethackoptions=os.environ.get('NETHACKOPTIONS'))
 pathlib.Path(os.environ['GAME_MARKER']).write_text(json.dumps(info))
@@ -41,7 +52,10 @@ if mode == 'ignore_term':
 if mode == 'wait':
     while True: time.sleep(.02)
 if mode == 'director_dies':
-    os.kill(info['director'][0], signal.SIGKILL)
+    director, = siblings
+    if parent <= 1 or os.getppid() != parent or os.getsid(director) != director:
+        raise RuntimeError('could not identify the supervised director')
+    os.kill(director, signal.SIGKILL)
     time.sleep(.2)
     lock = os.open(run / '.director.lock', os.O_RDWR)
     try:

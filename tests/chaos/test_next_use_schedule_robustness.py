@@ -255,7 +255,13 @@ class ScheduleRobustnessTests(unittest.TestCase):
         read_fd, write_fd = os.pipe()
         output = io.StringIO()
         try:
-            with Mailbox(self.root) as box, redirect_stderr(output):
+            # Count polls, not wall time. Publishing can take more than 10 ms.
+            with (
+                Mailbox(self.root) as box,
+                redirect_stderr(output),
+                patch("chaos.launcher.time") as clock,
+            ):
+                clock.monotonic.side_effect = lambda: clock.sleep.call_count * args.poll
                 _offline_loop(
                     box,
                     ScheduleBackend([]),
