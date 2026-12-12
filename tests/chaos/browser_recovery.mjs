@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {playerChronicle} from '../../chaos/standalone/transport.js';
 import {readFileSync} from 'node:fs';
 import {createContext,runInContext} from 'node:vm';
 import {gzipSync} from 'node:zlib';
@@ -324,4 +325,26 @@ test('a living player can spend the only dream at a market and recover the unans
     assert(!(await last.send('q')).frame.dream);
     assert.equal(records.size,0);
   }
+});
+
+test('the chronicle distinguishes a placed curio from using one and preserves the download',()=>{
+  const raw=[
+    '  Turn 829: a curio was admitted.',
+    '    Telegraph: "An uncanny curio may appear on a later floor."',
+    `    Effect: "Hound's Heel" was placed on a new level on turn 877.`,
+    '    Delivered: no; you never applied it.',
+    '    Ended: 3 uses left when the game ended.',
+    '  Turn 1273, as you arrived on a level: whisper 2 (night_market) was admitted.',
+    '    Night Market: cobbler.',
+    '    You walked away. No Sanity changed hands.',
+    '  Admitted 9, delivered 7; cruelty spent 14.'
+  ];
+  const copy=[...raw];
+  const text=playerChronicle(raw);
+  assert.match(text,/Hound's Heel.*877/);
+  assert.match(text,/You never applied it/);
+  assert.match(text,/Night Market: cobbler/);
+  assert.match(text,/You walked away/);
+  assert.doesNotMatch(text,/Delivered|admitted|whisper|night_market/);
+  assert.deepEqual(raw,copy);
 });

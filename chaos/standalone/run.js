@@ -100,7 +100,10 @@ function startGame({wasmBinary, data, saved, name="ChaosReview", pet="", log, on
       if (!/^\/(run|play\/save)\/[\w.-]+$/.test(path)) throw Error('Invalid save entry');
       fs.writeFile(path,contents,{mode:0o600});
     }
-    director = new Director(fs, !!saved);
+    // An interrupted game must replay the same offers through its next save.
+    // Only the first input row needs to identify the selection rule.
+    if (log && !log.replaying) log.row.market=2;
+    director = new Director(fs, !!saved, !!log && !log.row.market);
     fs.init(null, output, c => {
       if (c === 10) {console.warn(stderr); stderr = '';}
       else if (c != null) stderr += String.fromCharCode(c);

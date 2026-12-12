@@ -144,6 +144,11 @@ class AdaptiveTests(unittest.TestCase):
         self.emit("haunting", "accepted")
         self.emit("haunting", "bound_trail")
         self.assertEqual(self.choice()["value"], 2)
+        # Start another interval so only the expired hunt can supply a cue.
+        self.admit(self.choice(), "declined")
+        self.safe(turns=150)
+        self.safe()
+        self.assertIsNone(self.choice())
         self.emit("haunting", "accepted")
         self.emit("haunting", "expired")
         self.assertEqual(self.choice()["value"], 6)
@@ -210,6 +215,27 @@ class AdaptiveTests(unittest.TestCase):
         self.assertIsNone(self.choice())
         self.safe()
         self.assertEqual(self.choice()["value"], 6)
+
+    def test_distinct_actions_survive_more_steps_and_fights(self):
+        self.safe()
+        self.action("door_open", "opened")
+        self.snapshot["turn"] += 1
+        self.action("door_open", "opened")
+        self.emit("backtrack")
+        for _ in range(3):
+            self.emit("kill", phase="attempt")
+        self.emit("read", phase="attempt")
+        self.emit("backtrack")
+        self.emit("kill", phase="attempt")
+        self.assertEqual(self.choice()["value"], 4)
+        self.emit("pray", "confirmed", "attempt")
+        self.emit("backtrack")
+        self.assertEqual(self.choice()["value"], 3)
+        self.action("whistling", "sound_normal")
+        self.emit("backtrack")
+        self.assertEqual(self.choice()["value"], 2)
+        self.emit("sanity", vitals=dict(hp=3, hp_max=12, power=6, power_max=6))
+        self.assertEqual(self.choice()["value"], 3)
 
     def test_cooldown_and_sales_survive_restore_and_replay(self):
         self.safe()

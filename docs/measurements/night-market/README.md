@@ -33,7 +33,7 @@ offer by design. Trades are listed as turn/stall. None passed depth 7.
 This sample cannot assess late balance or whether players want a trade.
 
 The old branch tip was `3dbd74caffcf35ce2c220c7fa672c3c75872d4a0`.
-The selectors are those in this commit. To check the counts from this
+The initial comparison used the selectors at `445978f45`. To check the counts from this
 directory, run the following. The CSV files preserve counts and decisions.
 Recomputing the proposals also requires the original event streams.
 
@@ -47,3 +47,38 @@ for field in ("old", "pre_safe", "pre_turn", "first_new"):
 print("turns", sum(int(r["turns"]) for r in DictReader(open("ordinary.csv"))))
 PY
 ```
+
+
+## Which stall gets heard?
+
+Ines heard five offers from two sellers. Her log contains 220 backtracks,
+164 kill events and just four attempts to read. The old rule favored the
+most recent action. Repeating one step could bury a prayer. The revised
+rule keeps emergency offers first, then looks for a newly learned habit
+since the last intervention. Reading can attract the lamplighter.
+
+The comparison below holds the action log, market visits and player
+answers fixed. The old selector reproduced all 30 stall choices. The
+revised column is a projection. A player offered a different trade might
+play the rest of the game differently.
+
+| Player | Original stall numbers | Revised |
+| --- | --- | --- |
+| Ines | 6 5 6 5 6 | 3 1 6 1 4 |
+| Elin | 6 1 | 5 1 |
+| Arzu | 6 | 5 |
+| Hilda | 6 5 1 5 7 6 5 6 | 5 6 4 1 7 6 4 1 |
+| Akio | 6 5 | 1 5 |
+| Thorn | 6 5 6 | 5 1 5 |
+
+In these six histories the cobbler and tailor went from 18 of 21 offers
+to 9. In the 16 earlier games above, giving the bird seller first call
+would have sent it to eight of nine visits. With the revised rule those
+nine visits split between six tailors, two bird sellers and a locksmith.
+Neither sample establishes long-run balance.
+
+The browser and Python selectors agreed after all 35,304 events in 256
+distinct logs, including 162 endings. Recovery keeps the previous order
+for unversioned input logs until the next manual save. In the browser
+chronicle, 24 completed games retained all 36 market entries and 14
+entries reporting curio use. The full engine record remains downloadable.

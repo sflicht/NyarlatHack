@@ -512,7 +512,7 @@ class AdaptiveBackend(OrdinaryBackend):
         self._clear_actions()
 
     def _clear_actions(self):
-        self.cues = {}  # offer value -> sequence of latest qualifying action
+        self.cues = {}  # stalls in the order they first qualified this interval
         self.attacks = self.prayers = 0
         self.food_turn = self.door_turn = None
         self.root = None
@@ -581,6 +581,8 @@ class AdaptiveBackend(OrdinaryBackend):
             self.attacks += 1
             if self.attacks >= 3:
                 self.cues[5] = e["seq"]
+        elif event == "read" and phase == "attempt":
+            self.cues[4] = e["seq"]
         elif event == "eat" and phase == "attempt":
             self.food_turn = e["turn"]
         elif event == "backtrack" and phase == "result":
@@ -612,7 +614,8 @@ class AdaptiveBackend(OrdinaryBackend):
             and 3 * vitals["power"] <= vitals["power_max"]
         ):
             yield 4
-        yield from sorted(self.cues, key=self.cues.get, reverse=True)
+        # Repeating a habit cannot bury something newly learned.
+        yield from reversed(self.cues)
 
     def menu(self, state):
         e = state.latest

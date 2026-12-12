@@ -55,7 +55,8 @@ return {
   const hex = v => v.toString(16).padStart(16, '0');
 
   return class Director {
-    constructor(FS, restored) {
+    constructor(FS, restored, legacyMarket=false) {
+      this.legacyMarket=legacyMarket;
       this.fs = FS;
       this.offset = this.entries = this.seq = 0;
       this.roots = [];
@@ -104,7 +105,8 @@ return {
     }
 
     cue(value,e,what) {
-      this.cues.delete(value);
+      // Update the remembered turn, but only a new habit moves to the front.
+      if (this.legacyMarket) this.cues.delete(value);
       this.cues.set(value,what+' on turn '+e.turn);
     }
 
@@ -140,6 +142,7 @@ return {
         this.cue(3,e,'You prayed');
       }
       if (event==='kill' && phase==='attempt' && ++this.kills>=3) this.cue(5,e,'You fought');
+      if (!this.legacyMarket && event==='read' && phase==='attempt') this.cue(4,e,'You tried to read');
       if (event==='eat' && phase==='attempt') this.food=turn;
       if (event==='backtrack' && phase==='result') this.cue(6,e,'You doubled back');
     }

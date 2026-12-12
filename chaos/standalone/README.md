@@ -48,8 +48,10 @@ you start from Medusa again. Self-hosted builds need the optional
 
 ## The Night Market
 
-The Chaos remembers which paths you retrace, your fights, your prayers
-and the doors you try. Each offer tells you the price before you choose.
+The Chaos remembers what you did. Retrace your steps, try to read,
+then double back again. The lamplighter can still remember you.
+An urgent need for health or power takes priority over habits.
+Each offer tells you the price before you choose.
 Pay 4 Sanity or walk away for free. After two purchases, the child can
 offer 8 Sanity back if you let it call out to the entire floor.
 **Echoes** shows what you did and which offers you took.

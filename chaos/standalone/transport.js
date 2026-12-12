@@ -23,6 +23,27 @@ export function step(key) {
   worker.postMessage(key);
   return reply;
 }
+// The downloadable engine record includes admission and delivery counters.
+// On screen keep the event and its actual outcome, including unused objects.
+export function playerChronicle(lines) {
+  const story=[],warnings=new Set();
+  for (const raw of lines) {
+    const line=raw.trim();
+    if (/^Admitted \d+, delivered /.test(line)) break;
+    const when=line.match(/^(Turn \d+[^:]*): .+ was admitted\.$/);
+    if (when) { story.push('',when[1]); continue; }
+    if (line==='Spent at once.') continue;
+    if (line.startsWith('Telegraph: ')) {
+      if (!warnings.has(line)) story.push(line.slice('Telegraph: '.length));
+      warnings.add(line);
+      continue;
+    }
+    const fact=line.replace(/^(Effect: |Ended: |Record: |Delivered: (yes, |no; ))/,'')
+      .replace(/ was shown with the telegraph\.$/,'');
+    if (fact) story.push(fact[0].toUpperCase()+fact.slice(1));
+  }
+  return story.join('\n').trim();
+}
 export function finish(frame,end,enterDream) {
     const title=document.createElement('h2');
     title.textContent=frame.saved?'Game saved':frame.victory?'You ascended':'Run ended';
@@ -35,7 +56,7 @@ export function finish(frame,end,enterDream) {
       const record=document.createElement('pre');
       const [,turn,,...lines]=frame.chronicle.split('\n');
       summary.textContent='Chronicle · '+turn;
-      record.textContent=lines.join('\n').trim();
+      record.textContent=playerChronicle(lines);
       details.append(summary,record);
       subtitle.replaceWith(details);
     } else end.prepend(document.getElementById('scene'));
@@ -78,7 +99,7 @@ export function finish(frame,end,enterDream) {
       const link=document.createElement('a');
       link.href=URL.createObjectURL(new Blob([frame.chronicle], {type:'text/plain;charset=utf-8'}));
       link.download='NyarlatHack.txt';
-      link.textContent='Download chronicle';
+      link.textContent='Download full game record';
       end.append(link);
     }
 }

@@ -8,13 +8,13 @@ const read = path => readFileSync(new URL('../../chaos/'+path,import.meta.url),'
 const pack = {footsteps:read('packs/footsteps.lua'),retrace:read('packs/retrace.lua')};
 for (const name of ['bell','step','blood','flight']) pack[name]=read('packs/echoes/'+name+'.lua');
 const Director=runInNewContext(read('standalone/director.js')+'\nDirector',{ECHO_PACK:pack});
-function session() {
+function session(legacy=false) {
   const files=new Map();
   const fs={
     analyzePath:name=>({exists:files.has(name)}),readFile:name=>files.get(name),
     writeFile:(name,text)=>files.set(name,text)
   };
-  const game=new Director(fs,false);
+  const game=new Director(fs,false,legacy);
   function emit(event,detail='',props={}) {
     const seq=game.seq+1;
     game.ingest({event,phase:'result',seq,detail,turn:seq+2,sanity:91,...props});
@@ -103,8 +103,8 @@ test('the record distinguishes a hunt that ended from a hound that died later',(
   assert.match(game.journal.at(-1)[1], /no longer bargain/);
 });
 
-function entering() {
-  const s=session();
+function entering(legacy=false) {
+  const s=session(legacy);
   const point={safe:2,budget:3,last_id:1,sanity:100,turn:120};
   s.emit('safe_point','level_enter',{safe:1});
   s.emit('safe_point','level_enter',point);
@@ -163,4 +163,24 @@ test('two real sales unlock a buyback, duplicate receipts and refusals do not',(
   assert.equal(game.choice().value,7);
   sell(5,7,860,'collected');
   assert.equal(game.choice(),undefined);
+});
+
+test('distinct actions outrank walking and fighting, old input logs keep their order',()=>{
+  for(const legacy of [false,true]) {
+    const {game,emit,point}=entering(legacy);
+    emit('backtrack','',point);
+    for(let i=0;i<3;i++)emit('kill','',{...point,phase:'attempt'});
+    emit('read','',{...point,phase:'attempt'});
+    emit('backtrack','',point);
+    assert.equal(game.choice().value,legacy?6:4);
+    emit('pray','confirmed',{...point,phase:'attempt'});
+    for(let i=0;i<3;i++)emit('kill','',{...point,phase:'attempt'});
+    assert.equal(game.choice().value,legacy?5:3);
+    emit('haunting','accepted',point);
+    emit('haunting','bound_trail',point);
+    emit('backtrack','',point);
+    assert.equal(game.choice().value,legacy?6:2);
+    emit('sanity','',{...point,vitals:{hp:2,hp_max:12,power:6,power_max:6}});
+    assert.equal(game.choice().value,3);
+  }
 });
