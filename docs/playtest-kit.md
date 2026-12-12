@@ -63,6 +63,6 @@ A curio can be `admitted` well before it is `placed`. Check the finished
 `reveal.json` for what reached you. To credit a model, match the candidate
 to the source published by `haunt-lane.json` or `curio-lane.json`.
 
-[Design and decisions](proposals/model-authored-play.md).
+[100 paired games](measurements/hound-hunting/retrace.md) · [Design and decisions](proposals/model-authored-play.md).
 
 </details>
