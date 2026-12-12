@@ -94,3 +94,11 @@ test('a separate earlier action can shape every last note with bounded public nu
   emit('haunting','expired');
   assert.equal(curio(),pack.flight);
 });
+
+test('the record distinguishes a hunt that ended from a hound that died later',()=>{
+  const {game,emit}=session();
+  emit('haunting','accepted');
+  emit('haunting','expired');
+  emit('haunting','killed');
+  assert.match(game.journal.at(-1)[1], /no longer bargain/);
+});

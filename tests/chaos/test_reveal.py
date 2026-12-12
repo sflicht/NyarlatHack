@@ -18,6 +18,7 @@ CC = ["cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic"]
 REQUEST = dict(v=1, id=1, mutation="ambient", value=1, duration=0, telegraph=1, at=1)
 WARD = dict(REQUEST, mutation="ward_efficacy", value=50, duration=5, telegraph=2)
 HUNGER = dict(REQUEST, mutation="hunger_rate", value=2, duration=5, telegraph=3)
+DOOR = dict(REQUEST, mutation="door_reluctance", value=50, duration=1, telegraph=4)
 
 
 def event_row(seq, turn, event, detail):
@@ -223,7 +224,7 @@ class RevealTests(unittest.TestCase):
         self.assertIn("  3 other candidates were refused; none took effect.", section)
 
     # --- delivered is distinct from admitted -------------------------------
-    def test_admitted_rule_change_is_never_delivered(self):
+    def test_ward_rule_has_no_separate_delivery_tally(self):
         self.transport(WARD, "expire")
         self.append(event_row(9, 15, "expiry", "ward_efficacy"))
         section, xlog = self.reveal_of()
@@ -231,9 +232,30 @@ class RevealTests(unittest.TestCase):
         self.assertIn(
             'Telegraph: "The lines of your wards seem thin and uncertain."', section
         )
-        self.assertIn("Delivered: no;", section)
-        self.assertNotIn("Delivered: yes", section)
+        self.assertIn("your ward counts were halved for 5 turns.", section)
+        self.assertIn(
+            "the rule took effect. No tally of monsters it let through.", section
+        )
+        self.assertNotIn("Delivered:", section)
         self.assertIn("Ended: expired on turn 15.", section)
+        self.assertIn("chaos_delivered=0", xlog)
+
+    def test_one_turn_door_rule_does_not_claim_no_effect(self):
+        self.transport(DOOR)
+        section, xlog = self.reveal_of()
+        self.assertIn("closed doors were harder to open for 1 turn.", section)
+        self.assertIn("the rule took effect. No tally of doors it kept shut.", section)
+        self.assertNotIn("Delivered:", section)
+        self.assertEqual(xlog, ":chaos_admitted=1:chaos_delivered=0:chaos_spent=3")
+
+    def test_hunger_rule_does_not_claim_no_effect(self):
+        self.transport(HUNGER)
+        section, xlog = self.reveal_of()
+        self.assertIn("your hunger rate doubled for 5 turns.", section)
+        self.assertIn(
+            "the rule took effect. No tally of extra nutrition lost.", section
+        )
+        self.assertNotIn("Delivered:", section)
         self.assertIn("chaos_delivered=0", xlog)
 
     def test_ambient_is_delivered_with_its_telegraph(self):
@@ -426,6 +448,17 @@ class RevealTests(unittest.TestCase):
         self.assertNotIn("refused", section)
         self.assertEqual(xlog, ":chaos_admitted=1:chaos_delivered=1:chaos_spent=3")
 
+    def test_bargain_before_first_visible_step_is_not_a_failed_hunt(self):
+        self.append(
+            event_row(1, 5, "session", "new")
+            + event_row(2, 70, "haunting", "accepted")
+            + event_row(3, 72, "haunting", "bound_trail")
+        )
+        section, xlog = self.reveal_of()
+        self.assertIn(":chaos_delivered=1:", xlog)
+        self.assertIn("Turn 72: you made the echo hound your pet when you retraced your step.", section)
+        self.assertNotIn("Delivered: no", section)
+
     def test_haunt_killed_without_admission_is_ignored(self):
         self.append(
             event_row(1, 5, "session", "new") + event_row(2, 88, "haunting", "killed")
@@ -475,8 +508,8 @@ class RevealTests(unittest.TestCase):
         self.receipt({"next_use_private_v": 1, "kind": 1, "seq": 1})
         self.receipt({"next_use_private_v": 1, "kind": 2, "seq": 2})
         section, xlog = self.reveal_of(nu(W_ARMED, 0, 1, 1, 41, 12, 0, 3))
-        self.assertIn("  Turn 41: a next-use program was admitted.", section)
-        self.assertIn("    Origin: you whistled on DL3 on turn 30.", section)
+        self.assertIn("  Turn 41 on DL3: a next-use program was admitted.", section)
+        self.assertIn("    Origin: you whistled on turn 30.", section)
         self.assertIn(
             'Telegraph: "The next whistle may call unusual attention."', section
         )
@@ -496,6 +529,17 @@ class RevealTests(unittest.TestCase):
         self.assertNotIn("Delivered: yes", section)
         self.assertEqual(xlog, ":chaos_admitted=1:chaos_delivered=0:chaos_spent=3")
 
+    def test_missing_origin_turn_never_borrows_the_admission_level(self):
+        section, _ = self.reveal_of(nu(W_PENDING, 0, 0, 0, 65, 12, 0, 2))
+        self.assertIn("  Turn 65 on DL2: a next-use program was admitted.", section)
+        self.assertIn("    Origin: you whistled (record 12).", section)
+
+    def test_whistle_before_descent_can_share_the_admission_turn(self):
+        self.append(observation_row(12, 65, "whistling"))
+        section, _ = self.reveal_of(nu(W_PENDING, 0, 0, 0, 65, 12, 0, 2))
+        self.assertIn("  Turn 65 on DL2: a next-use program was admitted.", section)
+        self.assertIn("    Origin: you whistled on turn 65.", section)
+
     def test_next_use_rebind_shows_published_and_bound_origins(self):
         # #177 receipt row: published origin 12, bound to the newer origin 20.
         self.append(
@@ -510,7 +554,8 @@ class RevealTests(unittest.TestCase):
             }
         )
         section, _ = self.reveal_of(nu(W_PENDING, 0, 0, 0, 60, 20, 0, 2))
-        self.assertIn("    Origin: you whistled on DL2 on turn 55.", section)
+        self.assertIn("  Turn 60 on DL2: a next-use program was admitted.", section)
+        self.assertIn("    Origin: you whistled on turn 55.", section)
         self.assertIn(
             "    Rebound: first written about an earlier one (turn 30).", section
         )
@@ -521,9 +566,8 @@ class RevealTests(unittest.TestCase):
     def test_next_use_f_applied_is_delivered_and_native_course_is_not(self):
         self.append(observation_row(7, 18, "fountain_drink"))
         section, xlog = self.reveal_of(nu(0, F_APPLIED, 0, 1, 25, 0, 7, 1))
-        self.assertIn(
-            "    Origin: you drank from a fountain on DL1 on turn 18.", section
-        )
+        self.assertIn("  Turn 25 on DL1: a next-use program was admitted.", section)
+        self.assertIn("    Origin: you drank from a fountain on turn 18.", section)
         self.assertIn(
             'Telegraph: "The next fountain drink may take a different course."', section
         )
@@ -568,6 +612,8 @@ class RevealTests(unittest.TestCase):
             + observation_row(9, 22, "whistling")
         )
         section, _ = self.reveal_of(nu(W_PENDING, F_PENDING, 0, 0, 25, 9, 7))
+        self.assertIn("  Turn 25: a next-use program was admitted.", section)
+        self.assertNotIn(" on DL", section)
         self.assertIn(
             'Telegraph: "The next whistle or fountain drink may not behave as usual."',
             section,
@@ -584,7 +630,7 @@ class RevealTests(unittest.TestCase):
         # Legacy shape: no Motif header, no program number, no Recurrence.
         self.append(observation_row(12, 30, "whistling"))
         section, _ = self.reveal_of(nu(W_ARMED, 0, 1, 1, 41, 12, 0, 3))
-        self.assertIn("  Turn 41: a next-use program was admitted.", section)
+        self.assertIn("  Turn 41 on DL3: a next-use program was admitted.", section)
         self.assertNotIn("Motif:", section)
         self.assertNotIn("program 1", section)
         self.assertNotIn("Recurrence", section)
@@ -615,8 +661,8 @@ class RevealTests(unittest.TestCase):
         )
         lines = section.splitlines()
         motif = lines.index("  Motif: the whistle, 2 programs, felt 1 time.")
-        first = lines.index("  Turn 41: next-use program 1 was admitted.")
-        second = lines.index("  Turn 95: next-use program 2 was admitted.")
+        first = lines.index("  Turn 41 on DL1: next-use program 1 was admitted.")
+        second = lines.index("  Turn 95 on DL1: next-use program 2 was admitted.")
         self.assertLess(motif, first)
         self.assertLess(first, second)
         # Recurrence only on program 2, and only because program 1 was felt.
@@ -661,9 +707,9 @@ class RevealTests(unittest.TestCase):
         self.assertEqual(
             order,
             [
-                "  Turn 25: next-use program 1 was admitted.",
-                "  Turn 80: next-use program 3 was admitted.",
-                "  Turn 41: next-use program 2 was admitted.",
+                "  Turn 25 on DL1: next-use program 1 was admitted.",
+                "  Turn 80 on DL2: next-use program 3 was admitted.",
+                "  Turn 41 on DL1: next-use program 2 was admitted.",
             ],
         )
         self.assertEqual(

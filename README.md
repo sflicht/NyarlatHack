@@ -25,8 +25,10 @@ Open the full link printed in the terminal. Keep that terminal running.
 The server listens only on `127.0.0.1:8765`. The link controls your game.
 For remote play or an optional live model, see the [solo playtest guide](docs/playtest-kit.md).
 
-1. Start without an heirloom for a human Bard with a dog. Press **Continue**
-   or Space to read the opening messages.
+1. Use **Choose a role** to see all 22 roles. The game offers only compatible
+   races, genders and alignments. **Quick start** takes a human Troubadour
+   straight to inheritance. **Random character** lets the game decide.
+   Press **Continue** or Space to read the opening messages.
 2. Tap the map to step, or use the arrows. Tap your character to look
    underfoot. The center dot waits one turn. **Map** fits explored rooms.
 3. Tap **Untrap**, then a direction. For other actions tap **# Commands**

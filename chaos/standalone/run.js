@@ -1,12 +1,9 @@
 // One game instance per worker. Only the engine interprets a key or changes the dungeon.
-function startGame({wasmBinary, data, saved, onFrame, onFinish, onFail}) {
+function startGame({wasmBinary, data, saved, name="ChaosReview", pet="", onFrame, onFinish, onFail}) {
   const screen = new Screen();
-  // Character and ward help are already in the browser. Only consume
-  // these two exact, new-game notices. Stop for any real game message.
-  const greeting = saved ? [] : [
-    'Hello ChaosReview, welcome to dNetHack! You are a neutral male human Troubadour.--More--',
-    'Press Ctrl^W or type #ward to engrave a warding sign.--More--'
-  ];
+  // A player name must be one option value and one safe save-file component.
+  if (!/^[a-zA-Z][a-zA-Z0-9_]{0,19}$/.test(name) || !['','dog','cat','none'].includes(pet))
+    throw Error('Invalid character settings');
   let fs, director, bytes = [], stderr = '';
   const output = c => {
     if (c == null) return;
@@ -23,8 +20,8 @@ function startGame({wasmBinary, data, saved, onFrame, onFinish, onFail}) {
     Object.assign(m.ENV, {
       MAIL:'/dev/null', TERM:'xterm', HOME:'/play', USER:'player', NYARLATHACK_RUN_DIR:'/run',
       NYARLATHACK_OBSERVATIONS:'1', NYARLATHACK_NEXT_USE_ADMIT:'1',
-      NETHACKOPTIONS:'name:ChaosReview,role:Brd,race:human,gender:male,align:neutral,' +
-        'pettype:dog,windowtype:tty,!news,!legacy,time,!splash_screen,!perm_invent,!autopickup,!mail,vt_tiledata'
+      NETHACKOPTIONS:'name:'+name+','+(pet?'pettype:'+pet+',':'')+
+        'windowtype:tty,!news,!legacy,time,!splash_screen,!perm_invent,!autopickup,!mail,vt_tiledata'
     });
     fs.mkdir('/run', 0o700);
     fs.mkdir('/play', 0o700);
@@ -59,17 +56,7 @@ function startGame({wasmBinary, data, saved, onFrame, onFinish, onFail}) {
     async nextKey() {
       await director.tick();
       const frame = readScreen();
-      if (frame.input===10 && greeting.length) {
-        const text=frame.lines.slice(0,22).join(' ').replace(/\s+/g,' ').trim();
-        if (text===greeting[0]) {
-          greeting.shift();
-          return 32;
-        }
-      }
-      if (frame.input===1) {
-        greeting.length=0;
-        frame.journal=director.journal;
-      }
+      if (frame.input===1) frame.journal=director.journal;
       const key = await onFrame(frame,fs);
       if (typeof key === 'number') {
         if (frame.input !== 3) throw Error('Map is not selecting a position');

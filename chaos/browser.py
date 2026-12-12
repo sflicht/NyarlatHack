@@ -17,7 +17,7 @@ import time
 from typing import cast
 
 from . import chronicle
-from .ordinary_start import OPTIONS
+from .ordinary_start import BROWSER_OPTIONS
 from .screen import COLS, ROWS, Screen
 from .tiles import build_atlas
 
@@ -183,7 +183,7 @@ class Browser(ThreadingHTTPServer):
     def start(
         self, argv: list[str], root: Path, env: dict[str, str]
     ) -> subprocess.Popen[bytes]:
-        env.update(TERM="xterm", NETHACKOPTIONS=OPTIONS + ",!mail,vt_tiledata")
+        env.update(TERM="xterm", NETHACKOPTIONS=BROWSER_OPTIONS)
         master, slave = os.openpty()
         self.terminal = Terminal(master, root, env.get("NYARLATHACK_RUN_DIR"))
         try:

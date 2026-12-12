@@ -89,3 +89,74 @@ export async function perform(frame,action,step) {
   }
   return frame;
 }
+
+// Let the engine enumerate legal combinations. It skips menus with one choice.
+export function characterPrompt(frame) {
+  return !frame.ended && !frame.input && frame.lines.some(s=>s.includes("Shall I pick a character"));
+}
+
+function options(frame,page) {
+  return frame.lines.flatMap(line=>{
+    const m=line.trim().match(/^(\S)\s+-\s+(.+)/);
+    return m ? [{key:m[1],label:m[2],page}] : [];
+  });
+}
+
+export function characterMenu(frame) {
+  if (frame.ended || frame.input!==PICK) return null;
+  const heading=frame.lines.find(line=>/Pick a role for|Pick the (race|gender|alignment|inheritance) of|Which artifact did you inherit/.test(line));
+  if (!heading) return null;
+  const [,kind,description]=heading.match(/Pick (?:a|the) (\w+) (?:for|of) your (.+)/) || [null,'artifact',''];
+  return {kind,description,items:options(frame,1)};
+}
+
+export async function chooseCharacter(frame,mode,step) {
+  if (!characterPrompt(frame)) return frame;
+  frame=await step(mode==='random'?'y':'n');
+  if (mode==='quick') {
+    for (const [kind,key] of Object.entries({role:'T',race:'h',gender:'m',alignment:'n'})) {
+      const menu=characterMenu(frame);
+      if (menu?.kind!==kind || !menu.items.some(item=>item.key===key)) break;
+      frame=await step(key);
+    }
+  }
+  return frame;
+}
+
+function pageOf(frame) {
+  return frame.input===PICK && frame.lines.join(' ').match(/\((\d+) of (\d+)\)/);
+}
+
+// Only the current page's letters are live in tty menus. Read the other
+// pages without selecting anything, then leave the first page active.
+export async function readChoices(frame,step,previous) {
+  // In text mode a player can turn pages. Only page one has a heading.
+  const current=Number(pageOf(frame)?.[1]||1);
+  if (current>1 && previous) return {...previous,page:current};
+  const menu=characterMenu(frame);
+  if (!menu) return null;
+  const total=Number(pageOf(frame)?.[2]||1);
+  for (let page=2;page<=total;page++) {
+    const next=await step('>');
+    if (Number(pageOf(next)?.[1])!==page) throw Error('Character menu changed. Reload to start again.');
+    menu.items.push(...options(next,page));
+  }
+  for (let page=total-1;page>0;page--) {
+    if (Number(pageOf(await step('<'))?.[1])!==page) throw Error('Could not return to the character menu.');
+  }
+  return menu;
+}
+
+export async function selectChoice(menu,key,step) {
+  const item=menu.items.find(i=>i.key===key);
+  if (!item) return;
+  let page=menu.page||1;
+  while (page!==item.page) {
+    const forward=page<item.page;
+    page+=forward?1:-1;
+    const next=await step(forward?'>':'<');
+    if (Number(pageOf(next)?.[1])!==page) return next;
+    if (page===item.page && !options(next,page).some(i=>i.key===key && i.label===item.label)) return next;
+  }
+  return step(key);
+}

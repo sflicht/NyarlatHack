@@ -1,6 +1,6 @@
 import {start,step,finish} from './transport.js';
 import {COMMAND,DIRECTION,TARGET,EXTENDED,LINE,QUESTION,PAGE,PICK,MULTI,MORE,
-        escape,catalogue,search,shortcut,itemList,perform} from './controls.js';
+        escape,catalogue,search,shortcut,itemList,perform,characterPrompt,chooseCharacter,readChoices,selectChoice} from './controls.js';
 // Render only what the game printed. The game owns every choice, including item actions.
 const $ = id => document.getElementById(id);
 const map = $('map'), terminal = $('terminal'), panel = $('panel'), keyboard = $('keyboard');
@@ -114,8 +114,8 @@ function draw() {
   const visible = tiles.filter(t=>t[3]!==' ');
   if (!visible.length) return;
   const onCursor = visible.find(t=>t[0]===cursor[0] && t[1]===cursor[1]);
-  const hero = visible.find(t=>ids['t'+t[2]]===ids.hero && t[3]==='@');
-  center = frame.input===TARGET ? cursor : onCursor || hero || center || visible[0];
+  const hero = visible.find(t=>t[3]==='@' && t[4]!==4);
+  center = frame.input===TARGET ? cursor : (frame.input===COMMAND && onCursor) || center || hero || visible[0];
   const xs=visible.map(t=>t[0]), ys=visible.map(t=>t[1]);
   if (frame.input===TARGET) {xs.push(cursor[0]); ys.push(cursor[1]);}
   const left=Math.min(...xs), right=Math.max(...xs), top=Math.min(...ys), bottom=Math.max(...ys);
@@ -143,7 +143,7 @@ function draw() {
     ctx.fillRect(a,b,u-1,u-1);
     ctx.fillStyle='#ffffff0d'; ctx.fillRect(a+2,b,u-5,2);
     ctx.fillStyle='#18202a33'; ctx.fillRect(a+shade*3,b+u-5,Math.ceil(u/4),2);
-    if (id === ids.hero || bg===4) {
+    if ((active && frame.input===COMMAND) || bg===4) {
       ctx.fillStyle=bg===4?'#245777':'#8c6744'; ctx.fillRect(a+1,b+1,u-2,u-2);
     }
     if (id!==undefined) sprite(ctx,id,a,b,u);
@@ -159,8 +159,8 @@ function draw() {
       ctx.strokeStyle='#f5a1c4'; ctx.lineWidth=u>16?3:1;
       ctx.strokeRect(a+1,b+1,u-2,u-2);
     }
-    if (active || id===ids.hero) {
-      ctx.strokeStyle=active?'#ffe4a0':'#bd9461'; ctx.lineWidth=u>16?2:1;
+    if (active) {
+      ctx.strokeStyle='#ffe4a0'; ctx.lineWidth=u>16?2:1;
       ctx.strokeRect(a+1,b+1,u-2,u-2);
     }
   }
@@ -344,7 +344,7 @@ $('memories').onclick=()=>{
     entries.append(line);
   }
   if (frame.echo?.[1]) {
-    entry('Now','Bargain while you can see the hound. For a free pact, retrace one step or finish an Elder Sign underfoot.');
+    entry('Now','Bargain while you can see the hound. Retrace a step or stand on an Elder Sign for a free pact. The hunt ends after 60 turns or when you leave this level.');
     const ward=button(entries,'Draw a ward');
     ward.onclick=()=>{
       historyDialog.close();
@@ -384,7 +384,7 @@ function echoNotice(input,arg,turn) {
     else button(band,'Bargain').onclick=()=>send({bargain:true});
   } else if (input===COMMAND && frame.echo && !arg) {
     if (signs.length) band.textContent=signs.join(' · ');
-    else if (turn===1) band.textContent='Find the stairs down (>) with your dog. Pets are marked in blue.';
+    else if (turn===1) band.textContent='Find the stairs down (>). Pets are marked in blue.';
   }
   band.hidden=!band.childNodes.length;
 }
@@ -455,6 +455,68 @@ function responseControls(input,arg,all) {
   }
 }
 
+let creation,mode,hosted=false;
+
+function welcome(inBrowser,slots=[]) {
+  hosted=inBrowser;
+  const saves=$('saves');
+  if (slots.length) {
+    saves.hidden=false;
+    saves.textContent='Saved games';
+    for (const slot of slots) {
+      const resume=button(saves,slot.label);
+      resume.value='resume';
+      resume.dataset.resume=slot.key;
+      resume.formNoValidate=true;
+    }
+  }
+  $('identity').hidden=!hosted;
+  $('entry').prepend($('scene'));
+  $('entry').hidden=$('newGame').hidden=false;
+  $('loading').hidden=true;
+  return new Promise(resolve=>{
+    $('newGame').onsubmit=e=>{
+      e.preventDefault();
+      if (mode) return;
+      mode=e.submitter?.value||'custom';
+      $('newGame').hidden=$('entry').hidden=true;
+      $('loading').hidden=false;
+      $('loading').prepend($('scene'));
+      resolve({name:$('heroName').value||'Rook',pet:$('pet').value,resume:e.submitter?.dataset.resume});
+    };
+  });
+}
+
+function buildMenu() {
+  const {kind,description,items}=creation;
+  const grid=$('choices'), other=$('alternatives');
+  grid.replaceChildren();
+  other.replaceChildren();
+  $('origin').textContent=kind==='role'?'':description;
+  $('stage').textContent=({role:'Choose a role',race:'Choose a race',gender:'Choose a gender',
+    alignment:'Choose an alignment',inheritance:'Choose your inheritance',artifact:'Choose an heirloom'})[kind];
+  $('scene').hidden=items.length>8;
+  grid.classList.toggle('many',items.length>6);
+  for (const {key,label} of items) {
+    if (label==='Quit' && hosted) continue;
+    if (label==='Random' || label==='Quit') {button(other,label,key,true);continue;}
+    const text=kind==='inheritance' ? (key==='y'?'Inherit an artifact':'Start without an heirloom')
+      : kind==='role'?label.replace(/^an? /,'').replace('/', ' / '):label[0].toUpperCase()+label.slice(1);
+    const b=button(grid,text,key,true);
+    if (kind==='inheritance') {
+      if (key==='n') {b.className='primary';grid.prepend(b);}
+      if (key==='y') {
+        const hint=document.createElement('small');
+        hint.textContent='Lower stats and tougher enemies';
+        b.append(hint);
+      }
+    }
+  }
+  if (hosted) button(other,'Start over').onclick=()=>location.reload();
+  $('entry').scrollTop=0;
+  $('stage').focus({preventScroll:true});
+}
+
 function render() {
   document.querySelector('nav').hidden=false;
   $('loading').hidden=true;
@@ -472,13 +534,15 @@ function render() {
   const pos=cursor[1]*81+cursor[0];
   const mark=document.createElement('mark'); mark.textContent=raw[pos]||' ';
   terminal.replaceChildren(raw.slice(0,pos),mark,raw.slice(pos+1));
-  const entry=!textView && lines[0].includes('Pick the inheritance') && lines.some(s=>s.includes('No past inheritance'));
+  const entry=!textView && !!creation;
+  $('creation').hidden=!entry;
   $('entry').hidden=!entry;
   $('play').hidden=entry;
   $('save').hidden=entry;
   $('save').disabled=input!==COMMAND || !!arg;
   $('keys').hidden=entry;
-  if (entry) {map.inert=true; return;}
+  if (entry) {map.inert=true; buildMenu(); return;}
+  $('scene').hidden=false;
 
   echoNotice(input,arg,Number(lines[23].match(/\bT:(\d+)/)?.[1]));
   const status=/\bHP:/.test(lines[23]);
@@ -533,9 +597,14 @@ async function send(action,offerItems=false) {
   const main=document.querySelector('main');
   main.setAttribute('aria-busy','true');
   try {
-    frame=await perform(frame,action,step);
+    if (creation && !textView) {
+      const choice=await selectChoice(creation,action,step);
+      if (!choice) {busy=false;return;}
+      frame=choice;
+    } else frame=await perform(frame,action,step);
     const picker=offerItems && itemList(frame);
     if (picker) frame=await step(picker);
+    creation=await readChoices(frame,step,creation);
     busy=false;
     render();
   } catch (err) {
@@ -579,6 +648,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
+  if (!$('newGame').hidden) return;
   if (e.target.closest('input') && !palette.open) {
     if (e.key==='Escape') { e.preventDefault(); send(escape); }
     return;
@@ -642,7 +712,10 @@ try {
   for (const title of Object.keys(book.tabs)) button($('tabs'),title).onclick=()=>{tab=title; showResults();};
   entrance();
   $('loading').prepend($('scene'));
-  frame=await start(message=>{$('loading').querySelector('p').textContent=message;});
+  frame=await start(message=>{$('loading').querySelector('p').textContent=message;},welcome);
+  if (characterPrompt(frame) && !mode) await welcome(false);
+  frame=await chooseCharacter(frame,mode,step);
+  creation=await readChoices(frame,step);
   $('entry').prepend($('scene'));
   busy=false;
   render();

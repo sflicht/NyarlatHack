@@ -21,11 +21,26 @@
     </header>
     <section id="entry" hidden>
       <canvas id="scene" width="224" height="100" aria-hidden="true"></canvas>
-      <h2>Choose your inheritance</h2>
-      <p>Human troubadour &nbsp;·&nbsp; Neutral &nbsp;·&nbsp; Dog companion</p>
-      <button class="primary" data-key="n">Start without an heirloom <kbd>n</kbd></button>
-      <button data-key="y"><span>Inherit an artifact<small>Lower stats and tougher enemies</small></span> <kbd>y</kbd></button>
-      <div><button data-key="*">Random</button><button data-key="q">Quit</button></div>
+      <form id="newGame" hidden>
+        <div id="saves" hidden></div>
+        <div id="identity">
+          <label>Name<input id="heroName" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="20"
+            pattern="[A-Za-z][A-Za-z0-9_]{0,19}" title="Start with a letter. Use letters, numbers or underscores." placeholder="Rook"></label>
+          <label>Pet preference<select id="pet">
+            <option value="">Role default</option><option value="dog" selected>Dog</option>
+            <option value="cat">Cat</option><option value="none">No pet</option>
+          </select></label>
+        </div>
+        <button class="primary" value="custom">Choose a role</button>
+        <button value="quick">Quick start · Human troubadour</button>
+        <button value="random">Random character</button>
+      </form>
+      <section id="creation" hidden>
+        <div id="origin"></div>
+        <h2 id="stage" tabindex="-1"></h2>
+        <div id="choices"></div>
+        <div id="alternatives"></div>
+      </section>
     </section>
     <section id="loading" role="status">
       <p>Loading dungeon…</p>

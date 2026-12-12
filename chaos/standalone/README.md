@@ -1,5 +1,10 @@
 # Echoes in the standalone browser game
 
+Choose a role, roll a random character or start a human Troubadour.
+Pet preference applies where the role allows it. Save each character
+separately in this browser. Reopen the game and select a saved character
+to resume, including a Troubadour saved in the earlier browser version.
+
 The worker runs the game in your browser. When the engine pauses for input,
 the director reads completed public events and can offer one object. C
 decides whether to admit it and where it can appear. Seeing the warning

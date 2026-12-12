@@ -24,18 +24,14 @@ header {justify-content:space-between; height:78px; gap:10px}
 h1,h2 {font:normal 30px Georgia,serif; letter-spacing:-.03em}
 h1 svg {fill:none; color:var(--gold); width:38px; stroke:currentColor; stroke-width:1.8; margin-right:10px}
 nav,.row {gap:6px}
-nav button,#dismiss,#entry div button {background:transparent; border-color:transparent; color:var(--muted)}
+nav button,#dismiss,#alternatives button {background:transparent; border-color:transparent; color:var(--muted)}
 nav #save {border-color:var(--rule); padding-inline:20px; color:var(--paper)}
 #where {color:var(--muted); font:14px ui-monospace,monospace; gap:16px}
 #entry {display:flex; align-items:center; flex-direction:column; justify-content:safe center; overflow:auto; gap:10px;
   background:radial-gradient(ellipse 50% 60% at 50% 35%,#192c3a00,#0b1018),radial-gradient(ellipse 38% 46% at 50% 35%,#192c3a,transparent)}
 #scene {width:min(672px,100%,74vh); image-rendering:pixelated; margin-bottom:10px}
 #entry h2 {font-size:clamp(27px,4vw,40px)}
-#entry>button {display:flex; align-items:center; justify-content:space-between; width:min(100%,340px); padding:12px 18px; font-size:16px}
-#entry span {text-align:left}
-#entry small {display:block; color:var(--muted)}
 p {font-size:14px; color:var(--muted)}
-#entry p {margin-bottom:16px}
 #play {display:grid; grid-template-columns:minmax(0,1fr) 254px; gap:20px; min-height:0}
 #world,#panel,#terminal,dialog {border:1px solid var(--rule); border-radius:10px; background-color:#0e1621}
 #world {position:relative; overflow:hidden; min-height:0; isolation:isolate}
@@ -124,7 +120,6 @@ dialog::backdrop {background:#05080ccd}
   #message {font-size:17px; padding:11px 12px; min-height:70px}
   #prompt button {min-width:max-content}
   #panel {inset:2%; font-size:14px}
-  #entry p {font-size:12px}
 }
 @media (max-height:520px) and (min-width:541px) {
   main {padding:0 8px 6px}
@@ -143,8 +138,6 @@ dialog::backdrop {background:#05080ccd}
   #message {min-height:50px; padding:8px 12px; font-size:16px}
   #scene {width:min(270px,57dvh); margin:0}
   #entry {gap:4px}
-  #entry p {margin:0}
-  #entry>button {padding-block:5px}
 }
 @media (max-width:355px) {
   #stats {font-size:11px}
@@ -247,3 +240,32 @@ input:focus {outline:1px solid var(--gold)}
   #echo {padding:7px 10px; font-size:13px}
   #echo small {font-size:12px}
 }
+
+#entry {padding:8px 2px 16px}
+#newGame,#creation {display:grid;gap:10px;width:min(100%,390px);flex:none;text-align:center}
+#entry #scene {width:min(100%,540px,65dvh);flex:none}
+#saves {display:grid;gap:8px;color:var(--gold);text-align:left;padding-bottom:12px;border-bottom:1px solid var(--rule);margin-bottom:6px}
+#saves button {text-align:left;border-color:#806641;color:var(--paper)}
+#identity {display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left;margin-bottom:8px}
+#identity label {min-width:0;font-size:14px;color:var(--muted)}
+#identity input,#identity select {display:block;width:100%;min-width:0;min-height:46px;font:inherit;font-size:16px;color:var(--paper);
+  margin-top:5px;border:1px solid #435265;border-radius:6px;background:var(--ink);padding:8px 10px}
+#identity input::placeholder {color:var(--muted)}
+#newGame button,#choices button {font-size:16px;min-height:48px}
+#newGame>button:last-child {background:none;color:var(--muted);border-color:transparent}
+#origin {color:var(--gold);text-transform:capitalize}
+#origin:empty {display:none}
+#stage {outline:none;margin-bottom:10px}
+#creation:has(.many) {width:min(100%,820px)}
+#choices {display:grid;gap:8px}
+#choices.many {grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr))}
+#choices button {display:grid;grid-template-columns:1fr auto;column-gap:6px;align-items:center;text-align:left}
+#choices button small {color:var(--muted);text-transform:none}
+#alternatives {display:flex;justify-content:center;gap:12px}
+#alternatives kbd {margin-left:8px}
+@media(max-width:670px){
+  #choices.many {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #choices.many button {font-size:14px;padding:7px;overflow-wrap:anywhere;min-height:46px;display:block;text-align:center}
+  #choices.many kbd {display:none}
+}
+@media(max-height:580px){#entry #scene {display:none}}

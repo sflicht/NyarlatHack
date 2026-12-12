@@ -152,7 +152,9 @@ return {
             bound_cost:'You gave up 2 Sanity. The hound joined your pack.',
             bound_ward:'The Elder Sign paid the toll. The hound joined your pack.',
             bound_trail:'Two tracks fit one print. The hound joined your pack.',
-            befriended:'You befriended the echo hound.'
+            befriended:'You befriended the echo hound.',
+            killed:'The echo hound died during the hunt.',
+            expired:'The hunt ended. You can no longer bargain with the hound.'
           }[e.detail];
           if (entry) this.note(e,entry);
           this.hunting = false;

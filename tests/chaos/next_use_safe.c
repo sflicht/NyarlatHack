@@ -199,7 +199,7 @@ static int series_checks(const char *path)
 /* Ring telegraph mapping (Sam, q_af7157b1 option A): three ring programs.
  * argv mode "ringseries" with ring_mask: bit k-1 set = program k rings once
  * before it closes. Prints every telegraph identifier shown, in order. */
-static int ring_series_checks(const char *path, int ring_mask)
+static int ring_series_checks(const char *path, int ring_mask, int sanity)
 {
     struct chaos_state budget;
     struct chaos_next_use_safe_result result;
@@ -219,8 +219,18 @@ static int ring_series_checks(const char *path, int ring_mask)
         budget.seq = root + 2;
         bind_origin(run, 1, "ordinary_whistle", root, 1, monstermoves,
                     CHAOS_NEXT_USE_FAMILY_W, root + 1, root + 2);
-        rc = chaos_next_use_on_safe(dir, 6 + k, 0, &budget, 0, 1);
+        rc = chaos_next_use_on_safe(dir, 6 + k, sanity, &budget, 0, 1);
         chaos_next_use_safe_last(&result);
+        printf("%s[", k > 1 ? "," : "");
+        for (i = first; i < shown_count; ++i)
+            printf("%s\"%s\"", i > first ? "," : "", shown[i]);
+        printf("]");
+        if (k == 3 && sanity == 100) {
+            /* Two paid programs exhausted the base budget. */
+            assert(rc == CHAOS_NEXT_USE_ADMISSION_BUDGET);
+            assert(result.rejected && !result.active && budget.spent == 2);
+            break;
+        }
         assert(rc == CHAOS_NEXT_USE_ADMISSION_OK);
         assert(chaos_next_use_ring_active());
         chaos_next_use_identity_boundary(1750000001L,
@@ -236,10 +246,6 @@ static int ring_series_checks(const char *path, int ring_mask)
         budget.seq = root + 20;
         chaos_next_use_identity_boundary(1750000001L,
                                          chaos_next_use_pack_level(0, 1));
-        printf("%s[", k > 1 ? "," : "");
-        for (i = first; i < shown_count; ++i)
-            printf("%s\"%s\"", i > first ? "," : "", shown[i]);
-        printf("]");
     }
     printf("]}\n");
     close(dir);
@@ -405,8 +411,8 @@ int main(int argc, char **argv)
     int at_safe, at_move, dnum, dlevel, on_safe, origin_move;
 
     if (argc == 3 && !strcmp(argv[1], "series")) return series_checks(argv[2]);
-    if (argc == 4 && !strcmp(argv[1], "ringseries"))
-        return ring_series_checks(argv[2], atoi(argv[3]));
+    if ((argc == 4 || argc == 5) && !strcmp(argv[1], "ringseries"))
+        return ring_series_checks(argv[2], atoi(argv[3]), argc == 5 ? atoi(argv[4]) : 0);
     if (argc == 3 && !strcmp(argv[1], "repair")) return repair_checks(argv[2]);
     if (argc == 2 && !strcmp(argv[1], "policy")) return policy_checks();
     if (argc == 2 && !strcmp(argv[1], "felt")) return felt_checks();
@@ -441,6 +447,8 @@ int main(int argc, char **argv)
         budget.spent = 100;
     else if (!strcmp(budget_mode, "empty"))
         budget.spent = 12;
+    else if (!strcmp(budget_mode, "one_left"))
+        budget.spent = chaos_budget(&budget, 50) - 1;
     else if (!strcmp(budget_mode, "null"))
         budget_watch = NULL;
     else if (!strcmp(budget_mode, "shared")) {

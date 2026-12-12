@@ -2,10 +2,11 @@ let worker, accept, fail;
 function waitForFrame() {
   return new Promise((resolve,reject)=>{accept=resolve; fail=reject;});
 }
-export function start(progress) {
+export function start(progress,setup) {
   worker=new Worker('worker.js');
   worker.onerror=()=>fail(Error('The game could not start. Reload to try again.'));
   worker.onmessage=({data})=>{
+    if (data.setup) return setup(true,data.slots).then(character=>worker.postMessage({character})).catch(fail);
     if (data.message) return progress(data.message);
     if (data.failure) return fail(Error(data.failure));
     if (data.frame.ended) worker.terminate();
@@ -22,7 +23,7 @@ export function finish(frame,end) {
     const title=document.createElement('h2');
     title.textContent=frame.saved?'Game saved':'Run ended';
     const subtitle=end.querySelector('p');
-    subtitle.textContent=frame.saved?'Reopen this link in the same browser to continue.':'';
+    subtitle.textContent=frame.saved?'Choose your character under Saved games to continue.':'';
     end.prepend(title);
     if (frame.chronicle) {
       const record=document.createElement('pre');
@@ -30,7 +31,7 @@ export function finish(frame,end) {
       subtitle.replaceWith(record);
     } else end.prepend(document.getElementById('scene'));
     const restart=document.createElement('button');
-    restart.textContent=frame.saved?'Resume game':'Play again';
+    restart.textContent=frame.saved?'Saved games':'Play again';
     end.append(restart);
     restart.className='primary';
     restart.onclick=()=>location.reload();

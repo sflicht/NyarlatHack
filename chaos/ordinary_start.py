@@ -7,6 +7,10 @@ OPTIONS = (
 )
 
 
+# Keep the same save identity. Leave all character choices to tty_player_selection.
+BROWSER_OPTIONS = "name:ChaosReview,windowtype:tty,!news,!legacy,time,!splash_screen,!perm_invent,!autopickup,!mail,vt_tiledata"
+
+
 def reject_wizard_args(game_args):
     """Refuse debug/wizard tokens; ordinary play is not wizard mode."""
     lowered = [str(arg) for arg in game_args]

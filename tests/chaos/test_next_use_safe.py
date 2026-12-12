@@ -81,7 +81,7 @@ class NextUseSafeAdmitTests(RetainOnFailure):
         if result.returncode:
             raise RuntimeError(result.stderr.decode())
 
-    def ring_series(self, ring_mask):
+    def ring_series(self, ring_mask, sanity=0):
         """Three ring envelopes (ring run), then the engine's telegraph ids."""
         from chaos.next_use_envelope import envelope_from_selection
 
@@ -115,7 +115,7 @@ class NextUseSafeAdmitTests(RetainOnFailure):
             (folder / name).write_bytes(encoded)
             (folder / name).chmod(0o600)
         result = subprocess.run(
-            [str(self.binary), "ringseries", str(folder), str(ring_mask)],
+            [str(self.binary), "ringseries", str(folder), str(ring_mask), str(sanity)],
             capture_output=True,
             text=True,
             timeout=20,
@@ -140,6 +140,12 @@ class NextUseSafeAdmitTests(RetainOnFailure):
                 shown = self.ring_series(mask)
                 self.assertEqual(shown, expected)
                 self.assertNotIn("next-use-v2-Wr", sum(shown, []))
+
+    def test_exhausted_budget_silences_both_recurrence_and_ring_warning(self):
+        ring, again = "next-use-v4-Wr", "next-use-again-Wr"
+        self.assertEqual(
+            self.ring_series(0b011, sanity=100), [[ring], [again, ring], []]
+        )
 
     def test_three_programs_restore_active_between_and_at_cap(self):
         self.test_three_natural_programs_require_terminal_and_fresh_origin(restore=True)
@@ -527,9 +533,21 @@ class NextUseSafeAdmitTests(RetainOnFailure):
         self.assertEqual(row["budget_valid"], 0)
 
     def test_production_insufficient_budget_rejects_unchanged(self):
-        row = self.run_case(self.publish(), wrapper="on_safe", budget="empty")
-        self.assertEqual(row["admitted"], 0)
-        self.assertEqual(row["caller_spent"], 12)
+        for folder, evidence, budget in (
+            (self.publish(), "valid", "empty"),
+            (self.publish_f(), "valid_f", "empty"),
+            (self.rewrite_wf(self.publish()), "wf", "one_left"),
+        ):
+            with self.subTest(evidence=evidence):
+                row = self.run_case(
+                    folder, wrapper="on_safe", evidence=evidence, budget=budget
+                )
+                self.assertEqual((row["admitted"], row["active"]), (0, 0))
+                self.assertEqual(row["caller_spent"], row["caller_spent_before"])
+                self.assertEqual(row["telegraph"], 0)
+                self.assertEqual(row["telegraph_spent"], -1)  # never called
+                self.assertEqual(row["reasons"], REASON_BITS["budget"])
+                self.assertEqual([r["reasons"] for r in self.rows(folder)], [["budget"]])
 
     def test_production_receipt_failure_does_not_install(self):
         row = self.run_case(self.publish(), wrapper="on_safe", receipt="fail")
