@@ -300,6 +300,17 @@ void chaos_reveal_event_line(struct chaos_reveal *r, const char *line)
         if (!get_str(line, "detail", r->last_why, sizeof r->last_why)) r->last_why[0] = 0;
     } else if (is_str(line, "event", CHAOS_EVENT_ACK)) {
         ack(r, line, turn);
+    } else if (is_str(line, "event", CHAOS_EVENT_APPLY)
+               && is_str(line, "phase", CHAOS_PHASE_RESULT)) {
+        e = latest(r, CHAOS_REVEAL_WHISPER);
+        if (!e || e->mutation != CHAOS_MARKET || e->turn != turn || e->ended) return;
+        if (is_str(line, "detail", "market:accepted") && e->value < 7) e->actual = -4;
+        else if (is_str(line, "detail", "market:collected") && e->value == 7) e->actual = 8;
+        else if (is_str(line, "detail", "market:declined")) e->actual = 0;
+        else if (is_str(line, "detail", "market:unavailable")) { e->ended = 1; return; }
+        else return;
+        e->ended = 1;
+        e->uses = 1;
     } else if (is_str(line, "event", CHAOS_EVENT_EXPIRY)) {
         expiry(r, line, turn);
     } else if (is_str(line, "event", CHAOS_EVENT_CURIO)) {
@@ -434,7 +445,8 @@ static int delivered(const struct chaos_reveal_entry *e, const struct chaos_reve
 {
     const struct chaos_reveal_next_use *nu;
     switch (e->kind) {
-    case CHAOS_REVEAL_WHISPER: return e->mutation == CHAOS_AMBIENT;
+    case CHAOS_REVEAL_WHISPER:
+        return e->mutation == CHAOS_AMBIENT || (e->mutation == CHAOS_MARKET && e->uses);
     case CHAOS_REVEAL_CURIO: return e->uses > 0;
     case CHAOS_REVEAL_HAUNT: return e->steps > 0 || hound_tamed(e);
     case CHAOS_REVEAL_NEXT_USE:
@@ -519,6 +531,17 @@ static void whisper(const struct chaos_reveal_entry *e, chaos_reveal_emit emit, 
         out(emit, arg, "    Delivered: yes, \"%s\" was shown with the telegraph.",
             ambient ? ambient : "(unknown)");
         out(emit, arg, "    Spent at once.");
+        return;
+    }
+    if (e->mutation == CHAOS_MARKET) {
+        static const char *const stalls[] = {
+            "unknown", "locksmith", "bird seller", "surgeon", "lamplighter",
+            "tailor", "cobbler", "child"
+        };
+        out(emit, arg, "    Night Market: %s.", stalls[e->value > 0 && e->value <= 7 ? e->value : 0]);
+        if (!e->uses) out(emit, arg, e->ended ? "    No offer was available." : "    No decision recorded.");
+        else if (e->actual) out(emit, arg, "    You traded. Sanity %+d.", e->actual);
+        else out(emit, arg, "    You walked away. No Sanity changed hands.");
         return;
     }
     if (e->mutation == CHAOS_WARD) {

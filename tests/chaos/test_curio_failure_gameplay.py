@@ -313,7 +313,7 @@ class CurioFailureGameplayTests(unittest.TestCase):
             b"a - Apply",
             b"whistle",
             b"This spends one use.",
-            b"The curio requests",
+            b"The whistle promises",
             INVALID_TEXT,
         ):
             self.assertNotIn(forbidden, raw)
@@ -376,7 +376,7 @@ class CurioFailureGameplayTests(unittest.TestCase):
         output = self.response(name, "as")
         self.assertIn(b"This curio is inert.", output)
         for forbidden in (
-            b"The curio requests",
+            b"The whistle promises",
             b"This spends one use.",
             b"First stage.",
             INVALID_TEXT,
@@ -441,14 +441,15 @@ class CurioFailureGameplayTests(unittest.TestCase):
         before = self.turn("first-apply-before")
         output = re.sub(rb"\s+", b" ", self.response("first-apply", "as"))
         warning = (
-            b"The curio requests a Sanity change of -2; native limits may reduce it."
+            b"The whistle promises -2 Sanity."
         )
         for text in (warning, b"This spends one use.", b"First stage."):
             self.assertEqual(output.count(text), 1, output)
             self.assertLessEqual(output.index(text), output.index(b"First stage."))
         self.assertNotIn(INVALID_TEXT, output)
         self.assertNotIn(b"inert", output)
-        self.assertNotIn(b"whistle", output.lower())
+        self.assertIn(b"Sanity -2. 2 uses left.", output)
+        self.assertNotIn(b"whistle", output.replace(warning, b"").lower())
         self.assertEqual(self.turn("first-apply-after"), before + 1)
         self.actions["first-apply"] = {"before": before, "after": before + 1}
         self.snapshot("first", 2, 1, 98, previous="inspected")
@@ -611,7 +612,7 @@ class CurioFailureGameplayTests(unittest.TestCase):
             b"An uncanny curio may appear",
             b"Rejected counter",
             b"Rejected prose must never appear.",
-            b"The curio requests",
+            b"The whistle promises",
         ):
             self.assertNotIn(text, self.g.raw)
         self.assertEqual(self.turn("rejected-start"), 1)

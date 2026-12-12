@@ -532,6 +532,13 @@ class NextUseSafeAdmitTests(RetainOnFailure):
         self.assertEqual(row["caller_spent"], 100)
         self.assertEqual(row["budget_valid"], 0)
 
+    def test_deep_renewal_pays_after_warning_once(self):
+        row = self.run_case(self.publish(), wrapper="on_safe", budget="renewed")
+        self.assertEqual((row["admitted"], row["telegraph"]), (1, 1))
+        self.assertEqual(row["telegraph_spent"], 12)
+        self.assertEqual((row["caller_spent"], row["second_caller_spent"]), (13, 13))
+        self.assertEqual(row["budget_valid"], 1)
+
     def test_production_insufficient_budget_rejects_unchanged(self):
         for folder, evidence, budget in (
             (self.publish(), "valid", "empty"),
@@ -547,7 +554,9 @@ class NextUseSafeAdmitTests(RetainOnFailure):
                 self.assertEqual(row["telegraph"], 0)
                 self.assertEqual(row["telegraph_spent"], -1)  # never called
                 self.assertEqual(row["reasons"], REASON_BITS["budget"])
-                self.assertEqual([r["reasons"] for r in self.rows(folder)], [["budget"]])
+                self.assertEqual(
+                    [r["reasons"] for r in self.rows(folder)], [["budget"]]
+                )
 
     def test_production_receipt_failure_does_not_install(self):
         row = self.run_case(self.publish(), wrapper="on_safe", receipt="fail")

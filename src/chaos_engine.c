@@ -221,12 +221,20 @@ static struct chaos_context context(void) {
     c.eligible = program_state.gameover || multi < 0 ? 0 : food_metabolism() ? 1 : 2;
     return c;
 }
-static int show(void *unused, int telegraph, int ambient) {
+/* A choice is presented only once the engine has acknowledged its offer.
+ * Small engine-only fixtures do not link the dungeon or its market. */
+void chaos_market(int) __attribute__((weak));
+static int show(void *offer, int telegraph, int value) {
 #define MESSAGE(id, text) text,
     static const char *const signals[] = { "", CHAOS_SIGNAL_ROWS(MESSAGE) };
     static const char *const messages[] = { "", CHAOS_AMBIENT_MESSAGE_ROWS(MESSAGE) };
 #undef MESSAGE
-    (void)unused;
+    int ambient = value;
+    if (telegraph == CHAOS_MARKET_SIGNAL) {
+        if (!offer || !chaos_market) return 0;
+        *(int *)offer = value;
+        ambient = 0;
+    }
     if (telegraph < 1 || telegraph > CHAOS_SIGNAL_COUNT || ambient < 0 || ambient > CHAOS_AMBIENT_MESSAGE_COUNT) return 0;
     pline("%s", signals[telegraph]);
     if (ambient == 1) pline("%s  Something is listening for footsteps.", messages[ambient]);
@@ -255,6 +263,7 @@ void chaos_safe(const char *why) {
     struct chaos_context c;
     long before;
     static int busy;
+    int offer = 0;
     if (busy || chaos_shadow_active()) return;
     busy = 1;
     before = u.chaos.safe;
@@ -262,7 +271,8 @@ void chaos_safe(const char *why) {
         chaos_pacing_level(&u.chaos, deepest_lev_reached(FALSE));
     if (started) {
         c = context();
-        chaos_io_safe(&io, &u.chaos, &c, why, show, 0);
+        chaos_io_safe(&io, &u.chaos, &c, why, show, &offer);
+        if (offer && !io.failed) chaos_market(offer);
     }
     /* Preserve the legacy index/ID/ACK schedule. Expiry needs no transport. */
     chaos_curio_safe(started && !io.failed && !io.busy

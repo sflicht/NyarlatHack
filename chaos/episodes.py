@@ -12,9 +12,10 @@ import os
 
 from . import curio_continuity as continuity
 from . import curio_store as store
-from ._protocol_contract import OBSERVATIONS
+from ._protocol_contract import EVENT_BOUNDS, OBSERVATIONS
 from .director import DEFAULT_BYTES, DEFAULT_EVENTS
 from .protocol import (
+    LEGACY_EVENT_BOUNDS,
     MAX_INT,
     NUMBERS,
     VITALS,
@@ -68,14 +69,12 @@ def parse_episode_event(raw) -> dict:
             raise ValueError("JSON byte cap exceeded")
     if set(row) != (_ENVELOPE | {"cosmetic"} if row["v"] == 4 else _ENVELOPE):
         raise ValueError("invalid observation envelope fields")
+    bounds = LEGACY_EVENT_BOUNDS if row["v"] == 2 else EVENT_BOUNDS
     for key in NUMBERS:
-        integer(row[key], 1 if key == "seq" else 0)
+        if key != "v":
+            integer(row[key], *bounds[key])
     if row["event"] != "observation" or row["detail"] != "":
         raise ValueError("invalid observation envelope")
-    if row["sanity"] > 100 or any(
-        row[key] > 12 for key in ("budget", "spent", "reserved")
-    ):
-        raise ValueError("invalid event budget or sanity")
     if row["reserved"] > row["spent"]:
         raise ValueError("invalid reservation")
     if row["v"] == 4:

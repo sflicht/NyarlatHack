@@ -29,10 +29,10 @@ Only a real new game in a separate run directory starts with fresh allowance.
 Three/50/once is a conservative prototype, **not tuned balance or a claim of
 ongoing full-run presence**. It uses the three existing messages, not new prose.
 
-Mechanical lifetime ceiling remains **12**, with the same Sanity capacity and
-prices: curio 1, haunt 2, hunger 3, ward 3 (4 until 2026-09-29; v1 records keep 4). Cosmetics neither debit nor reserve
-mechanical capacity. This does not reserve capacity for signatures: earlier
-mechanics can still deny later curio/haunt or incidental requests.
+Mechanical spending is capped at **12** through DL9. With pacing enabled,
+deep milestones can raise that ceiling to **42** over a game. Curio costs 1,
+haunt 2, hunger 3 and ward 3 (4 in v1). Cosmetics use their own allowance.
+Earlier mechanical spending can still prevent later admissions.
 
 Random and generic model selection prefer the eligible ward/hunger subset;
 only when that subset is empty may they choose an unused, currently eligible
@@ -187,6 +187,17 @@ a fixed pack before game startup, but it does not change an assigned index.
 | `ambient` | 1, 2, or 3 | 0 | 1 | 0 mechanical / 1 cosmetic | conscious/living; unused value; 50-move spacing; lifetime cap 3 |
 | `ward_efficacy` | 50 | 1..50 | 2 | 3 | Sanity <=80; no active ward effect |
 | `hunger_rate` | 2 | 1..50 | 3 | 3 | Sanity <=90; ordinary food metabolism; no active hunger effect |
+| `door_reluctance` | 50 | 1..300 | 4 | 1 | no active door effect |
+| `night_market` | 1..7 | 0 | 12 | 2 | immediate invitation, no saved rule slot |
+
+The Night Market costs the director two points even on refusal. A player
+who declines pays nothing. With at least 54 Sanity, the first six stalls
+offer searching, monster detection, healing, energy regeneration,
+displacement or speed for 4 Sanity. At most 92 Sanity, stall 7 offers 8
+back in exchange for alerting the floor. Two prior purchases are the
+offline director’s condition for proposing that exchange. C checks Sanity,
+timer bounds and metabolism, asks the player with a default of no, then
+records the outcome. Existing game timers own the benefits.
 
 `ward_efficacy` halves (rounding down) completed ward counts **only in the
 monster fear checks in `onscary`**. It does not erase engravings, affect
@@ -210,13 +221,13 @@ termination during display installs no subsequent effect in that process.
 
 ## Budget, expiry and persistence
 
-Capacity = `2 + floor((100-clamp(Sanity,0,100))/10)` (2..12).
+Base capacity = `2 + floor((100-clamp(Sanity,0,100))/10)` (2..12).
 Available budget = max(0, capacity - **lifetime spent**). No periodic refill;
 Sanity healing/loss cycles do not refund spending. `reserved` is the sum of
 unexpired active costs, informational and always <= spent. Expiry releases
 reserved cost, **not spent**. Ambient uses only the separate cosmetic allowance.
-Three admission paths share that lifetime allowance: whispers (the registry
-prices), curio admission (1), and a successfully spawned haunt (2). Curio
+Whispers at registry prices, curio admission (1), a successfully spawned
+haunt (2) and next-use programs (1 per operation) share that allowance. Curio
 placement and its three uses do not charge again; failed later placement does
 not refund admission. Failed curio validation/evidence or failed haunt spawning
 spends nothing. Final receipt failure does not refund an already committed
@@ -226,44 +237,43 @@ Expiry refunds none of these spenders.
 
 ### Pacing (#164; on by default)
 
-Sam chose these values on 2026-09-29 from the #164 measurement
-(`docs/evidence/budget-v2-164/`): N = 4, K = 3, witnessed +1 per source capped
-at +2, ceiling 12. They are design choices, not a balance claim.
+New games start with `pacing = 1`. Set `NYARLATHACK_PACING=0` when
+starting a game to use the base formula for its entire run. The choice is
+saved and survives changes to the environment.
 
-Every new game records `pacing = 1` in its saved state for its whole life. A new
-game started with `NYARLATHACK_PACING=0` records `pacing = 0` instead and keeps
-the exact formula above, with all pacing fields zero; that opt-out is for
-measurement and comparison. Restore never switches it: a saved game keeps the
-choice it started with, whatever the environment says.
+**Early progress** keeps the values Sam chose on 2026-09-29 after the
+[#164 measurement](evidence/budget-v2-164/). Add the following credits
+to base capacity and cap the sum at 12.
 
-With pacing on, capacity grows from public progress, each term capped:
+- Add 1 per new deepest level beyond DL2 through DL6, up to 4 points.
+  The engine uses the depth the player sees (`deepest_lev_reached`).
+- Add 1 for each source that delivered at least once, up to 2 points.
+  A visible hound step, a curio use and a witnessed or applied next-use
+  effect each count once. A warning alone earns nothing.
 
-- **Sanity lost:** the existing `2 + floor((100 - Sanity) / 10)`.
-- **Descent (N = 4):** `+1` per level of the deepest level reached beyond DL2
-  (`deepest_lev_reached`, the depth the player sees), at most `+4`. The saved
-  `deepest` only grows, so going back up and down again earns nothing.
-- **Witnessed (+1, cap +2):** `+1` for each source that *delivered* at least
-  once: a hound step the player saw, a curio use, or a next-use effect that was
-  witnessed or applied. Once per source, at most `+2` in total. Display without
-  delivery earns nothing, and noticing is never inferred.
-- **Ceiling (12) unchanged:** capacity never exceeds `CHAOS_BUDGET_CEILING`.
-- **Per-level cap (K = 3):** at most 3 points are spent between one new deepest
-  level and the next. Only a new deepest level opens a fresh allowance, so
-  stair-bouncing cannot farm it. Hunger (3) and the ward effect (3) each fit
-  exactly, so one of them uses a level's whole allowance: after a ward, nothing
-  else mechanical is admitted until the next new deepest level. (The ward cost
-  4, above K, until Sam lowered it on 2026-09-29.)
+**Deep milestones** add 3 points of lifetime capacity every four levels
+beyond DL6. The first is DL10, followed by DL14, DL18 and so on through
+DL46. Ten milestones add at most 30 points. A jump across several
+milestones earns all of them, subject to the same spending limit.
 
-Available budget = `min(capacity, 12) - lifetime spent`, further limited to
-`3 - spent on this level`. Everything else is unchanged: no periodic refill,
-expiry is not a refund, cosmetics stay separate, over-budget fails closed and
-leaves state untouched. The constants live in `chaos/protocol_contract.json`
-under `pacing` and are regenerated, not edited by hand.
+**Spending per level** is capped at 3 points between one new deepest level
+and the next. Returning to a known depth, waiting and letting an effect
+expire leave both spending counters unchanged. For example, at Sanity 80
+with two witnessed credits and 10 points spent at DL9, reaching DL10
+allows 3 more. Spending them all leaves zero at DL11 through DL13 if
+Sanity stays the same. DL14 unlocks another 3.
 
-**Save migration.** Pacing adds four saved integers (`pacing`, `deepest`,
-`credited`, `level_spent`), so the native state version is now **3**. As with
-the policy-2 change above, there is no automatic migration: a version-2 save is
-rejected by the structural check and preserved; finish it with the old binary.
+The engine computes `capacity = min(base + descent + witnessed, 12) + milestones * 3`
+and `budget = max(0, min(capacity - spent, 3 - level_spent))`. The constants
+come from the `pacing` section of `chaos/protocol_contract.json`.
+
+**Save compatibility** uses the existing version 5 state layout.
+The saved `pacing` value advances from 1 to 2 only on reaching a new
+deepest level of DL10 or deeper. An older version 5 save already at DL13
+keeps its old allowance on restore and earns both milestones upon first
+reaching DL14. A save with `pacing = 2` retains its deepest level and both
+spending counters. Use the matching build to replay older runs. Earlier
+builds cannot read saves with `pacing = 2` or events with `spent` above 12.
 
 At most two active effects, at most one of each rule type; no stacking or refresh.
 An effect installed on turn T lasts for `[T, T+duration)`; rule queries check
@@ -528,7 +538,8 @@ integer bounds (no booleans); `seq` is positive, Sanity is at most 100,
 `observation` has exactly `operation,stage,root_seq,fact`. Duplicate/extra keys,
 nonfinite numbers and illegal enum combinations reject. Requests remain v1.
 Current v4 has the same exact observation fields plus mandatory `cosmetic`,
-with `v:4`; its ordinary partner is v3, never v1.
+with `v:4`. Both v4 and its ordinary partner v3 allow lifetime `spent` up
+to 42. The upper bounds on `budget` and `reserved` remain 12.
 
 | stage | operation | root_seq | fact | phase |
 |---|---|---|---|---|

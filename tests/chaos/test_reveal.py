@@ -258,6 +258,14 @@ class RevealTests(unittest.TestCase):
         self.assertNotIn("Delivered:", section)
         self.assertIn("chaos_delivered=0", xlog)
 
+    def test_market_receipt_requires_a_matching_trade(self):
+        self.transport(dict(REQUEST, mutation="night_market", value=6, telegraph=12))
+        self.append(event_row(6, 10, "apply", "market:accepted"))
+        section, xlog = self.reveal_of()
+        self.assertIn("Night Market: cobbler", section)
+        self.assertIn("You traded. Sanity -4", section)
+        self.assertIn("chaos_delivered=1", xlog)
+
     def test_ambient_is_delivered_with_its_telegraph(self):
         self.transport(REQUEST)
         section, xlog = self.reveal_of()

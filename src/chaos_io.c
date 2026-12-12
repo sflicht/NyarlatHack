@@ -93,10 +93,10 @@ static void ack(struct chaos_io *io, struct chaos_state *s, const struct chaos_c
 }
 void chaos_io_expire(struct chaos_io *io, struct chaos_state *s, const struct chaos_context *c) {
     int i, mask=0;
-    for(i=1;i<CHAOS_KINDS;++i)
+    for (i = 1; i < CHAOS_EFFECT_SLOTS;++i)
         if(s->effects[i].value && c->turn >= s->effects[i].expires) mask |= 1<<i;
     chaos_expire(s,c->turn);
-    for(i=1;i<CHAOS_KINDS;++i)
+    for (i = 1; i < CHAOS_EFFECT_SLOTS;++i)
         if(mask & (1<<i)) (void)chaos_io_event(io,s,c,"expiry","result",chaos_name(i));
 }
 void chaos_io_safe(struct chaos_io *io, struct chaos_state *s, const struct chaos_context *c,
@@ -138,7 +138,7 @@ void chaos_io_safe(struct chaos_io *io, struct chaos_state *s, const struct chao
     snprintf(log,sizeof log,CHAOS_JOURNAL_FORMAT,c->turn,s->safe,extra);
     if(!append(io,io->journal,log) ||
        !chaos_io_event(io,s,c,"telegraph","result",chaos_name(r.kind))) goto out;
-    if(!show || !show(arg,r.telegraph,r.kind == CHAOS_AMBIENT ? r.value : 0)) {
+    if(!show || !show(arg,r.telegraph,r.duration ? 0 : r.value)) {
         ack(io,s,c,&r,CHAOS_LOG_FAILURE); goto out;
     }
     next.seq=s->seq; /* preserve telegraph's sequence, emitted before commit */

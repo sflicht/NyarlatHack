@@ -764,8 +764,7 @@ int chaos_next_use_safe_try(const struct chaos_next_use_safe_request *request,
         return reject(result, reasons, CHAOS_NEXT_USE_ADMISSION_SCHEMA);
     /* A refusal must not announce either a recurrence or a new effect.
      * Admission still rechecks and charges only after a successful warning. */
-    if (envelope.cost > chaos_budget(request->budget, request->sanity)
-        || envelope.cost > CHAOS_BUDGET_CEILING - request->budget->spent)
+    if (envelope.cost > chaos_budget(request->budget, request->sanity))
         return reject(result, CHAOS_NEXT_USE_SAFE_BUDGET,
                       CHAOS_NEXT_USE_ADMISSION_BUDGET);
     if (request->telegraph) recurrence_telegraph(request, &envelope);

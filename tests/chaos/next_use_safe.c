@@ -447,6 +447,11 @@ int main(int argc, char **argv)
         budget.spent = 100;
     else if (!strcmp(budget_mode, "empty"))
         budget.spent = 12;
+    else if (!strcmp(budget_mode, "renewed")) {
+        budget.pacing = 1;
+        budget.spent = 12;
+        chaos_pacing_level(&budget, 10);
+    }
     else if (!strcmp(budget_mode, "one_left"))
         budget.spent = chaos_budget(&budget, 50) - 1;
     else if (!strcmp(budget_mode, "null"))
