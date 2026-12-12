@@ -69,13 +69,22 @@ class EngineTests(unittest.TestCase):
             self.events = [json.loads(x) for x in text.splitlines()]
         return json.loads(result.stdout)
 
-    @unittest.skipUnless(os.environ.get("NYARLATHACK_GAME_TESTS") == "1", "needs game headers")
+    @unittest.skipUnless(
+        os.environ.get("NYARLATHACK_GAME_TESTS") == "1", "needs game headers"
+    )
     def test_market_prices_and_effects(self):
         exe = self.path / "market"
         subprocess.run(
             [
-                "cc", "-std=gnu17", "-DCHAOS", "-DDLB", "-Iinclude",
-                "tests/chaos/market.c", "src/chaos_market.c", "-o", str(exe),
+                "cc",
+                "-std=gnu17",
+                "-DCHAOS",
+                "-DDLB",
+                "-Iinclude",
+                "tests/chaos/market.c",
+                "src/chaos_market.c",
+                "-o",
+                str(exe),
             ],
             cwd=ROOT,
             check=True,

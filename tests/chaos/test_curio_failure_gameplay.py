@@ -440,9 +440,7 @@ class CurioFailureGameplayTests(unittest.TestCase):
         self.start()
         before = self.turn("first-apply-before")
         output = re.sub(rb"\s+", b" ", self.response("first-apply", "as"))
-        warning = (
-            b"The whistle promises -2 Sanity."
-        )
+        warning = b"The whistle promises -2 Sanity."
         for text in (warning, b"This spends one use.", b"First stage."):
             self.assertEqual(output.count(text), 1, output)
             self.assertLessEqual(output.index(text), output.index(b"First stage."))

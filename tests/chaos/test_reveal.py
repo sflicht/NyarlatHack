@@ -464,7 +464,10 @@ class RevealTests(unittest.TestCase):
         )
         section, xlog = self.reveal_of()
         self.assertIn(":chaos_delivered=1:", xlog)
-        self.assertIn("Turn 72: you made the echo hound your pet when you retraced your step.", section)
+        self.assertIn(
+            "Turn 72: you made the echo hound your pet when you retraced your step.",
+            section,
+        )
         self.assertNotIn("Delivered: no", section)
 
     def test_haunt_killed_without_admission_is_ignored(self):

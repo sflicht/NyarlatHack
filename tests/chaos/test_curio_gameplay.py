@@ -152,7 +152,10 @@ class CurioGameplayTests(unittest.TestCase):
         for stage, turn in zip(
             (b"First stage.", b"Second stage.", b"Third stage."), (576, 577, 578)
         ):
-            output = game.more(game.send("as"))
+            # The stage and the turn counter can be on different pages.
+            before_apply = len(game.raw)
+            game.more(game.send("as"))
+            output = ANSI.sub(b"", bytes(game.raw[before_apply:]))
             self.assertIn(stage, output)
             self.assertIn(f"T:{turn}".encode(), output)
         inert = game.more(game.send("as"))
