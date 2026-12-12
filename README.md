@@ -79,6 +79,10 @@ You can save that dream for the Astral Plane and race your double to
 the altar. Or keep it until the end and use **Dream again** to revisit
 one turning point. Only your waking character can win.
 
+After the Chaos has seen you, try breaking a habit. If you doubt what
+you just read, **Text** shows the original screen. You can turn off
+**Dream distortions** under **Keys**.
+
 [The first haunting](docs/milestone2.md) · [Whistles and fountains](docs/next-use-ordinary.md) ·
 [Director and replay](chaos/README.md) · [Evidence and limits](docs/project-status.md)
 

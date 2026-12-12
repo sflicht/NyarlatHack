@@ -161,10 +161,18 @@ export async function selectChoice(menu,key,step) {
   return step(key);
 }
 
-// A second reading of a quiet turn. The original frame, terminal, targets
-// and controls never change. Derive the effect from this turn, not the RNG.
+// Only change the visible reading. The terminal, targets and keys stay intact.
+export function inventoryLine(frame,line) {
+  if (frame.remaining!=null) return line;
+  if (frame.habit?.insist===line) return line+'  I said ours.';
+  if (frame.habit?.item===line) return line.replace(/^([a-zA-Z] - )(a|an|the) /,'$1our ');
+  return line;
+}
+
 export function perception(frame,level,turn,text,previous) {
-  if (frame.input!==COMMAND || frame.arg || frame.remaining || !turn) return {text};
+  if (frame.remaining!=null) return {text};
+  if (frame.input!==COMMAND || frame.arg || !turn) return {text};
+  if (!text && frame.habit?.voice) return {text:frame.habit.voice,afterimage:true,split:true};
   const [, , ,sanity,effects]=frame.echo||[];
   const offset=turn-frame.vision?.turn;
   const future=frame.vision?.path?.[offset];

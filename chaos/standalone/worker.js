@@ -153,6 +153,7 @@ async function play(db,key,choice) {
   const rows=dream ? dream.rows : recovery ? await checkpoint(db,s=>s.getAll(inputRange(key)),'readonly') : [];
   if (recovery && (!rows.length || rows.length!==recovery.count)) throw new ReplayMismatch('Incomplete recovery');
   const log=new InputLog(rows);
+  const habits=new Habits(record?.habits);
   let pending=[],started=!!recovery,branch,turn=0;
   // Keep a single decision across saves. Its base is an engine snapshot,
   // never the enclosing save record or another dream.
@@ -187,6 +188,7 @@ async function play(db,key,choice) {
     const previousTurn=turn;
     const clock=frame.lines[23].match(/\bT:(\d+)/)?.[1];
     if (clock) turn=Number(clock);
+    const habit=!dream && habits.see(frame,log.row.key,clock ? turn : 0,turn>vision?.turn);
     // The first playable Astral turn outranks an earlier market or hunt.
     // Use the visible status row, never the dungeon's hidden map.
     if (!dream && !vision && clock && turn>0 && turn>=previousTurn && !branch?.astral && !memory?.astral) {
@@ -236,6 +238,7 @@ async function play(db,key,choice) {
         started=true;
       }
     }
+    if (habit) frame.habit=habit;
     if (!dream && vision) frame.vision=vision;
     if (!dream && !vision && started && clock && turn>0 && turn>=previousTurn &&
         ((frame.input===1 && !frame.arg) || frame.market)) frame.canDream=true;
@@ -251,6 +254,7 @@ async function play(db,key,choice) {
         await checkpoint(db,s=>s.put(origin,recoveryKey(key)));
         dream=vision;
         delete frame.canDream;
+        delete frame.habit;
         frame.remaining=64;
       } else if (validKey(next)) {
         if (origin && frame.market && turn===vision.turn && (next==='y' || next==='n'))
@@ -288,7 +292,7 @@ async function play(db,key,choice) {
       const commit=dream=>checkpoint(db,s=>{
         s.delete(inputRange(key));
         s.delete(recoveryKey(key));
-        if (files) s.put({key,name,files,label,dream,vision,updated:Date.now()},key);
+        if (files) s.put({key,name,files,label,dream,vision,habits:habits.state,updated:Date.now()},key);
         else {
           s.delete(key);
           if (dream) s.put({key:lastDream,label:'Dream · '+name+' · '+dream.label,

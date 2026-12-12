@@ -1,7 +1,7 @@
 import {start,step,finish} from './transport.js';
 import {COMMAND,DIRECTION,TARGET,EXTENDED,LINE,QUESTION,PAGE,PICK,MULTI,MORE,
-        escape,catalogue,search,shortcut,itemList,perception,perform,characterPrompt,chooseCharacter,readChoices,selectChoice} from './controls.js';
-// Render only what the game printed. The game owns every choice, including item actions.
+        escape,catalogue,search,shortcut,itemList,inventoryLine,perception,perform,characterPrompt,chooseCharacter,readChoices,selectChoice} from './controls.js';
+// The game owns every choice. Distortions affect only the displayed text and tiles.
 const $ = id => document.getElementById(id);
 const map = $('map'), terminal = $('terminal'), panel = $('panel'), keyboard = $('keyboard');
 const atlas = new Image();
@@ -22,7 +22,7 @@ function button(parent, label, key, hotkey = false) {
   if (key) b.dataset.key = key;
   if (hotkey) {
     const k = document.createElement('kbd');
-    k.textContent = key;
+    k.textContent = key===' ' ? 'Space' : key;
     b.append(k);
   }
   parent.append(b);
@@ -384,7 +384,7 @@ $('memories').onclick=()=>{
       :'You spent your dream. You woke where you began.');
   }
   if (frame.echo?.[1] && frame.input===COMMAND) {
-    entry('Now','Bargain while you can see the hound. Retrace a step or stand on an Elder Sign for a free pact. The hunt ends after 60 turns or when you leave this level.');
+    entry('Now','Bargain while you can see the hound. It remembers one footprint per turn. Step out and back or stand on an Elder Sign for a free pact. The hunt ends after 60 turns or when you leave this level.');
     const ward=button(entries,'Draw a ward');
     ward.onclick=()=>{
       historyDialog.close();
@@ -438,11 +438,11 @@ function echoNotice(input,arg,turn) {
     details.append(title,!fee ? ' · Free' : canPay ? ' · 2 of '+sanity+' Sanity' : ' · Low Sanity');
 
     const hint=document.createElement('small');
-    hint.textContent=fee ? 'Move one square and straight back, or stand on an Elder Sign, to pay nothing.' : 'It will follow you as a pet.';
+    hint.textContent=fee ? 'One print per turn. Step out and back, or stand on an Elder Sign.' : 'It will follow you as a pet.';
     details.append(hint);
     band.append(details);
     if (fee && !canPay) button(band,'Ward').onclick=()=>send(book.commands.find(c=>c.name==='ward'));
-    else button(band,'Bargain').onclick=()=>send({bargain:true});
+    else button(band,fee?'Bargain':'Free pact').onclick=()=>send({bargain:true});
   } else if (input===COMMAND && frame.echo && !arg) {
     if (onAstral() && frame.canDream) {
       band.append('Nyarlathotep offers a race to the altar.');
@@ -453,6 +453,7 @@ function echoNotice(input,arg,turn) {
     } else if (signs.length) band.textContent=signs.join(' · ');
     else if (frame.lines[0].includes("Hound's Heel"))
       band.textContent=heelHint;
+    else if (turn && turn===frame.vision?.turn) band.textContent='You wake. Your dream is spent.';
     else if (turn===1) band.textContent='Find the stairs down (>). Pets are marked in blue.';
   }
   band.hidden=!band.childNodes.length;
@@ -514,7 +515,7 @@ function responseControls(input,arg,all) {
       break;
     case MORE:
       if (arg>32 && arg<127) button(prompts,'Choose '+String.fromCharCode(arg),String.fromCharCode(arg));
-      button(prompts,'Continue',' ').className='primary';
+      button(prompts,'Continue ',' ',true).className='primary';
       button(prompts,'Esc',escape);
       break;
     case LINE: case EXTENDED:
@@ -661,7 +662,7 @@ function render() {
   const inMenu=[PAGE,PICK,MULTI].includes(input) || (input===MORE && text.length>3);
   terminal.hidden=!textView;
   panel.hidden=textView||!inMenu;
-  if (!panel.hidden) menu(text,input);
+  if (!panel.hidden) menu(distortions.checked ? text.map(line=>inventoryLine(frame,line)) : text,input);
 
   const msg=$('message');
   let message=all.replace('--More--','').trim();
