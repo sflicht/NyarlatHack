@@ -68,11 +68,19 @@ static int next_use_slot_for_operation(int operation)
 }
 static int next_use_warn(void *unused, const char *text)
 {
+    static int again;
     const char *line;
     (void)unused;
     line = chaos_next_use_player_warning(text);
     if (!line) return 0;
-    pline("%s", line);
+    /* The optional recurrence and mandatory warning arrive synchronously.
+     * Ring has only one family. Keep a single full operational warning. */
+    if (!strcmp(text, CHAOS_NEXT_USE_AGAIN_RING_W)) {
+        again = 1;
+        return 1;
+    }
+    pline("%s%s", again && !strcmp(text, CHAOS_NEXT_USE_RING_W) ? "Again!  " : "", line);
+    again = 0;
     return 1;
 }
 static const char *next_use_engine_fact(int operation, int fact)
@@ -221,7 +229,8 @@ static int show(void *unused, int telegraph, int ambient) {
     (void)unused;
     if (telegraph < 1 || telegraph > CHAOS_SIGNAL_COUNT || ambient < 0 || ambient > CHAOS_AMBIENT_MESSAGE_COUNT) return 0;
     pline("%s", signals[telegraph]);
-    if (ambient) pline("%s", messages[ambient]);
+    if (ambient == 1) pline("%s  Something is listening for footsteps.", messages[ambient]);
+    else if (ambient) pline("%s", messages[ambient]);
     return 1;
 }
 int chaos_event_checked(const char *name, const char *phase, const char *detail) {

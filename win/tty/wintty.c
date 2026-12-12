@@ -2914,6 +2914,7 @@ tty_nhgetch()
     if (iflags.vt_nethack) {
         /* A message can interrupt any request. Report the innermost one. */
         int more = ttyDisplay && ttyDisplay->inmore;
+        if (!more && tty_request_kind == TTY_COMMAND) chaos_haunt_view();
         printf("\033[4;%d;%dz", more ? TTY_MORE : tty_request_kind,
                more ? (unsigned char)ttyDisplay->dismiss_more : tty_request_arg);
     }

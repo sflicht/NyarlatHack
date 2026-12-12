@@ -55,6 +55,13 @@ export async function perform(frame,action,step) {
   if (frame.ended) return frame;
   if (typeof action==='string') return step(action);
   if (typeof action==='number') return frame.input===TARGET ? step(action) : frame;
+  if (action.bargain) {
+    // Only address a visible hound, and never answer the price question.
+    if (frame.input!==COMMAND || frame.arg || !frame.echo?.[1]) return frame;
+    frame=await perform(frame,{name:'chat'},step);
+    if (frame.ended || frame.input!==DIRECTION || frame.arg) return frame;
+    return step('.');
+  }
   if (action.count) {
     if (frame.input!==COMMAND || frame.arg || !Number.isInteger(action.count) || action.count<1 || action.count>200) return frame;
     let count=0;

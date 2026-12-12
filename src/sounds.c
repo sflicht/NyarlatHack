@@ -4,6 +4,7 @@
 
 #include "hack.h"
 #include "chaos_curio.h"
+#include "chaos_haunt.h"
 
 #ifdef USER_SOUNDS
 # ifdef USER_SOUNDS_REGEX
@@ -3112,6 +3113,8 @@ int dz;
 	    return MOVE_STANDARD;
 	}
 */
+        bindresult = chaos_haunt_parley((struct monst *)0);
+        if (bindresult >= 0) return bindresult;
 		pline("Talking to yourself is a bad habit for a dungeoneer.");
 		return MOVE_CANCELLED;
     }
@@ -3133,6 +3136,10 @@ int dz;
 		return MOVE_STANDARD;
 	}
 
+    if (mtmp) {
+        bindresult = chaos_haunt_parley(mtmp);
+        if (bindresult >= 0) return bindresult;
+    }
 	bindresult = dobinding(tx,ty);
 	if(bindresult != MOVE_CANCELLED) return bindresult;
 	

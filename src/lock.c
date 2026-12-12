@@ -918,6 +918,7 @@ int
 doopen_indir(x, y)
 int x, y;
 {
+	int roll, normal, threshold;
 	coord cc;
 	register struct rm *door;
 	struct monst *mtmp;
@@ -996,7 +997,10 @@ nodoor_indr:
 	}
 
 	/* door is known to be CLOSED */
-	if (chaos_door_attempt(rnl(20) < chaos_door((ACURRSTR+ACURR(A_DEX)+ACURR(A_CON))/3))) {
+	normal = (ACURRSTR+ACURR(A_DEX)+ACURR(A_CON))/3;
+	threshold = chaos_door(normal);
+	roll = rnl(20);
+	if (chaos_door_attempt(roll < threshold)) {
 	    pline_The("door opens.");
 	    if(door->doormask & D_TRAPPED) {
 		b_trapped("door", FINGER);
@@ -1014,6 +1018,8 @@ nodoor_indr:
 	    pline_The("door resists!");
 	}
 	chaos_door_attempt_end();
+	if (roll >= threshold && roll < normal)
+	    pline("From the other side, five fingertips press back.");
 
 	return MOVE_STANDARD;
 }

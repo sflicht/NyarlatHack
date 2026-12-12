@@ -103,8 +103,9 @@ function draw() {
   }
   const {tiles, cursor} = frame;
   const w = map.width = map.clientWidth, h = map.height = map.clientHeight;
-  const height = h - $('message').offsetHeight;
-  const mid = height / 2;
+  const inset = $('echo').offsetHeight;
+  const height = h - $('message').offsetHeight - inset;
+  const mid = inset + height / 2;
   const ctx = map.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   const glow = ctx.createRadialGradient(w/2,mid,0,w/2,mid,Math.max(w,h)*0.64);
@@ -153,6 +154,10 @@ function draw() {
     }
     if (bg!=null && id!==ids.hero) {
       ctx.fillStyle=color[bg%8]; ctx.fillRect(a+u*.19,b+u*.89,u*.62,Math.max(2,u*.06));
+    }
+    if (frame.echo?.[1]===y && frame.echo[0]===x && y>0) {
+      ctx.strokeStyle='#f5a1c4'; ctx.lineWidth=u>16?3:1;
+      ctx.strokeRect(a+1,b+1,u-2,u-2);
     }
     if (active || id===ids.hero) {
       ctx.strokeStyle=active?'#ffe4a0':'#bd9461'; ctx.lineWidth=u>16?2:1;
@@ -318,6 +323,72 @@ function choices(message) {
   }
 }
 
+let journal;
+const historyDialog=$('history');
+$('memories').onclick=()=>{
+  // These are memories of observations, never a scan of hidden monsters.
+  const [x,y]=frame.cursor;
+  const pets=frame.tiles.filter(t=>t[4]===4);
+  const nearby=pets.filter(t=>Math.max(Math.abs(t[0]-x),Math.abs(t[1]-y))===1);
+  const status=[];
+  if (frame.echo) status.push('Sanity '+frame.echo[3]+' / 100');
+  if (pets.length) status.push(nearby.length+' of '+pets.length+' visible pets beside you');
+  $('condition').textContent=status.join('  ·  ');
+  const entries=$('entries');
+  entries.replaceChildren();
+  function entry(when,what) {
+    const line=document.createElement('li');
+    const label=document.createElement('strong');
+    label.textContent=when;
+    line.append(label,what);
+    entries.append(line);
+  }
+  if (frame.echo?.[1]) {
+    entry('Now','Bargain while you can see the hound. For a free pact, retrace one step or finish an Elder Sign underfoot.');
+    const ward=button(entries,'Draw a ward');
+    ward.onclick=()=>{
+      historyDialog.close();
+      send(book.commands.find(c=>c.name==='ward'));
+    };
+  }
+  if (!journal.length) entry('Now','Something is listening for footsteps. Try crossing your own trail.');
+  for (const [turn,text] of [...journal].reverse()) entry('T'+turn,text);
+  historyDialog.showModal();
+  historyDialog.scrollTop=0;
+};
+$('closeHistory').onclick=()=>historyDialog.close();
+historyDialog.onclose=()=>$('memories').blur();
+
+function echoNotice(input,arg,turn) {
+  const band=$('echo');
+  band.replaceChildren();
+  const [,y,fee,sanity,effects]=frame.echo || [];
+  if (frame.journal) journal=frame.journal;
+  $('memories').hidden=!journal;
+  $('memories').disabled=input!==COMMAND || !!arg;
+  const talk=input===COMMAND && !arg && y;
+  const signs=['Whistles can confuse','Doors resist','Hunger quickens','Wards weaken']
+    .filter((_,i)=>effects & (1<<i));
+  if (talk) {
+    const details=document.createElement('div');
+    const title=document.createElement('strong');
+    title.textContent='Echo hound';
+    const canPay=sanity>=52;
+    details.append(title,!fee ? ' · Free' : canPay ? ' · 2 of '+sanity+' Sanity' : ' · Low Sanity');
+
+    const hint=document.createElement('small');
+    hint.textContent=fee ? 'Move one square and straight back, or stand on an Elder Sign, to pay nothing.' : 'It will follow you as a pet.';
+    details.append(hint);
+    band.append(details);
+    if (fee && !canPay) button(band,'Ward').onclick=()=>send(book.commands.find(c=>c.name==='ward'));
+    else button(band,'Bargain').onclick=()=>send({bargain:true});
+  } else if (input===COMMAND && frame.echo && !arg) {
+    if (signs.length) band.textContent=signs.join(' · ');
+    else if (turn===1) band.textContent='Find the stairs down (>) with your dog. Pets are marked in blue.';
+  }
+  band.hidden=!band.childNodes.length;
+}
+
 function commandControls(arg) {
   const open=button(prompts,'# Commands');
   open.className='primary';
@@ -409,6 +480,7 @@ function render() {
   $('keys').hidden=entry;
   if (entry) {map.inert=true; return;}
 
+  echoNotice(input,arg,Number(lines[23].match(/\bT:(\d+)/)?.[1]));
   const status=/\bHP:/.test(lines[23]);
   if (status) stats(lines[23],lines[22]);
   const text=lines.slice(0,status?22:24).map(s=>s.trim()).filter(Boolean);
@@ -511,7 +583,7 @@ document.addEventListener('keydown',e=>{
     if (e.key==='Escape') { e.preventDefault(); send(escape); }
     return;
   }
-  if(palette.open || keyboard.open || e.isComposing || !frame || frame.ended || e.metaKey || e.altKey || e.key==='Tab') return;
+  if(historyDialog.open || palette.open || keyboard.open || e.isComposing || !frame || frame.ended || e.metaKey || e.altKey || e.key==='Tab') return;
   if (e.target.closest('button') && ['Enter',' '].includes(e.key)) return;
   let key=({ArrowUp:'k',ArrowDown:'j',ArrowLeft:'h',ArrowRight:'l',Escape:'\x1b',Enter:'\r',Backspace:'\x08',Home:'y',PageUp:'u',End:'b',PageDown:'n'})[e.key] ?? e.key;
   if(!map.inert && e.code.startsWith('Numpad') && /^[1-9]$/.test(e.key)) key=arrows[(2-Math.floor((e.key-1)/3))*3+(e.key-1)%3];
@@ -550,7 +622,7 @@ $('view').onclick=()=>{
 $('keys').onclick=()=>{keyPanel(); keyboard.showModal();};
 $('dismiss').onclick=()=>keyboard.close();
 keyboard.onclose=()=>$('keys').blur();
-for (const dialog of [keyboard,palette]) dialog.onclick=e=>{
+for (const dialog of [keyboard,palette,historyDialog]) dialog.onclick=e=>{
   if (e.target!==dialog) return;
   const r=dialog.getBoundingClientRect();
   if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) dialog.close();

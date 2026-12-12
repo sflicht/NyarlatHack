@@ -13,6 +13,7 @@
       <h1><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 24Q24 2 45 24Q24 46 3 24Z M24 2V9 M24 39V46 M8 8L13 13 M35 35L40 40 M40 8L35 13 M13 35L8 40"/><circle cx="24" cy="24" r="9"/><path fill="currentColor" d="M24 18L27 24L24 30L21 24Z"/></svg>NyarlatHack</h1>
       <div id="where"></div>
       <nav hidden>
+        <button id="memories" hidden>Echoes</button>
         <button id="view" title="Switch between the tiled map and terminal">Text</button>
         <button id="keys">Keys</button>
         <button data-key="S" id="save" title="Save and leave. Reopen here to resume.">Save</button>
@@ -32,6 +33,7 @@
     <section id="play" hidden>
       <div id="world">
         <canvas id="map" aria-label="Dungeon map. Tap to take one step in that direction."></canvas>
+        <div id="echo" hidden></div>
         <div id="message" role="status">Opening the game…</div>
         <div id="panel" hidden></div>
         <pre id="terminal" hidden></pre>
@@ -47,6 +49,11 @@
         </form>
       </aside>
     </section>
+    <dialog id="history" aria-label="Echoes">
+      <div class="row"><h2>Echoes</h2><button id="closeHistory">Close</button></div>
+      <p id="condition"></p>
+      <ol id="entries"></ol>
+    </dialog>
     <dialog id="commands" aria-label="Commands">
       <div class="row"><h2>Commands</h2><button id="count">Count</button><button id="close">Close</button></div>
       <input id="search" type="search" placeholder="Search by name or action" aria-label="Search commands" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go">

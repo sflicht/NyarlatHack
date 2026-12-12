@@ -50,7 +50,16 @@ their visible class. Unmapped creatures and terrain may appear as symbols.
 
 ## What changed in the dungeon
 
-The first omen is harmless. A hound can hunt your trail. A whistle may
+The first omen is harmless. When the echo hound appears, keep it in
+sight and tap **Bargain** (or `#chat` and then `.`). You can decline for
+free. Try moving one square away and straight back before asking again.
+
+In the [standalone browser edition](chaos/standalone/README.md), **Echoes**
+shows your Sanity and the turns you remember. The way the hunt ends can
+change a whistle you find downstairs. Its last note may remember what
+your Sanity was when you prayed, drank or whistled.
+
+A whistle may
 ring on, or a fountain may behave differently. Later the director can
 propose hunger, weaker wards or reluctant doors. You may see only a few
 of these. At game over, answer yes to **what watched you** or download

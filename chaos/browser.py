@@ -95,6 +95,7 @@ class Terminal:
                     lines=lines,
                     ended=self.ended,
                     ready=s.ready,
+                    echo=s.echo if waiting else None,
                     input=s.input if waiting else 0,
                     arg=s.arg if waiting else 0,
                     chronicle=self._chronicle(),

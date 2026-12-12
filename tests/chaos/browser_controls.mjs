@@ -153,3 +153,16 @@ test('only explicit item prompts open a list and special choices stay available'
   assert.equal(prompt('What do you want to use or apply? [ag or ?*]', COMMAND), undefined);
   assert.equal(prompt('Really save? [yn] (n)'), undefined);
 });
+
+test('bargain targets only a visible echo hound and leaves the price unanswered', async () => {
+  const hunt = {...idle, echo:[6,3,2,88,0]};
+  const action = {bargain:true};
+  const extended = ['#', frame(EXTENDED)];
+  const name = [...'chat'].map((key,i)=>[key,frame(EXTENDED,i+1)]);
+  await expectSteps(idle, action);
+  await expectSteps({...hunt,arg:2}, action);
+  await expectSteps({...hunt,echo:[0,0,0,88,2]}, action);
+  await expectSteps(hunt, action, extended, ...name, ['\r',frame(DIRECTION)], ['.',frame(QUESTION)]);
+  for (const stop of [frame(MORE), frame(COMMAND), frame(QUESTION), frame(DIRECTION,1), ended])
+    await expectSteps(hunt, action, extended, ...name, ['\r',stop]);
+});

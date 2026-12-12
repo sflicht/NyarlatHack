@@ -106,6 +106,20 @@ class HookTests(unittest.TestCase):
                 "MISSING",
             ),
             ("win/tty/wintty.c", "4;%d;%dz", "4;%d;0z", "MISSING"),
+            ("src/lock.c", "roll < threshold", "roll < normal", "MISSING"),
+            ("src/sounds.c", "chaos_haunt_parley((struct monst *)0)", "-1", "MISSING"),
+            (
+                "src/sounds.c",
+                "chaos_haunt_parley(mtmp)",
+                "chaos_haunt_parley(0)",
+                "MISSING",
+            ),
+            (
+                "win/tty/wintty.c",
+                "!more && tty_request_kind",
+                "more && tty_request_kind",
+                "MISSING",
+            ),
             (
                 "src/detect.c",
                 "tty_display_map_presented",

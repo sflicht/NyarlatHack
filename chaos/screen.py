@@ -23,6 +23,8 @@ class Screen:
         self._tile: int | None = None
         self.ready = False
         self.input = self.arg = 0
+        self.echo: list[int] | None = None
+        self._echo: list[int] | None = None
         self._request = (0, 0)
         self._background: Color = None
         self.y = self.x = 0
@@ -86,9 +88,12 @@ class Screen:
             elif nums[0] == 1:
                 self._tile = None
             elif nums[0] == 3:
+                self.echo, self._echo = self._echo, None
                 self.input, self.arg = self._request
                 self._request = (0, 0)
                 self.ready = True
+            elif nums[0] == 5 and len(nums) == 6:
+                self._echo = nums[1:]
             elif nums[0] == 4 and len(nums) == 3:
                 # The request and its inline sync can arrive in separate reads.
                 self._request = (nums[1], nums[2])

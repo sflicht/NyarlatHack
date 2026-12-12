@@ -242,6 +242,16 @@ static void haunting(struct chaos_reveal *r, const char *line, long turn)
             r->haunt_budget_seen = 1;
             ++r->rejected;
         }
+    } else if (is_str(line, "detail", "bound_cost")
+               || is_str(line, "detail", "bound_trail")
+               || is_str(line, "detail", "bound_ward")
+               || is_str(line, "detail", "befriended")) {
+        if ((e = latest(r, CHAOS_REVEAL_HAUNT)) && !e->ended) {
+            e->ended = is_str(line, "detail", "bound_cost") ? 3
+                : is_str(line, "detail", "bound_trail") ? 4
+                : is_str(line, "detail", "bound_ward") ? 5 : 6;
+            e->end_turn = turn;
+        }
     } else if (is_str(line, "detail", "expired") || is_str(line, "detail", "killed")) {
         /* #165: the engine's lifecycle end (timeout or leaving the level, or
          * the hound's death) closes the latest still-open admitted haunt;
@@ -584,7 +594,12 @@ static void haunt_entry(const struct chaos_reveal_entry *e, const struct chaos_r
             e->steps, e->steps == 1 ? "" : "s");
     else
         out(emit, arg, "    Delivered: no; you never saw it follow your trail.");
-    if (e->ended == 2)
+    if (e->ended >= 3 && e->ended <= 6) {
+        static const char *const cause[] = { "in exchange for Sanity",
+            "when you retraced your step", "on an Elder Sign", "by other means" };
+        out(emit, arg, "    Turn %ld: you made the echo hound your pet %s.",
+            e->end_turn, cause[e->ended - 3]);
+    } else if (e->ended == 2)
         out(emit, arg, "    Ended: it was killed on turn %ld.", e->end_turn);
     else if (e->ended)
         out(emit, arg, "    Ended: its hunt ended on turn %ld.", e->end_turn);
@@ -728,8 +743,10 @@ static void next_use_entry(const struct chaos_reveal_entry *e, const struct chao
         out(emit, arg, "  Turn %ld: a next-use program was admitted.", e->turn);
     if (w && nu->origin_w > 0) origin_line(r, nu, 0, nu->origin_w, emit, arg);
     if (f && nu->origin_f > 0) origin_line(r, nu, 1, nu->origin_f, emit, arg);
-    if (w && felt_before(&r->host, e->program, 0))
-        out(emit, arg, "    Recurrence: \"%s\"", signal_text(nu->ring ? 10 : 5));
+    if (w && felt_before(&r->host, e->program, 0)) {
+        if (nu->ring) out(emit, arg, "    Recurrence: the ringing returned.");
+        else out(emit, arg, "    Recurrence: \"%s\"", signal_text(5));
+    }
     if (f && felt_before(&r->host, e->program, 1))
         out(emit, arg, "    Recurrence: \"%s\"", signal_text(6));
     if (nu->broad_uses > 0 && (w != 0) != (f != 0)) {

@@ -2601,6 +2601,11 @@
     ],
     "src/sounds.c": [
       {
+        "symbol": "dochat",
+        "start": ["int", "dochat", "(", "ask_for_dir", ",", "dx", ",", "dy", ",", "dz", ")", "boolean", "ask_for_dir", ";", "int", "dx", ";", "int", "dy", ";", "int", "dz", ";", "{"],
+        "end": ["long", "wis_spirits", "="]
+      },
+      {
         "symbol": "dobinding",
         "start": [
           "dobinding",
@@ -13375,7 +13380,7 @@
       "symbol": "doopen_indir",
       "kind": "call-or-declaration",
       "purpose": "doopen_indir: apply bounded door_reluctance rule to the open threshold (#1)",
-      "signature": ["rnl", "(", "20", ")", "<", "chaos_door", "(", "(", "ACURRSTR", "+", "ACURR", "(", "A_DEX", ")", "+", "ACURR", "(", "A_CON", ")", ")", "/", "3", ")"],
+      "signature": ["/", "3", ";", "threshold", "=", "chaos_door", "(", "normal", ")", ";", "roll"],
       "guards": ["ifdef OVLB"],
       "count": 1,
       "chaos0": "Identity macro: evaluates and returns its argument."
@@ -13386,7 +13391,7 @@
       "symbol": "doopen_indir",
       "kind": "call-or-declaration",
       "purpose": "doopen_indir: open the door_open observation root and arm opened/resisted for the native message (#1)",
-      "signature": ["MOVE_CANCELLED", ";", "}", "if", "(", "chaos_door_attempt", "(", "rnl", "(", "20", ")", "<", "chaos_door", "(", "(", "ACURRSTR", "+", "ACURR", "(", "A_DEX", ")", "+", "ACURR", "(", "A_CON", ")", ")", "/", "3", ")", ")"],
+      "signature": ["20", ")", ";", "if", "(", "chaos_door_attempt", "(", "roll", "<", "threshold", ")"],
       "guards": ["ifdef OVLB"],
       "count": 1,
       "chaos0": "Identity macro: evaluates and returns its argument."
@@ -13397,7 +13402,7 @@
       "symbol": "doopen_indir",
       "kind": "call-or-declaration",
       "purpose": "doopen_indir: close the door_open observation root after the native message (#1)",
-      "signature": ["(", "\"door resists!\"", ")", ";", "}", "chaos_door_attempt_end", "(", ")", ";", "return", "MOVE_STANDARD"],
+      "signature": ["(", "\"door resists!\"", ")", ";", "}", "chaos_door_attempt_end", "(", ")", ";", "if", "("],
       "guards": ["ifdef OVLB"],
       "count": 1,
       "chaos0": "No-op macro."
@@ -13728,6 +13733,61 @@
       "kind": "identifier",
       "purpose": "Report the message dismissal key or the pending request argument.",
       "signature": ["ttyDisplay", "-", ">", "dismiss_more", ":", "tty_request_arg", ")", ";", "}", "#", "endif"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef CHAOS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0455",
+      "file": "src/sounds.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Include the echo hound chat hook.",
+      "signature": ["#", "include", "\"chaos_haunt.h\""],
+      "guards": [],
+      "count": 1,
+      "chaos0": "The header supplies a constant fallback for chat."
+    },
+    {
+      "id": "hook-0456",
+      "file": "src/sounds.c",
+      "symbol": "dochat",
+      "kind": "call-or-declaration",
+      "purpose": "Offer a pact with the visible echo hound when the player talks to themselves.",
+      "signature": ["0", ")", "{", "bindresult", "=", "chaos_haunt_parley", "(", "(", "struct", "monst", "*", ")", "0", ")"],
+      "guards": ["ifdef OVLB"],
+      "count": 1,
+      "chaos0": "The macro returns -1 and the ordinary self-chat message follows."
+    },
+    {
+      "id": "hook-0457",
+      "file": "src/sounds.c",
+      "symbol": "dochat",
+      "kind": "call-or-declaration",
+      "purpose": "Offer a pact when the player chats directly with the adjacent echo hound.",
+      "signature": ["mtmp", ")", "{", "bindresult", "=", "chaos_haunt_parley", "(", "mtmp", ")", ";", "if"],
+      "guards": ["ifdef OVLB"],
+      "count": 1,
+      "chaos0": "The macro returns -1 without evaluating the target and ordinary chat continues."
+    },
+    {
+      "id": "hook-0458",
+      "file": "win/tty/wintty.c",
+      "symbol": "tty_nhgetch",
+      "kind": "identifier",
+      "purpose": "Limit the hound cue to command input outside message paging.",
+      "signature": ["(", "!", "more", "&", "&", "tty_request_kind", "=", "=", "TTY_COMMAND", ")", "chaos_haunt_view"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef CHAOS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0459",
+      "file": "win/tty/wintty.c",
+      "symbol": "tty_nhgetch",
+      "kind": "call-or-declaration",
+      "purpose": "Report the visible hound and pact cost before the terminal input marker.",
+      "signature": ["tty_request_kind", "=", "=", "TTY_COMMAND", ")", "chaos_haunt_view", "(", ")", ";", "printf", "("],
       "guards": ["ifdef TTY_GRAPHICS", "ifdef CHAOS"],
       "count": 1,
       "chaos0": "Omitted by the CHAOS guard."
