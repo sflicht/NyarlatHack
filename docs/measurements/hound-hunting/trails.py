@@ -1,7 +1,7 @@
 """Does changing only the route change the hound's next intended step?
 
 Run after make install with python3 docs/measurements/hound-hunting/trails.py.
-Compare all ready v2 pilot scripts to footsteps, offline. Each pair keeps
+Compare both offline pursuits and every originally ready v2 pilot script. Each pair keeps
 the same final two squares, hound position and internal state. Test both a
 mirrored detour and 2,048 random pairs. Repeat the first input as a control.
 
@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT))
 
+from chaos.haunt import DEFAULT_PACK  # noqa: E402
 from chaos.hound_author import HoundValidator  # noqa: E402
 
 
@@ -83,7 +84,7 @@ def measure(validator, source, cases):
 if __name__ == "__main__":
     validator = HoundValidator(ROOT / "dnethackdir/curio-validator.so")
     jobs = HERE / "pilot/v2/jobs"
-    files = [ROOT / "chaos/packs/footsteps.lua"] + [
+    pilots = [
         path.with_name("source.lua")
         for path in sorted(jobs.glob("*/*/receipt.json"))
         if json.loads(path.read_bytes())["outcome"] == "ready"
@@ -91,11 +92,13 @@ if __name__ == "__main__":
     cases = list(detours()), list(walks())
     print("Pairs per script", *map(len, cases))
     results = []
-    for path in files:
+    for path in [DEFAULT_PACK, DEFAULT_PACK.with_name("retrace.lua"), *pilots]:
         source = path.read_bytes()
-        if not validator.validate(source)["admitted"]:
-            raise ValueError(f"no longer passes pre-check: {path}")
+        failure = validator.validate(source)["failure"]
+        if failure and (path not in pilots or failure != "lost_trail"):
+            raise ValueError(f"{failure}: {path}")
         counts = [measure(validator, source, group) for group in cases]
-        print(*counts, path.relative_to(ROOT))
-        results.append(counts)
-    print("Pilot medians", *map(median, zip(*results[1:], strict=True)))
+        print(*counts, failure or "ready", path.relative_to(ROOT))
+        if path in pilots:
+            results.append(counts)
+    print("Pilot medians", *map(median, zip(*results, strict=True)))

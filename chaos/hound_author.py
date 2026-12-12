@@ -12,6 +12,7 @@ import time
 
 from . import curio, lane
 from .curio_store import _digest as _sha
+from .haunt import DEFAULT_PACK
 from .history import public_context, snapshot_history
 from .lane import DEADLINE_S
 
@@ -48,16 +49,21 @@ def build_backend(config, *, ledger, run_id, client_factory=None):
     )
 
 
+def pursuit_prompt() -> str:
+    """Keep the example identical to the offline pursuit."""
+    return (
+        (_PROMPTS / "haunting.txt").read_text(encoding="utf-8")
+        + "\n"
+        + DEFAULT_PACK.read_text(encoding="utf-8")
+    )
+
+
 def compose_prompt(history, *, literary_layer):
     """Trusted prompt files + the quoted public history; never call a model."""
     if literary_layer not in curio.LAYERS:
         raise ValueError("unknown literary layer")
-    names = [
-        _PROMPTS / "haunting.txt",
-        _PROMPTS / "hound" / "literary.txt",
-        _PROMPTS / "curio" / curio._LITERARY_FILES[literary_layer],
-    ]
-    instructions = "\n\n".join(p.read_text(encoding="utf-8") for p in names)
+    layer = _PROMPTS / "curio" / curio._LITERARY_FILES[literary_layer]
+    instructions = pursuit_prompt() + "\n" + layer.read_text(encoding="utf-8")
     prompt = json.dumps(
         {"public_history": curio._history(history)},
         ensure_ascii=False,
@@ -181,8 +187,8 @@ class HoundValidator:
     chaos_lua_step (src/chaos_lua.c, the call chaos_haunt_pick makes for
     every hound decision) from the native validator library the launcher
     already loads (curio-validator.so, built from the unmodified engine
-    source). A candidate passes when every grid decision returns a valid
-    intent and it moves in at least one. Passing is not admission: the
+    source). Check valid moves, pressure, escape and whether the player
+    can lure the hound in either direction. Passing is not admission: the
     engine's shadow trial re-checks the exact bytes against an evasive
     player in a sealed copy of the real level.
     """
@@ -207,20 +213,20 @@ class HoundValidator:
         failures = moved = 0
         intents = set()
         for mx, my, state, trail in GRID:
-            c = _StepContext(mx, my, state, len(trail))
-            for i, (x, y) in enumerate(trail):
-                c.history[i] = _Point(x, y)
-            out = _StepIntent()
-            if self._step(source, len(source), ctypes.byref(c), ctypes.byref(out)):
+            intent = self._intent(source, mx, my, state, trail)
+            if intent is None:
                 failures += 1
                 continue
-            intents.add((out.dx, out.dy))
-            moved += bool(out.dx or out.dy)
+            dx, dy, _ = intent
+            intents.add((dx, dy))
+            moved += bool(dx or dy)
         failure = "native_step" if failures else "never_moves" if not moved else None
         rehearsal = []
         if failure is None:
             rehearsal = [self.rehearse(source, room) for room in REHEARSAL_ROOMS]
             failure = next((r["failure"] for r in rehearsal if r["failure"]), None)
+        if failure is None:
+            failure = self._check_trail(source)
         return dict(
             admitted=failure is None,
             failure=failure,
@@ -231,6 +237,22 @@ class HoundValidator:
             rehearsal=rehearsal,
             library_sha256=self.library_sha256,
         )
+
+    def _check_trail(self, source):
+        # Walk around a corner from either side. The last two footprints
+        # are identical. Give a rhythmic pursuit eight chances to follow
+        # both routes at the same phase, without scoring how often it does.
+        trails = [
+            [(35 + i * side, 11) for i in range(6, -1, -1)] + [(35, 10)]
+            for side in (-1, 1)
+        ]
+        follows = False
+        for state in range(8):
+            left, right = (self._intent(source, 35, 8, state, t) for t in trails)
+            if left is None or right is None:
+                return "native_step"
+            follows |= left[:2] == (-1, 1) and right[:2] == (1, 1)
+        return None if follows else "lost_trail"
 
     def _intent(self, source, mx, my, state, trail):
         c = _StepContext(mx, my, state, len(trail))

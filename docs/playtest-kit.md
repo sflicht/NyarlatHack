@@ -26,6 +26,11 @@ python3 -m chaos play --browser
 python3 scripts/hermes_play.py play --browser --author-provider xai-oauth --author-model grok-4.7
 ```
 
+To try the hand-written variation offline, start a fresh game with
+`python3 -m chaos play --browser --haunt chaos/packs/retrace.lua`.
+Try turning a corner, then walking back over your own prints. Does the
+hound behave differently? Compare with an ordinary start.
+
 The browser gives the director a day by default. Terminal play uses
 `--ordinary` and defaults to five minutes. Override either with
 `--max-runtime SECONDS`. The game can continue afterward.
@@ -51,10 +56,13 @@ needs a new eligible floor before you can find it. Keep playing while the
 author works. A launch warning about an unavailable author means you
 should expect no model content.
 
-In the run directory, check `ordinary-choice.json` for configuration,
-`haunt-lane.json` and `curio-lane.json` for requests, and
-`haunting-used.lua` and `curio-used.lua` for admitted sources.
-Compare with `events.jsonl` and the finished `reveal.json` before attributing
-anything to the model. [Design and decisions](proposals/model-authored-play.md).
+The two `*-used.lua` files are copies of candidates. Both are written
+before the final decision. In `events.jsonl`, look for `haunting` with
+detail `accepted` for a spawned hound and `haunt_step` for a visible move.
+A curio can be `admitted` well before it is `placed`. Check the finished
+`reveal.json` for what reached you. To credit a model, match the candidate
+to the source published by `haunt-lane.json` or `curio-lane.json`.
+
+[Design and decisions](proposals/model-authored-play.md).
 
 </details>

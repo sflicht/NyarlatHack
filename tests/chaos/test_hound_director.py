@@ -233,14 +233,14 @@ class RequestTests(HoundBase):
         self.assertFalse(lane.active)
         self.assertEqual(self.sends(), 0)
 
-    def test_prompt_is_the_free_design_ask_on_public_history(self):
+    def test_prompt_asks_for_one_exception_to_the_real_trail(self):
         self.backtracked()
         self.drive(self.lane())
         prepared = json.loads(
             (self.rundir / "haunt-evidence" / "prompt.json").read_text()
         )
-        self.assertIn("Design the pursuit yourself", prepared["instructions"])
-        self.assertNotIn("three observations before", prepared["instructions"])
+        self.assertIn(FOOTSTEPS.decode(), prepared["instructions"])
+        self.assertIn("one exception", prepared["instructions"])
         self.assertIn("public_history", json.loads(prepared["prompt"]))
         self.assertIn("Literary influence", prepared["instructions"])
         self.assertEqual(prepared["layer"], hound_author.curio.seeded_layer(7))
@@ -664,6 +664,34 @@ class HoundValidatorTests(unittest.TestCase):
         r = self.v.validate(FOOTSTEPS)
         self.assertEqual((r["admitted"], r["grid_failures"]), (True, 0), r)
         self.assertEqual(r["grid_calls"], len(hound_author.GRID))
+
+    def test_recent_position_alone_can_pass_all_three_rooms(self):
+        # A real pilot pursuit. It occasionally aims one square back and
+        # closes in, but it cannot be lured by an earlier turn.
+        source = (
+            DEFAULT_PACK.parents[2]
+            / "docs/measurements/hound-hunting/pilot/v2/jobs"
+            / "06-bard-inherited-00023/a/source.lua"
+        ).read_bytes()
+        result = self.v.validate(source)
+        self.assertEqual([room["failure"] for room in result["rehearsal"]], [None] * 3)
+        self.assertEqual((result["admitted"], result["failure"]), (False, "lost_trail"))
+
+    def test_retrace_breaks_pursuit_only_when_stepping_back_onto_a_print(self):
+        retrace = DEFAULT_PACK.with_name("retrace.lua").read_bytes()
+        self.assertTrue(self.v.validate(retrace)["admitted"])
+        for side in (-1, 1):
+            # You approach from one side, then turn north toward the hound.
+            path = [(35 + i * side, 11) for i in range(4, -1, -1)] + [(35, 10)]
+            for trail, expected in (
+                (path, (side, 1)),
+                (path + [(35, 10)], (side, 1)),  # waiting is not a return
+                (path + [(35, 11)], (0, 1)),  # step on an old footprint
+            ):
+                self.assertEqual(
+                    self.v._intent(FOOTSTEPS, 35, 8, 0, trail)[:2], (side, 1)
+                )
+                self.assertEqual(self.v._intent(retrace, 35, 8, 0, trail)[:2], expected)
 
     def test_footsteps_passes_the_pressure_floor_in_every_room(self):
         r = self.v.validate(FOOTSTEPS)

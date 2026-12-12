@@ -17,7 +17,7 @@ the first backtrack and, finding none, tries again later. This lane:
 The lane rules are the curio lane's (chaos/lane.py): the backend is built
 before any run state; the lane record is durable before any send, so a
 restore never asks again; the deadline is the lane's own clock and late
-results are void; at most one regeneration, only for an envelope rejection;
+results are void; at most one regeneration, for envelope or host rejection;
 ledger surface "haunt" (3 per game, 200 per day).
 
 Replay: the engine's first haunting event about the candidate (budget,
