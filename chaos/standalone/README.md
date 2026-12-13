@@ -8,6 +8,10 @@ since the last save and checks each prompt before handing control back.
 A different build may fail that check. Clearing site data removes both
 the save and the recovery record. Neither travels to another browser.
 
+Open **# Commands → Skills** to check practice and slot costs. At 19/20
+practice, even three free slots won't let you advance. Tap the outlined
+**Advance** row when ready. Practice carries over to the next rank.
+
 ## When to spend your dream
 
 **While alive**, open **Echoes → Spend my dream**, or choose **Dream**

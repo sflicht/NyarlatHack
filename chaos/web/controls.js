@@ -3,6 +3,17 @@ export const COMMAND=1, DIRECTION=2, TARGET=3, EXTENDED=4, LINE=5,
   QUESTION=6, PAGE=7, PICK=8, MULTI=9, MORE=10;
 export const escape='\x1b';
 
+// The terminal letter is the only authority to advance. Older recoveries
+// retain their original rank-only rows until the next deliberate save.
+export function skillRow(line,input) {
+  if (input!==PICK && input!==PAGE) return null;
+  const match=line.trim().match(/^(?:(\S) +- +)?(.+?) +\[(Unskilled|Basic|Skilled|Expert|Master|Grand Master) \/ ([\w ]+)\](?: (.+))?$/);
+  if (!match) return null;
+  const [,letter,name,rank,max,progress='']=match;
+  return {name,rank,max,key:input===PICK ? letter : undefined,
+    detail:progress.replace(/^(\d+\/\d+) /,'$1 practice · ')};
+}
+
 const groups={
   Common:'untrap down up loot chat kick pray glance travel enhance pets look rest previous help',
   Explore:'glance look search untrap seetrap open close kick force loot travel jump swim sit ride teleport pickup up down overview annotate terrain',

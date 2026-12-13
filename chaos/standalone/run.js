@@ -188,9 +188,12 @@ function startGame({wasmBinary, data, saved, name="ChaosReview", pet="", log, on
     if (log && !log.replaying) {
       log.row.market=2;
       log.row.itemTiles=true;
+      log.row.skillProgress=true;
     } else if (log && !log.row.itemTiles) {
       m.ENV.NYARLATHACK_LEGACY_TILES='1';
     }
+    // Old recovery logs include a checksum of each original skill menu.
+    if (!log || log.row.skillProgress) m.ENV.NYARLATHACK_SKILL_PROGRESS='1';
     director = new Director(fs, !!saved, !!log && !log.row.market);
     fs.init(null, output, c => {
       if (c === 10) {console.warn(stderr); stderr = '';}

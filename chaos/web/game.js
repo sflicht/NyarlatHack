@@ -2,7 +2,7 @@ import {bindMap,destination} from './map.js';
 import {start,step,finish} from './transport.js';
 import {COMMAND,DIRECTION,TARGET,EXTENDED,LINE,QUESTION,PAGE,PICK,MULTI,MORE,
         escape,catalogue,search,shortcut,actionLabel,loadActions,assign,suggestions,
-        itemList,inventoryLine,perception,perform,characterPrompt,chooseCharacter,
+        itemList,skillRow,inventoryLine,perception,perform,characterPrompt,chooseCharacter,
         readChoices,selectChoice} from './controls.js';
 // The game owns every choice. Distortions affect only the displayed text and tiles.
 const $ = id => document.getElementById(id);
@@ -288,17 +288,38 @@ function drawSlots() {
 }
 
 const heelHint="Hound’s Heel marks your Sanity. It won’t summon your pet.";
+function drawSkill({name,rank,max,detail,key}) {
+  const row=key ? button(panel,'',key) : document.createElement('div');
+  row.className=key ? 'skill advance' : 'skill';
+  const title=document.createElement('span');
+  title.textContent=name;
+  const level=document.createElement('span');
+  level.textContent=rank;
+  const progress=document.createElement('small');
+  progress.textContent=detail;
+  const cap=document.createElement('small');
+  cap.textContent=detail==='Max rank' ? '' : 'Max '+max;
+  row.append(title,level,progress,cap);
+  if (key) {
+    const action=document.createElement('strong');
+    const shortcut=document.createElement('kbd');
+    shortcut.textContent=key;
+    action.append('Advance ',shortcut);
+    row.append(action);
+  } else panel.append(row);
+}
+
 function menu(lines,input) {
   const scroll=panel.scrollTop;
   const page=lines.find(s=>/\(\d+ of \d+\)/.test(s))||'';
   const keep=input===MULTI && panel.dataset.page===page && panel.dataset.title===lines[0];
-  const rankPattern=/\[(?:Unskilled|Basic|Skilled|Expert|Master|Grand Master) \/ [\w ]+\]$/;
-  const skills=input===PICK && lines.some(s=>rankPattern.test(s));
   panel.dataset.page=page;
   panel.dataset.title=lines[0];
   panel.replaceChildren();
   for (const line of lines) {
     if (line==='(end)' || line==='--More--') continue;
+    const skill=skillRow(line,input);
+    if (skill) {drawSkill(skill);continue;}
     const item=line.match(/^(\S)\s+([-+#])\s+(.+)/);
     if (item && (input===PICK || input===MULTI)) {
       const b=button(panel,'',item[1]);
@@ -313,24 +334,20 @@ function menu(lines,input) {
         sprite(icon.getContext('2d'),id,0,0,16);
         b.append(icon);
       }
-      if (skills) b.className='advance';
-      b.append((item[2]==='-'?'':'✓ ')+(skills?'Advance ':'')+item[3].replace(/\s+/g,' '));
+      b.append((item[2]==='-'?'':'✓ ')+item[3].replace(/\s+/g,' '));
       if (input===MULTI) b.setAttribute('aria-pressed',String(item[2]!=='-'));
     } else {
       const div=document.createElement('div');
       div.textContent=line.replace('--More--','');
-      if (input===PAGE && line.startsWith('Current skills:')) {
+      const heading=line.match(/^(Current skills|Pick a skill to advance): +\((\d+ slots?) available\)$/);
+      if (heading) {
         div.className='heading';
-        div.textContent=line.replace('Current skills:  ', 'No skills ready to advance. ');
+        div.textContent=(input===PAGE?'No skills ready':'Choose a skill')+' · '+heading[2]+' free';
         const hint=document.createElement('small');
-        hint.textContent='Use a skill to practice it. Gain levels to earn slots.';
+        hint.textContent=lines.some(s=>skillRow(s,input)?.detail)
+          ? 'Practice by using a skill. Earn slots by leveling up.'
+          : 'Save and reopen your game to see practice counts.';
         div.append(hint);
-      } else if (rankPattern.test(line)) {
-        div.className='skill';
-        const rank=document.createElement('span');
-        const [name,levels]=line.split('[');
-        rank.textContent=levels.slice(0,-1);
-        div.replaceChildren(name.trim().replace(/\s+/g,' '),rank);
       } else if (line.endsWith(' Skills')) {
         div.className='heading';
       } else if (!item && (input===PICK || input===MULTI)) div.className='heading';

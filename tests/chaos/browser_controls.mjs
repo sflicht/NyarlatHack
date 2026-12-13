@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {
   COMMAND, DIRECTION, TARGET, EXTENDED, LINE, QUESTION, PAGE, PICK, MULTI, MORE,
-  catalogue, escape, perform, search, shortcut, itemList, perception
+  catalogue, escape, perform, search, shortcut, skillRow, itemList, perception
 } from '../../chaos/web/controls.js';
 
 const rows = JSON.parse(readFileSync(new URL('../../chaos/web/commands.json', import.meta.url)));
@@ -247,4 +247,19 @@ test('only the narrator changes, with different voices for Sanity and Chaos',()=
     if (voice) assert(10<altered && altered<200);
     else assert.equal(altered,0);
   }
+});
+
+test('only a native choice can spend a skill slot, even at full practice',()=>{
+  const row='bare handed combat [Unskilled / Expert] ';
+  assert.deepEqual(skillRow(row+'19/20 1 slot',PAGE),{
+    name:'bare handed combat',rank:'Unskilled',max:'Expert',key:undefined,
+    detail:'19/20 practice · 1 slot'
+  });
+  assert.equal(skillRow(row+'20/20 Need 1 slot',PICK).key,undefined);
+  assert.equal(skillRow(row+'20/20 Need 1 slot',PICK).detail,'20/20 practice · Need 1 slot');
+  assert.equal(skillRow('a - '+row+'21/20 1 slot',PICK).key,'a');
+  assert.equal(skillRow('a - '+row+'21/20 1 slot',PAGE).key,undefined);
+  assert.equal(skillRow('martial arts [Grand Master / Grand Master] Max rank',PAGE).detail,'Max rank');
+  assert.equal(skillRow('a -   wand damage    [Unskilled / Basic]',PICK).key,'a');
+  assert.equal(skillRow('b - a scroll [unpaid]',PICK),null);
 });
