@@ -163,6 +163,7 @@ class Browser(ThreadingHTTPServer):
         image, index = build_atlas()
         self.assets = {
             "/": ("text/html; charset=utf-8", (WEB / "index.html").read_bytes()),
+            "/map.js": ("text/javascript", (WEB / "map.js").read_bytes()),
             "/game.js": ("text/javascript", (WEB / "game.js").read_bytes()),
             "/controls.js": ("text/javascript", (WEB / "controls.js").read_bytes()),
             "/transport.js": ("text/javascript", (WEB / "transport.js").read_bytes()),

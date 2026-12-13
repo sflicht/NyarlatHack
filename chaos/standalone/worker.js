@@ -238,6 +238,7 @@ async function play(db,key,choice) {
         started=true;
       }
     }
+    if (key) frame.slot=key; // per-character controls, outside the replay checksum
     if (habit) frame.habit=habit;
     if (!dream && vision) frame.vision=vision;
     if (!dream && !vision && started && clock && turn>0 && turn>=previousTurn &&

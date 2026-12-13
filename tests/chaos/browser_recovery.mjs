@@ -97,13 +97,15 @@ async function open(records,lock=true) {
 test('reload verifies every prompt, restores only the latest one and can continue again',async()=>{
   const records=new Map([['game',{turn:3}]]);
   const initial=await open(records);
-  await initial.choose({name:'Rook',pet:'cat'});
+  const start=await initial.choose({name:'Rook',pet:'cat'});
   assert.equal(records.size,1,'uncommitted character creation');
   let last;
   for (let i=0;i<66;i++) last=await initial.send('.');
   const resumed=await open(records);
   const [{key},legacy]=resumed.slots;
   assert.equal(legacy.key,'game');
+  assert.equal(start.frame.slot,key);
+  assert.notEqual(key,legacy.key);
   assert.equal(resumed.slots[0].interrupted,true);
   const count=records.size;
   assert.deepEqual(await resumed.choose({resume:key}),last);
@@ -115,6 +117,7 @@ test('reload verifies every prompt, restores only the latest one and can continu
   const saved=await open(records);
   assert.equal((await saved.choose({resume:key})).frame.turn,67);
   last=await saved.send('.');
+  assert.equal(last.frame.slot,key);
   const again=await open(records);
   assert.equal(again.slots.length,2,'one button per character');
   assert.deepEqual(await again.choose({resume:key}),last);

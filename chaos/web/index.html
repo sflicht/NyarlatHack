@@ -48,6 +48,7 @@
     <section id="play" hidden>
       <div id="world">
         <canvas id="map" aria-label="Dungeon map. Tap to take one step in that direction."></canvas>
+        <div id="travel" hidden></div>
         <div id="echo" hidden></div>
         <div id="message" role="status">Opening the game…</div>
         <div id="panel" hidden></div>
@@ -75,9 +76,14 @@
       <ol id="entries"></ol>
     </dialog>
     <dialog id="commands" aria-label="Commands">
-      <div class="row"><h2>Commands</h2><button id="count">Count</button><button id="close">Close</button></div>
+      <div class="row"><h2 id="commandTitle">Commands</h2><button id="reset" hidden>Reset</button><button id="count">Count</button><button id="close">Close</button></div>
+      <div id="editor" hidden>
+        <p>Pick a slot, then a command.</p>
+        <div id="slots"></div>
+      </div>
       <input id="search" type="search" placeholder="Search by name or action" aria-label="Search commands" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go">
       <div id="tabs"></div>
+      <div id="suggestions" aria-label="Suggested commands"></div>
       <div id="results"></div>
       <form id="repeat" hidden>
         <label for="amount">How many times?</label>
@@ -89,7 +95,7 @@
       <div class="row"><strong>Game keys</strong><button id="dismiss">Close</button></div>
       <div id="letters"></div>
       <label id="distort"><input type="checkbox" id="distortions" checked> Dream distortions</label>
-      <p>Tap a tile to step or your character to look underfoot. Press <kbd>#</kbd> for commands. Use the arrows or <kbd>yuhjklbn</kbd> to move, <kbd>.</kbd> to wait and <kbd>?</kbd> for game help.</p>
+      <p>Tap to step. Hold a tile until it lights up, then release to travel. Drag to pan and pinch to zoom. Tap your character to look underfoot. Use Edit to change quick actions. Find the stairs down (&gt;). Pets are marked in blue. Press <kbd>#</kbd> for commands. Use the arrows or <kbd>yuhjklbn</kbd> to move, <kbd>.</kbd> to wait and <kbd>?</kbd> for game help.</p>
     </dialog>
     <div id="error" role="alert" hidden></div>
   </main>

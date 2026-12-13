@@ -19,7 +19,7 @@ def assemble(web: Path) -> None:
     )
     for name in ("screen.js", "run.js", "worker.js", "transport.js"):
         shutil.copyfile(here / name, web / name)
-    for name in ("controls.js", "game.js", "game.css", "commands.json"):
+    for name in ("controls.js", "game.js", "map.js", "game.css", "commands.json"):
         shutil.copyfile(here.parent / "web" / name, web / name)
 
 

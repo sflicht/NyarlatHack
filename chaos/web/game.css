@@ -35,7 +35,7 @@ p {font-size:14px; color:var(--muted)}
 #play {display:grid; grid-template-columns:minmax(0,1fr) 254px; gap:20px; min-height:0}
 #world,#panel,#terminal,dialog {border:1px solid var(--rule); border-radius:10px; background-color:#0e1621}
 #world {position:relative; overflow:hidden; min-height:0; isolation:isolate}
-#map {width:100%; height:100%; display:block; cursor:crosshair; touch-action:manipulation}
+#map {width:100%; height:100%; display:block; cursor:crosshair; touch-action:none; -webkit-touch-callout:none}
 #map[inert] {cursor:default}
 #echo {position:absolute; inset:0 0 auto; display:flex; align-items:center; justify-content:space-between;
   gap:10px; padding:9px 14px; color:#eacdda; font:14px/1.35 system-ui; background:#241c2b; border-bottom:1px solid #603e54}
@@ -127,13 +127,14 @@ dialog::backdrop {background:#05080ccd}
   h1 {font-size:20px}
   #play {grid-template-columns:minmax(0,1fr) 192px; gap:8px}
   aside {gap:6px}
-  #stats small,#actions kbd,#actions button:nth-child(n+3) {display:none}
+  #stats small,#actions kbd {display:none}
   #stats {display:flex; gap:8px; flex-wrap:wrap}
   #stats .gauge {width:calc(50% - 4px); font-size:11px; white-space:nowrap}
   #actions {border:none; padding-top:0}
-  #actions button {justify-content:center}
-  #pad {width:150px}
-  #prompt {order:-1; margin:0; display:flex; flex-wrap:wrap}
+  #actions button {justify-content:center; min-height:32px; padding:2px; font-size:13px}
+  #pad {width:136px}
+  #pad button {min-height:34px}
+  #prompt {order:-1; margin:0; display:flex; flex-wrap:wrap; gap:3px}
   #prompt button {flex:1; padding:4px; min-height:34px}
   #message {min-height:50px; padding:8px 12px; font-size:16px}
   #scene {width:min(270px,57dvh); margin:0}
@@ -221,7 +222,6 @@ input:focus {outline:1px solid var(--gold)}
   #commands[open] {gap:5px}
   #tabs button {min-height:32px}
   #results button {min-height:44px}
-  .aim #actions button:nth-child(n+3) {display:flex}
   #prompt button {min-height:36px; font-size:13px; padding-inline:3px}
   #prompt:has(.primary) button {flex:auto}
   .aim #actions button {min-height:34px; padding:4px}
@@ -284,3 +284,29 @@ main:has(.dreaming) nav #save {padding-inline:6px; color:var(--gold)}
 #message.split {text-shadow:-1px 0 #fb649585,1px 0 #66d7ff94}
 .dreaming #world {border-color:#e890ae; box-shadow:0 0 15px #ea77a233}
 @media(max-width:355px) {nav button,nav #save {padding-inline:5px}}
+
+#travel {position:absolute;pointer-events:none;border:3px solid #8bffde;background:#65efc439;
+  box-shadow:0 0 0 2px #092c27,0 0 14px #69ebdc96;z-index:1}
+#world:has(#travel:not([hidden]))::after {content:"Release to travel";position:absolute;top:6px;left:50%;
+  transform:translateX(-50%);background:#092c27;color:#a6ffea;border:1px solid #77dbc1;
+  border-radius:6px;padding:5px 12px;font-size:14px;white-space:nowrap;pointer-events:none;z-index:2}
+#actions button,#slots button,#suggestions button {min-width:0;overflow-wrap:anywhere;line-height:1.15}
+#slots,#suggestions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#slots {grid-template-columns:repeat(2,minmax(0,1fr))}
+#editor p {margin:0 0 7px}
+#slots button,#suggestions button {padding:4px;font-size:14px}
+#slots [aria-pressed=true] {background:var(--gold);border-color:var(--gold);color:var(--ink)}
+#suggestions button {border-color:#685737;color:var(--gold);background:#24211e}
+#commands:has(#editor:not([hidden])) #close {color:var(--gold);border-color:#685737}
+#commands .row {gap:4px}
+#commands[open] {overflow:auto}
+#results {flex:1 0 96px}
+@media (max-width:420px) {
+  #commands h2 {font-size:20px}
+  #commands .row button {padding-inline:8px}
+}
+@media (max-height:520px) {
+  #slots button,#suggestions button {font-size:12px;min-height:34px}
+  #commands .row button {min-height:34px}
+  #editor p {display:none}
+}

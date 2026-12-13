@@ -29,11 +29,14 @@ For remote play or an optional live model, see the [solo playtest guide](docs/pl
    races, genders and alignments. **Quick start** takes a human Troubadour
    straight to inheritance. **Random character** lets the game decide.
    Press **Continue** or Space to read the opening messages.
-2. Tap the map to step, or use the arrows. Tap your character to look
-   underfoot. The center dot waits one turn. **Map** fits explored rooms.
-3. Tap **Untrap**, then a direction. For other actions tap **# Commands**
-   or press `#`. Browse by task or search for a word like *drink*. To search
-   a room ten times, choose **Count**, enter 10, then tap **Search**.
+2. Tap to step or tap your character to look underfoot. Hold a known tile
+   until it lights up, then release to travel. Drag to pan, pinch to zoom,
+   or tap **Center** to return to your character. **Map** fits explored rooms.
+3. Tap **Edit**, select a slot, choose a command and tap **Done**.
+   Each character on the hosted Site keeps six quick actions in this browser.
+   **# Commands** suggests three more from recent choices and visible clues.
+   Find **Untrap**, **Down** and **Up** under **Common**, or search by name.
+   To search ten times, choose **Count**, enter 10, then tap **Search**.
 4. Tap **Inventory**, then an item to see its actions. Or tap **Apply**
    and choose a tool. **Keys** opens the keyboard. **Text** shows the
    original screen.

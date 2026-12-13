@@ -4,7 +4,7 @@ export const COMMAND=1, DIRECTION=2, TARGET=3, EXTENDED=4, LINE=5,
 export const escape='\x1b';
 
 const groups={
-  Common:'untrap loot chat kick pray glance travel enhance pets look rest previous help',
+  Common:'untrap down up loot chat kick pray glance travel enhance pets look rest previous help',
   Explore:'glance look search untrap seetrap open close kick force loot travel jump swim sit ride teleport pickup up down overview annotate terrain',
   Items:'inventory apply pickup drop dropall eat quaff read wear takeoff puton remove wield swap dip rub invoke tip pay name adjust inventoryall takeoffall seeall',
   Skills:'enhance ability cast seespells zap fire throw quiver twoweapon style monster power ward engrave seal offer pray turn combo research',
@@ -32,6 +32,56 @@ export function shortcut({name,key}) {
   return key;
 }
 
+const defaults=['inventory','apply','pickup','search','open','eat'];
+export function actionLabel(row) {
+  if (row.key==='M') return 'Run past';
+  const labels={pickup:'Pick up',dropall:'Drop all',puton:'Put on',takeoff:'Take off',
+    takeoffall:'Remove all',glance:'Inspect',rest:'Wait',wait:'Pets wait',previous:'Messages',
+    seespells:'Spells',inventoryall:'List items',run:row.key==='G'?'Run to fork':'Run',
+    updatestatus:'Status',discoveries:'Known',seeweapon:'Weapon',twoweapon:'Dual wield'};
+  return labels[row.name] || row.name[0].toUpperCase()+row.name.slice(1);
+}
+
+export function loadActions(book,data) {
+  const byId=id=>book.commands.find(c=>shortcut(c)===id);
+  const quick=Array.isArray(data?.quick) ? data.quick.map(byId) : [];
+  const recent=Array.isArray(data?.recent) ? data.recent.slice(0,24).map(byId).filter(Boolean) : [];
+  return {quick:quick.length===defaults.length && quick.every(Boolean) && new Set(quick).size===quick.length
+    ? quick : defaults.map(name=>book.commands.find(c=>c.name===name)),recent};
+}
+
+export function assign(quick,slot,row) {
+  const prior=quick.indexOf(row);
+  if (prior!==-1) quick[prior]=quick[slot];
+  quick[slot]=row;
+}
+
+// Only the first page adapts. Use the last 24 choices, newest first.
+// An adjacent closed door is a stronger cue than a single recent kick.
+export function suggestions(book,{quick,recent},frame,ids) {
+  const [cx,cy]=frame.cursor;
+  const door=frame.tiles.some(([x,y,t])=>Math.max(Math.abs(cx-x),Math.abs(cy-y))===1 &&
+    (ids['t'+t]===ids.door || ids['t'+t]===ids.door+1));
+  const stairs=frame.lines[0].match(/(?:staircase|ladder) (up|down) here\b/i)?.[1].toLowerCase();
+  const scores=new Map();
+  recent.forEach((row,i)=>{
+    const key=shortcut(row);
+    scores.set(key,(scores.get(key)||0)+1-i/24);
+  });
+  const candidates=book.commands.filter(row=>!quick.includes(row) &&
+    !['quit','save','repeat','rest','redraw'].includes(row.name));
+  function score(row) {
+    let value=scores.get(shortcut(row))||0;
+    if (door && ['open','kick','untrap'].includes(row.name)) value+=2;
+    if (row.name===stairs) value+=4;
+    if (row.name==='eat' && /Hungry|Weak|Fainting/.test(frame.lines[23])) value+=3;
+    return value;
+  }
+  const first=['kick','loot','chat','untrap','zap','cast','travel','read','drop'];
+  return candidates.filter(c=>first.includes(c.name)||score(c)>0)
+    .sort((a,b)=>score(b)-score(a)||first.indexOf(a.name)-first.indexOf(b.name)).slice(0,3);
+}
+
 export function search(commands,query) {
   const q=query.trim().toLowerCase().replace(/^#/,'');
   const aliases={untrap:'disarm unlock trap',chat:'talk speak',glance:'inspect examine look',rest:'wait pass turn',kick:'door',apply:'use',loot:'chest container',travel:'go walk',enhance:'skills',quaff:'drink'};
@@ -55,6 +105,11 @@ export async function perform(frame,action,step) {
   if (frame.ended) return frame;
   if (typeof action==='string') return step(action);
   if (typeof action==='number') return frame.input===TARGET ? step(action) : frame;
+  if (action.destination!==undefined) {
+    if (frame.input!==COMMAND || frame.arg) return frame;
+    frame=await step('_');
+    return !frame.ended && frame.input===TARGET ? step(action.destination) : frame;
+  }
   if (action.bargain) {
     // Only address a visible hound, and never answer the price question.
     if (frame.input!==COMMAND || frame.arg || !frame.echo?.[1]) return frame;

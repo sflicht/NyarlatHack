@@ -102,7 +102,7 @@ for _ in range(2):
             self.fail("PTY did not reach the next input boundary")
 
         self.assertEqual(request("GET", "/atlas.png", 200), b"art")
-        for filename in ("commands.json", "controls.js", "transport.js"):
+        for filename in ("commands.json", "controls.js", "map.js", "transport.js"):
             self.assertEqual(
                 request("GET", "/" + filename, 200), (WEB / filename).read_bytes()
             )

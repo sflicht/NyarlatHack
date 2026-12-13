@@ -1,12 +1,15 @@
+import {bindMap,destination} from './map.js';
 import {start,step,finish} from './transport.js';
 import {COMMAND,DIRECTION,TARGET,EXTENDED,LINE,QUESTION,PAGE,PICK,MULTI,MORE,
-        escape,catalogue,search,shortcut,itemList,inventoryLine,perception,perform,characterPrompt,chooseCharacter,readChoices,selectChoice} from './controls.js';
+        escape,catalogue,search,shortcut,actionLabel,loadActions,assign,suggestions,
+        itemList,inventoryLine,perception,perform,characterPrompt,chooseCharacter,
+        readChoices,selectChoice} from './controls.js';
 // The game owns every choice. Distortions affect only the displayed text and tiles.
 const $ = id => document.getElementById(id);
 const map = $('map'), terminal = $('terminal'), panel = $('panel'), keyboard = $('keyboard');
 const atlas = new Image();
 let ids, frame, busy = true, overview = false, textView = false;
-let center, unit, anchor, reflection, previous, position;
+let pan, scale, center, unit, anchor, reflection, previous, position;
 const distortions=$('distortions');
 try { distortions.checked=localStorage.getItem('nyarlathack-clear')!=='yes'; } catch {}
 distortions.onchange=()=>{
@@ -117,16 +120,19 @@ function draw() {
   glow.addColorStop(0,'#243443'); glow.addColorStop(0.6,'#111b26'); glow.addColorStop(1,'#0a1019');
   ctx.fillStyle = glow; ctx.fillRect(0,0,w,h);
   const visible = tiles.filter(t=>t[3]!==' ');
-  if (!visible.length) return;
+  if (!visible.length) {anchor=null;return;}
   const onCursor = visible.find(t=>t[0]===cursor[0] && t[1]===cursor[1]);
-  const hero = visible.find(t=>t[3]==='@' && t[4]!==4);
-  center = frame.input===TARGET ? cursor : (frame.input===COMMAND && onCursor) || center || hero || visible[0];
+  // A travel interruption can move the hero before the next command.
+  // Never move the highlight onto an ambiguous lookalike.
+  const heroes=visible.filter(t=>t[3]==='@' && t[4]!==4);
+  const hero=heroes.length===1 && (!center || center[3]==='@') && heroes[0];
+  center = frame.input===TARGET ? cursor : (frame.input===COMMAND && onCursor) || hero || center || visible[0];
   const xs=visible.map(t=>t[0]), ys=visible.map(t=>t[1]);
   if (frame.input===TARGET) {xs.push(cursor[0]); ys.push(cursor[1]);}
   const left=Math.min(...xs), right=Math.max(...xs), top=Math.min(...ys), bottom=Math.max(...ys);
   const fit = Math.floor(Math.min((w-12)/(right-left+1), (height-12)/(bottom-top+1)));
   const preferred = w<550 || h<450 ? 32 : w>1100 ? 56 : 48;
-  unit = overview ? Math.max(2,Math.min(32,fit)) : preferred;
+  unit = overview ? Math.max(2,Math.min(32,fit)) : scale ?? preferred;
   function axis(lo, hi, focus, span) {
     // Center a small room. Pan only once the explored area fills this axis.
     const radius = (span-12)/unit/2 - 0.5;
@@ -137,6 +143,11 @@ function draw() {
     Math.round(w/2 - (axis(left,right,center[0],w)+0.5)*unit),
     Math.round(mid - (axis(top,bottom,center[1],height)+0.5)*unit),
   ];
+  if (pan) {
+    // Keep at least one edge of the explored area within reach.
+    anchor[0]=Math.round(Math.max(unit/2-(right+1)*unit,Math.min(w-unit/2-left*unit,pan[0])));
+    anchor[1]=Math.round(Math.max(inset+unit/2-(bottom+1)*unit,Math.min(inset+height-unit/2-top*unit,pan[1])));
+  }
   const u=unit;
   for (const [x,y,t,g,bg,fg] of visible) {
     const a=anchor[0]+x*u, b=anchor[1]+y*u;
@@ -229,6 +240,52 @@ function stats(line, name) {
 const actions=$('actions'), prompts=$('prompt'), pad=$('pad'), answer=$('answer');
 const palette=$('commands'), filter=$('search'), results=$('results');
 let book, tab, priorMessage, lastCommand;
+let prefs,storageKey,draft,slot;
+function readActions() {
+  storageKey='nyarlathack-actions:'+ (frame.slot || 'local');
+  let data;
+  try { data=JSON.parse(localStorage.getItem(storageKey)); } catch {}
+  prefs=loadActions(book,data);
+}
+function saveActions() {
+  try {
+    localStorage.setItem(storageKey,JSON.stringify({
+      quick:prefs.quick.map(shortcut),recent:prefs.recent.map(shortcut)
+    }));
+  } catch {} // Private browsing can still keep this session's choices.
+}
+function drawActions() {
+  actions.replaceChildren();
+  for (const row of prefs.quick) {
+    const b=button(actions,actionLabel(row));
+    const key=shortcut(row);
+    b.title=row.description+' ('+key+')';
+    if (key.length===1) {
+      const k=document.createElement('kbd');
+      k.textContent=key;
+      b.append(k);
+    }
+    b.onclick=()=>send(row,true);
+  }
+}
+function choose(row) {
+  if (!draft) {palette.close();send(row,true);return;}
+  assign(draft,slot,row);
+  slot=(slot+1)%draft.length;
+  filter.value='';
+  filter.blur();
+  drawSlots();
+  showResults();
+}
+function drawSlots() {
+  const slots=$('slots');
+  slots.replaceChildren();
+  draft.forEach((row,i)=>{
+    const b=button(slots,actionLabel(row));
+    b.setAttribute('aria-pressed',String(i===slot));
+    b.onclick=()=>{slot=i;drawSlots();};
+  });
+}
 
 const heelHint="Hound’s Heel marks your Sanity. It won’t summon your pet.";
 function menu(lines,input) {
@@ -264,7 +321,16 @@ function menu(lines,input) {
 
 function showResults() {
   const query=filter.value.trim();
-  const list=query ? search(book.commands,query) : book.tabs[tab];
+  const picks=$('suggestions');
+  picks.hidden=!!draft || !!query || tab!=='Common';
+  picks.replaceChildren();
+  const likely=picks.hidden ? [] : suggestions(book,prefs,frame,ids);
+  for (const row of likely) {
+    const b=button(picks,actionLabel(row));
+    b.title=row.description;
+    b.onclick=()=>choose(row);
+  }
+  const list=query ? search(book.commands,query) : book.tabs[tab].filter(row=>!likely.includes(row));
   $('tabs').hidden=!!query;
   for (const b of $('tabs').children) b.setAttribute('aria-pressed',String(b.textContent===tab));
   results.replaceChildren();
@@ -273,25 +339,32 @@ function showResults() {
     const key=document.createElement('kbd');
     key.textContent=shortcut(row);
     const name=document.createElement('strong');
-    const title=({untrap:'Disarm a trap',rest:'Wait one turn',wait:'Tell pets to wait',glance:'Inspect a tile',
+    const title=({untrap:'Disarm a trap',cast:'Cast a spell',zap:'Zap a wand',rest:'Wait one turn',wait:'Tell pets to wait',glance:'Inspect a tile',
       look:'Look underfoot',travel:'Travel to a tile',pets:'Pet orders',enhance:'Improve skills',chat:'Talk',
       dropit:'Tell pets to drop items',seeall:'Show equipped items',getem:'Let pets attack peaceful creatures',
       previous:'Message history',help:'Game help',attributes:'Show attributes',versionext:'Show build options',
       quit:'Quit without saving'})[row.name]||row.description;
     name.textContent=title[0].toUpperCase()+title.slice(1);
     b.append(name,key);
-    b.onclick=()=>{palette.close(); send(row,true);};
+    b.onclick=()=>choose(row);
   }
   if (!list.length) results.textContent='No matching commands.';
   results.scrollTop=0;
 }
 
-function showCommands(typing=false) {
+function showCommands(typing=false,edit=false) {
   if (busy || frame.input!==COMMAND) return;
+  cancelGesture();
+  draft=edit ? [...prefs.quick] : null;
+  slot=0;
+  $('commandTitle').textContent=edit?'Quick actions':'Commands';
+  $('close').textContent=edit?'Done':'Close';
+  $('editor').hidden=$('reset').hidden=!edit;
+  if (edit) drawSlots();
   tab='Common';
   filter.value='';
   $('repeat').hidden=true;
-  $('count').hidden=!!frame.arg;
+  $('count').hidden=edit || !!frame.arg;
   filter.hidden=results.hidden=false;
   showResults();
   palette.showModal();
@@ -299,7 +372,7 @@ function showCommands(typing=false) {
   else $('close').focus();
 }
 $('count').onclick=()=>{
-  $('count').hidden=$('tabs').hidden=results.hidden=filter.hidden=true;
+  $('suggestions').hidden=$('count').hidden=$('tabs').hidden=results.hidden=filter.hidden=true;
   $('repeat').hidden=false;
   $('amount').focus();
   $('amount').select();
@@ -309,7 +382,15 @@ $('repeat').onsubmit=e=>{
   palette.close();
   send({count:Number($('amount').value)});
 };
-$('close').onclick=()=>palette.close();
+$('reset').onclick=()=>{draft=loadActions(book).quick;slot=0;drawSlots();};
+$('close').onclick=()=>{
+  if (draft) {
+    prefs.quick=draft;
+    saveActions();
+    drawActions();
+  }
+  palette.close();
+};
 palette.onclose=()=>document.activeElement?.blur();
 filter.oninput=showResults;
 palette.onkeydown=e=>{
@@ -454,7 +535,7 @@ function echoNotice(input,arg,turn) {
     else if (frame.lines[0].includes("Hound's Heel"))
       band.textContent=heelHint;
     else if (turn && turn===frame.vision?.turn) band.textContent='You wake. Your dream is spent.';
-    else if (turn===1) band.textContent='Find the stairs down (>). Pets are marked in blue.';
+    else if (turn===1) band.textContent='Tap to step. Hold to travel. Drag or pinch the map.';
   }
   band.hidden=!band.childNodes.length;
 }
@@ -467,11 +548,18 @@ function commandControls(arg) {
     button(prompts,'Cancel ×'+arg,escape);
     return;
   }
-  button(prompts,'Untrap').onclick=()=>send(book.commands.find(c=>c.name==='untrap'));
+  const edit=button(prompts,'Edit');
+  edit.title='Edit quick actions';
+  edit.onclick=()=>showCommands(false,true);
   if (!textView) {
-    const zoom=button(prompts,overview?'Zoom':'Map');
-    zoom.title=overview?'Zoom in':'Fit the whole explored map';
-    zoom.onclick=()=>{overview=!overview; zoom.blur(); render();};
+    const zoom=button(prompts,pan?'Center':overview?'Zoom':'Map');
+    zoom.id='zoom';
+    zoom.onclick=()=>{
+      if (pan) pan=null;
+      else overview=!overview;
+      zoom.blur();
+      render();
+    };
   }
 }
 
@@ -614,6 +702,7 @@ async function enterDream(dream,note,wake) {
 }
 
 function render() {
+  cancelGesture();
   document.querySelector('nav').hidden=false;
   $('loading').hidden=true;
   if (frame.ended) {
@@ -687,12 +776,11 @@ function render() {
   pad.setAttribute('aria-label',aiming?'Choose a direction':'Move one step');
   pad.children[4].setAttribute('aria-label',input===TARGET?'Select tile':aiming?'Here':'Wait');
   pad.children[4].disabled=input===DIRECTION && !!arg;
-  if (input===COMMAND)
-    for (const [key,label] of Object.entries({i:'Inventory',a:'Apply',',':'Pick up',s:'Search',o:'Open','>':'Down',e:'Eat','<':'Up'})) button(actions,label,key,true);
+  if (input===COMMAND) drawActions();
   responseControls(input,arg,all);
   actions.hidden=pad.hidden;
   $('play').classList.toggle('aim',aiming);
-  map.setAttribute('aria-label',input===TARGET?'Select a tile':aiming?'Choose a direction':'Tap to step or tap your character to look underfoot');
+  map.setAttribute('aria-label',input===TARGET?'Select a tile':aiming?'Choose a direction':'Tap to step, hold to travel. Drag to pan or pinch to zoom.');
   if (!answer.hidden && matchMedia('(pointer:fine)').matches) answer.querySelector('input').focus({preventScroll:true});
   draw();
 }
@@ -701,15 +789,23 @@ async function send(action,offerItems=false) {
   if (!frame || busy || frame.ended) return;
   if (action==='#' && frame.input===COMMAND) return showCommands(true);
   if (typeof action==='string' && '\x00\x03\x1a'.includes(action)) return;
+  cancelGesture();
+  pan=null;
   if (frame.input===COMMAND) {
-    const name=action.name||book.commands.find(c=>c.key===action)?.name;
+    const row=action.destination ? book.commands.find(c=>c.name==='travel')
+      : action.name ? action : book.commands.find(c=>c.key===action);
+    const name=row?.name;
+    if (row && frame.remaining==null && !['rest','save','quit','redraw','repeat'].includes(name)) {
+      prefs.recent=[row,...prefs.recent].slice(0,24);
+      saveActions();
+    }
     lastCommand=name ? name[0].toUpperCase()+name.slice(1) : '';
   }
   busy=true;
   const main=document.querySelector('main');
   main.setAttribute('aria-busy','true');
   try {
-    if (frame.remaining!=null && (action.wake || (action==='S' && frame.input===COMMAND))) {
+    if (frame.remaining!=null && (action.wake || ((action==='S' || action.name==='save') && frame.input===COMMAND))) {
       frame=await step({wake:true});
     } else if (action.foresee && frame.canDream) {
       frame=await step({foresee:true});
@@ -796,12 +892,38 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();
   if(!e.repeat || (frame.input===COMMAND && arrows.includes(key))) send(key);
 });
-map.onclick=e=>{
-  if(!center || !anchor || map.inert || !panel.hidden || !terminal.hidden) return;
-  const x=Math.floor((e.offsetX-anchor[0])/unit), y=Math.floor((e.offsetY-anchor[1])/unit);
+const cancelGesture=bindMap(map,{
+  view:()=>!busy && anchor && center && !map.inert && panel.hidden && terminal.hidden &&
+    !palette.open && !keyboard.open && !historyDialog.open && {anchor,unit},
+  move:(next,pinch)=>{
+    if (overview && !pinch) return;
+    overview=false;
+    pan=next.anchor;
+    scale=next.unit;
+    if ($('zoom')) $('zoom').textContent='Center';
+    draw();
+  },
+  canTravel:(x,y)=>frame.input===COMMAND && !frame.arg && destination(x,y) &&
+    (x!==center[0] || y!==center[1]) && frame.tiles.some(([a,b,,g])=>a===x && b===y && g!==' '),
+  mark:tile=>{
+    const ring=$('travel');
+    ring.hidden=!tile;
+    if (!tile) return;
+    ring.style.left=anchor[0]+tile[0]*unit+'px';
+    ring.style.top=anchor[1]+tile[1]*unit+'px';
+    ring.style.width=ring.style.height=unit+'px';
+  },
+  select:tap
+});
+window.addEventListener('pointerdown',e=>{if (e.target!==map) cancelGesture();},true);
+window.addEventListener('blur',cancelGesture);
+document.addEventListener('visibilitychange',cancelGesture);
+
+function tap(x,y,travel) {
+  const cell=destination(x,y);
+  if (travel) return send({name:'travel',destination:cell});
   if (frame.input===TARGET) {
-    // tty_curs subtracts one from game x. The first screen row is the message line.
-    if (x>=0 && x<79 && y>=1 && y<=21) send(256+80*(y-1)+x+1);
+    if (cell) send(cell);
     return;
   }
   const dx=x-center[0], dy=y-center[1];
@@ -831,7 +953,12 @@ arrows.forEach((key,i)=>{
   b.append(icon);
   b.setAttribute('aria-label',['Northwest','North','Northeast','West','Wait','East','Southwest','South','Southeast'][i]);
 });
-new ResizeObserver(draw).observe(map);
+new ResizeObserver(()=>{
+  cancelGesture();
+  if (pan && $('zoom')) $('zoom').textContent='Map';
+  pan=null;
+  draw();
+}).observe(map);
 try {
   // A restored background tab need not open saves or allocate a worker.
   while (document.hidden)
@@ -845,6 +972,7 @@ try {
   $('loading').prepend($('scene'));
   frame=await start(message=>{$('loading').querySelector('p').textContent=message;},welcome);
   if (characterPrompt(frame) && !mode) await welcome(false);
+  readActions();
   frame=await chooseCharacter(frame,mode,step);
   creation=await readChoices(frame,step);
   $('entry').prepend($('scene'));
