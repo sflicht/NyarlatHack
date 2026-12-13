@@ -51,6 +51,12 @@ p {font-size:14px; color:var(--muted)}
 #panel div {white-space:pre-wrap; overflow-wrap:anywhere; min-height:8px}
 #panel button {display:flex; width:100%; text-align:left; padding:8px 4px; gap:16px; align-items:center; border:0; border-radius:0;
   border-bottom:1px solid var(--rule); font:inherit; background:none}
+#panel button:has(canvas) {gap:9px; overflow-wrap:anywhere}
+#panel button canvas {flex:none; width:26px; height:26px; image-rendering:pixelated; pointer-events:none}
+#panel .heading small {display:block; font-weight:400; color:var(--paper); margin-top:4px}
+#panel button.advance {color:var(--gold); background:#302921; padding:10px 6px; gap:8px}
+#panel .skill {display:flex; justify-content:space-between; gap:8px; padding:4px 0; font:15px/1.4 system-ui,sans-serif}
+#panel .skill span {flex:none; max-width:55%; color:#adbdcd; text-align:right}
 #panel button kbd {display:inline-block; min-width:1.5em; text-align:center; color:var(--gold); background:#2a3240; border-radius:3px}
 #panel .heading {font-weight:600; color:var(--gold); margin:12px 0 4px}
 #terminal {inset:0; margin:0; padding:12px; white-space:pre; background:var(--ink); font-size:clamp(12px,1.08vw,20px); color:#e3ebeb}
@@ -245,7 +251,7 @@ input:focus {outline:1px solid var(--gold)}
 #entry {padding:8px 2px 16px}
 #newGame,#creation {display:grid;gap:10px;width:min(100%,390px);flex:none;text-align:center}
 #entry #scene {width:min(100%,540px,65dvh);flex:none}
-#saves {display:grid;gap:8px;color:var(--gold);text-align:left;padding-bottom:12px;border-bottom:1px solid var(--rule);margin-bottom:6px}
+#saves {display:grid;max-height:min(30dvh,208px);overflow:auto;gap:8px;color:var(--gold);text-align:left;padding-bottom:12px;border-bottom:1px solid var(--rule);margin-bottom:6px}
 #saves button {text-align:left;border-color:#806641;color:var(--paper)}
 #identity {display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left;margin-bottom:8px}
 #identity label {min-width:0;font-size:14px;color:var(--muted)}

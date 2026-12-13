@@ -185,7 +185,12 @@ function startGame({wasmBinary, data, saved, name="ChaosReview", pet="", log, on
     }
     // An interrupted game must replay the same offers through its next save.
     // Only the first input row needs to identify the selection rule.
-    if (log && !log.replaying) log.row.market=2;
+    if (log && !log.replaying) {
+      log.row.market=2;
+      log.row.itemTiles=true;
+    } else if (log && !log.row.itemTiles) {
+      m.ENV.NYARLATHACK_LEGACY_TILES='1';
+    }
     director = new Director(fs, !!saved, !!log && !log.row.market);
     fs.init(null, output, c => {
       if (c === 10) {console.warn(stderr); stderr = '';}

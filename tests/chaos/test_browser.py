@@ -45,6 +45,15 @@ class TileScreenTests(unittest.TestCase):
             self.assertEqual(s.backgrounds[3][5], 4)
             self.assertTrue(s.ready)
 
+    def test_item_marker_belongs_only_to_its_selector(self):
+        s = Screen()
+        s.feed(b"\x1b[6;745")
+        s.feed(b"67za - a bag")
+        self.assertEqual(s.items, {(0, 0): 74567})
+        self.assertEqual(s.line(0).strip(), "a - a bag")
+        s.feed(b"\r\x1b[K")
+        self.assertFalse(s.items)
+
     def test_overlaid_menu_is_text_even_if_it_looks_like_a_map(self):
         s = Screen()
         s.feed(b"\x1b[2;1H\x1b[0;859z@\x1b[1z\x1b[0;29zd\x1b[1z\x1b[3z")

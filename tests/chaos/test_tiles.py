@@ -25,6 +25,12 @@ class AtlasTests(unittest.TestCase):
             (root / "src/tile.c").write_text(
                 "short glyph2tile[] = { 0, 2, 3, 294, 295, 296, 297, 298, 299, };\n"
                 "#define MAXMONTILE 4\n#define MAXOBJTILE 99\n"
+                "400, /* appearance 4 ruby */\n401, /* appearance 8 ruby */\n"
+                "402, /* appearance 6 bag */\n402, /* appearance 6 bag */\n"
+                "404, /* appearance 6 whistle */\n405, /* appearance 6 flute */\n"
+                "406, /* appearance 7 apple */\n407, /* appearance 7 corpse */\n"
+                "408, /* appearance 14 statue */\n409, /* appearance 14 boulder */\n"
+                "410, /* appearance 8 dark */\n411, /* appearance 8 black */\n"
                 + "".join(
                     f"glyph2tile[i] = {n} + i - 1;\n" for n in range(300, 344, 11)
                 )
@@ -46,6 +52,14 @@ class AtlasTests(unittest.TestCase):
         self.assertNotEqual(t["t125"], t["down"])
         self.assertEqual(len({t[f"t{n}"] for n in range(300, 344)}), 44)
         self.assertEqual(len({t[f"t{n}"] for n in range(101, 112)}), 11)
+
+    def test_object_appearances(self) -> None:
+        t = self.ids
+        self.assertEqual(t["t401"], t["!"])
+        self.assertEqual(t["t402"], t["("])
+        self.assertNotIn("t403", t)  # two kinds of bag share a public ID
+        self.assertEqual(len({t[f"t{i}"] for i in range(400, 412) if i != 403}), 11)
+        self.assertEqual(t["t409"], t["`"])
 
     def test_sprite_sheet(self) -> None:
         self.assertEqual(self.png[:8], b"\x89PNG\r\n\x1a\n")

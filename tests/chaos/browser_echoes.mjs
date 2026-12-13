@@ -5,6 +5,21 @@ import {runInNewContext} from 'node:vm';
 import test from 'node:test';
 
 const read = path => readFileSync(new URL('../../chaos/'+path,import.meta.url),'utf8');
+test('inventory art follows the selector without occupying a cell or surviving a repaint',()=>{
+  const Screen=runInNewContext(read('standalone/screen.js')+'\nScreen',{TextDecoder});
+  const s=new Screen();
+  const feed=text=>s.feed(new TextEncoder().encode(text));
+  feed('\x1b[6;74');
+  feed('567za - a bag\r\n\x1b[0;74568z!\x1b[1z');
+  const frame=s.frame();
+  assert.equal(frame.items.a,74567);
+  assert.equal(frame.lines[0],'a - a bag');
+  assert.equal(frame.tiles.length,1);
+  assert.equal(frame.tiles[0][2],74568);
+  feed('\x1b[H\x1b[K');
+  assert.equal(s.frame().items,undefined);
+});
+
 const pack = {footsteps:read('packs/footsteps.lua'),retrace:read('packs/retrace.lua')};
 for (const name of ['bell','step','blood','flight']) pack[name]=read('packs/echoes/'+name+'.lua');
 const Director=runInNewContext(read('standalone/director.js')+'\nDirector',{ECHO_PACK:pack});

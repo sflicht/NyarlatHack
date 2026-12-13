@@ -57,6 +57,8 @@ test('search normalizes #names and prioritizes actions over partial matches and 
   assert.ok(find('drop').includes('dropit'));
   assert.equal(find('wait')[0], 'wait'); // pet order
   assert.ok(find('wait').includes('rest')); // hero action
+  for (const q of ['improve', '#Improve', 'improve skills', 'skills', '#enhance'])
+    assert.equal(find(q)[0], 'enhance');
   assert.ok(find('disarm').includes('untrap'));
   assert.ok(find('speak').includes('chat'));
   assert.ok(find('drink').includes('quaff'));
@@ -88,6 +90,17 @@ test('unbound and Meta commands use ASCII, even when the tty shows a completed s
   for (const name of ['ability', 'dash', 'unseeinvis', 'mount', 'loot', 'chat', 'wait']) {
     assert.equal(shortcut(byName(name)), '#' + name);
   }
+});
+
+test('find an eligible skill on a later page without spending a slot',async()=>{
+  const name='enhance';
+  const letters=[...name].map((ch,i)=>[ch,frame(EXTENDED,i+1)]);
+  const first={...frame(PICK),lines:['Pick a skill to advance:  (5 slots available)','(1 of 2)']};
+  const ready='  a -   wand damage    [Unskilled / Basic]';
+  const second={...frame(PICK),lines:[ready,'(2 of 2)']};
+  await expectSteps(idle,byName(name),['#',frame(EXTENDED)],...letters,['\r',first],['>',second]);
+  first.lines.push(ready);
+  await expectSteps(idle,byName(name),['#',frame(EXTENDED)],...letters,['\r',first]);
 });
 
 test('a changed request, wrong input length, or game end stops an extended command', async () => {

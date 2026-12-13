@@ -92,6 +92,7 @@ class Terminal:
                     stale=stale,
                     cursor=[s.x, s.y],
                     tiles=tiles,
+                    items={s.rows[y][x]: tile for (x, y), tile in s.items.items()},
                     lines=lines,
                     ended=self.ended,
                     ready=s.ready,

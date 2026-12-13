@@ -49,9 +49,13 @@ python3 -m chaos play --browser --reuse-run-dir /path/to/run
 ```
 
 Prefer a terminal? Use `--ordinary` in place of `--browser`. Both run the
-same game and work offline with no provider configured. The browser uses
-the game's own tile signals and [art](win/share/tile.doc). Objects show
-their visible class. Unmapped creatures and terrain may appear as symbols.
+same game and work offline with no provider configured. The map and inventory
+share [tiles](win/share/tile.doc) for visible appearances. A bag looks the
+same whether it's a sack or a bag of holding. Unmapped creatures and terrain
+may appear as symbols.
+
+Search **# Commands** for **improve** or **enhance** to check skills. Practice
+by using a skill and gain levels to earn slots. Tap an eligible skill to advance it.
 
 ## What changed in the dungeon
 

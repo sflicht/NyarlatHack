@@ -271,6 +271,9 @@ tty_get_ext_cmd()
 	hooked_tty_getlin("#", buf, ext_cmd_getlin_hook);
 #endif
 	(void) mungspaces(buf);
+#ifdef CHAOS
+	if (!strcmpi(buf, "improve")) Strcpy(buf, "enhance");
+#endif
 	if (buf[0] == 0 || buf[0] == DOESCAPE) return -1;
 
 	for (i = 0; extcmdlist[i].ef_txt != (char *)0; i++)

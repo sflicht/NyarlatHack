@@ -33,6 +33,8 @@ test('suggestions adapt to visible cues and recent actions without moving shortc
     f.tiles[0][2]=door;
     assert.deepEqual(pick(),['kick','untrap','zap']);
   }
+  f.lines[0]='You feel more confident in your spell casting skills.';
+  assert.equal(pick()[0],'enhance');
   f.lines[0]='There is a staircase down here.';
   assert.equal(pick()[0],'down');
   assert.deepEqual(prefs.quick,original);

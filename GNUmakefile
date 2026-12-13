@@ -158,7 +158,7 @@ $(CURIO_VALIDATOR): $(CURIO_VALIDATOR_C) $(wildcard include/chaos*.h)
 AUTO_BIN += $(CURIO_VALIDATOR)
 endif
 
-TILEMAP_O = win/share/tilemap.o
+TILEMAP_O = win/share/tilemap.o $(if $(filter 1,$(CHAOS)),src/objects.o)
 util/tilemap: $(TILEMAP_O)
 	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
 AUTO_BIN += util/tilemap

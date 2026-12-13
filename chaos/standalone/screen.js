@@ -46,7 +46,9 @@ var Screen = (() => {
             this.y = Math.min(ROWS - 1, this.y + 1);
           }
           this.cells[this.y * COLS + this.x++] =
+            this.item!=null ? {selector:ch,tile:this.item} :
             this.tile === null ? ch : [this.tile, ch, this.bg, this.fg];
+          this.item=undefined;
         }
       }
     }
@@ -59,6 +61,7 @@ var Screen = (() => {
         case 'z': // win/tty/wintty.c, print_vt_code
           if (values[0] === 0) this.tile = values[1] ?? -1;
           else if (values[0] === 1) this.tile = null;
+          else if (values[0] === 6) this.item=values[1];
           else if (values[0] === 3) {
             this.ready = true;
             this.echo = this.pendingEcho;
@@ -120,20 +123,23 @@ var Screen = (() => {
     }
 
     frame() {
-      const lines = [], tiles = [];
+      const lines = [], tiles = [], items = {};
       for (let y = 0; y < ROWS; y++) {
         let line = '';
         for (let x = 0; x < COLS; x++) {
           const cell = this.cells[y * COLS + x];
           if (typeof cell === 'string') line += cell;
-          else {
+          else if (cell.selector) {
+            items[cell.selector]=cell.tile;
+            line+=cell.selector;
+          } else {
             tiles.push([x, y, ...cell]);
             line += ' ';
           }
         }
         lines.push(line.trimEnd());
       }
-      return {lines, tiles, echo:this.echo, cursor: [this.x, this.y], ready: this.ready, input:this.input ?? 0, arg:this.arg ?? 0};
+      return {lines, tiles, ...(Object.keys(items).length ? {items} : {}), echo:this.echo, cursor: [this.x, this.y], ready: this.ready, input:this.input ?? 0, arg:this.arg ?? 0};
     }
   };
 })();

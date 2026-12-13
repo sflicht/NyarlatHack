@@ -292,6 +292,8 @@ function menu(lines,input) {
   const scroll=panel.scrollTop;
   const page=lines.find(s=>/\(\d+ of \d+\)/.test(s))||'';
   const keep=input===MULTI && panel.dataset.page===page && panel.dataset.title===lines[0];
+  const rankPattern=/\[(?:Unskilled|Basic|Skilled|Expert|Master|Grand Master) \/ [\w ]+\]$/;
+  const skills=input===PICK && lines.some(s=>rankPattern.test(s));
   panel.dataset.page=page;
   panel.dataset.title=lines[0];
   panel.replaceChildren();
@@ -302,12 +304,36 @@ function menu(lines,input) {
       const b=button(panel,'',item[1]);
       const k=document.createElement('kbd');
       k.textContent=item[1];
-      b.append(k,(item[2]==='-'?'':'✓ ')+item[3]);
+      b.append(k);
+      const id=ids['t'+frame.items?.[item[1]]];
+      if (id!==undefined) {
+        const icon=document.createElement('canvas');
+        icon.width=icon.height=16;
+        icon.setAttribute('aria-hidden','true');
+        sprite(icon.getContext('2d'),id,0,0,16);
+        b.append(icon);
+      }
+      if (skills) b.className='advance';
+      b.append((item[2]==='-'?'':'✓ ')+(skills?'Advance ':'')+item[3].replace(/\s+/g,' '));
       if (input===MULTI) b.setAttribute('aria-pressed',String(item[2]!=='-'));
     } else {
       const div=document.createElement('div');
       div.textContent=line.replace('--More--','');
-      if (!item && (input===PICK || input===MULTI)) div.className='heading';
+      if (input===PAGE && line.startsWith('Current skills:')) {
+        div.className='heading';
+        div.textContent=line.replace('Current skills:  ', 'No skills ready to advance. ');
+        const hint=document.createElement('small');
+        hint.textContent='Use a skill to practice it. Gain levels to earn slots.';
+        div.append(hint);
+      } else if (rankPattern.test(line)) {
+        div.className='skill';
+        const rank=document.createElement('span');
+        const [name,levels]=line.split('[');
+        rank.textContent=levels.slice(0,-1);
+        div.replaceChildren(name.trim().replace(/\s+/g,' '),rank);
+      } else if (line.endsWith(' Skills')) {
+        div.className='heading';
+      } else if (!item && (input===PICK || input===MULTI)) div.className='heading';
       panel.append(div);
     }
   }
@@ -317,6 +343,9 @@ function menu(lines,input) {
     panel.append(note);
   }
   panel.scrollTop=keep?scroll:0;
+  const ready=panel.querySelector('.advance');
+  if (ready && ready.offsetTop+ready.offsetHeight>panel.clientHeight)
+    panel.scrollTop=ready.offsetTop-panel.clientHeight/3;
 }
 
 function showResults() {
@@ -754,7 +783,7 @@ function render() {
   if (!panel.hidden) menu(distortions.checked ? text.map(line=>inventoryLine(frame,line)) : text,input);
 
   const msg=$('message');
-  let message=all.replace('--More--','').trim();
+  let message=all.replace('--More--','').replace('Press Ctrl^W or type #ward','Use #ward').trim();
   if (input===COMMAND && message===priorMessage) message='';
   if (input!==COMMAND) priorMessage=message;
   else if (message) priorMessage=undefined;

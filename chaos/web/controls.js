@@ -37,7 +37,7 @@ export function actionLabel(row) {
   if (row.key==='M') return 'Run past';
   const labels={pickup:'Pick up',dropall:'Drop all',puton:'Put on',takeoff:'Take off',
     takeoffall:'Remove all',glance:'Inspect',rest:'Wait',wait:'Pets wait',previous:'Messages',
-    seespells:'Spells',inventoryall:'List items',run:row.key==='G'?'Run to fork':'Run',
+    enhance:'Skills',seespells:'Spells',inventoryall:'List items',run:row.key==='G'?'Run to fork':'Run',
     updatestatus:'Status',discoveries:'Known',seeweapon:'Weapon',twoweapon:'Dual wield'};
   return labels[row.name] || row.name[0].toUpperCase()+row.name.slice(1);
 }
@@ -63,6 +63,7 @@ export function suggestions(book,{quick,recent},frame,ids) {
   const door=frame.tiles.some(([x,y,t])=>Math.max(Math.abs(cx-x),Math.abs(cy-y))===1 &&
     (ids['t'+t]===ids.door || ids['t'+t]===ids.door+1));
   const stairs=frame.lines[0].match(/(?:staircase|ladder) (up|down) here\b/i)?.[1].toLowerCase();
+  const ready=/more confident in your .*skills|could be more dangerous/i.test(frame.lines[0]);
   const scores=new Map();
   recent.forEach((row,i)=>{
     const key=shortcut(row);
@@ -73,6 +74,7 @@ export function suggestions(book,{quick,recent},frame,ids) {
   function score(row) {
     let value=scores.get(shortcut(row))||0;
     if (door && ['open','kick','untrap'].includes(row.name)) value+=2;
+    if (ready && row.name==='enhance') value+=5;
     if (row.name===stairs) value+=4;
     if (row.name==='eat' && /Hungry|Weak|Fainting/.test(frame.lines[23])) value+=3;
     return value;
@@ -84,7 +86,7 @@ export function suggestions(book,{quick,recent},frame,ids) {
 
 export function search(commands,query) {
   const q=query.trim().toLowerCase().replace(/^#/,'');
-  const aliases={untrap:'disarm unlock trap',chat:'talk speak',glance:'inspect examine look',rest:'wait pass turn',kick:'door',apply:'use',loot:'chest container',travel:'go walk',enhance:'skills',quaff:'drink'};
+  const aliases={untrap:'disarm unlock trap',chat:'talk speak',glance:'inspect examine look',rest:'wait pass turn',kick:'door',apply:'use',loot:'chest container',travel:'go walk',enhance:'improve skills',quaff:'drink'};
   const rank=c=>c.name===q?0:c.name.startsWith(q)?1:c.name.includes(q)?2:3;
   return commands.filter(c=>(c.name+' '+c.description+' '+(aliases[c.name]||'')).toLowerCase().includes(q))
     .sort((a,b)=>rank(a)-rank(b));
@@ -141,6 +143,17 @@ export async function perform(frame,action,step) {
   for (let i=0;i<=text.length;i++) {
     if (frame.ended || frame.input!==input || frame.arg!==arg+i) return frame;
     frame=await step(text[i]??'\r');
+  }
+  // A skill can be ready even if the first page has no selectable rows.
+  // Page forward only within that menu. Never send a skill's letter.
+  if (input===EXTENDED && frame.input===PICK &&
+      frame.lines?.some(s=>s.trimStart().startsWith('Pick a skill to advance:'))) {
+    for (let page=1; !frame.ended && frame.input===PICK; page++) {
+      const match=pageOf(frame);
+      if (!match || +match[1]!==page || page>=+match[2] ||
+          frame.lines.some(s=>/^\s*\S\s+-\s+/.test(s))) break;
+      frame=await step('>');
+    }
   }
   return frame;
 }

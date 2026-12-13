@@ -21,6 +21,8 @@ class Screen:
         self.colors: list[list[int | None]] = [[None] * COLS for _ in range(ROWS)]
         self._color: int | None = None
         self._tile: int | None = None
+        self._item: int | None = None
+        self.items: dict[tuple[int, int], int] = {}
         self.ready = False
         self.input = self.arg = 0
         self.echo: list[int] | None = None
@@ -65,6 +67,11 @@ class Screen:
                 if self.x >= COLS:
                     self.x = 0
                     self.y = min(ROWS - 1, self.y + 1)
+                if self._item is None:
+                    self.items.pop((self.x, self.y), None)
+                else:
+                    self.items[self.x, self.y] = self._item
+                    self._item = None
                 self.rows[self.y][self.x] = ch
                 self.tiles[self.y][self.x] = self._tile
                 self.colors[self.y][self.x] = self._color
@@ -87,6 +94,8 @@ class Screen:
                 self._tile = nums[1] if len(nums) > 1 else -1
             elif nums[0] == 1:
                 self._tile = None
+            elif nums[0] == 6 and len(nums) == 2:
+                self._item = nums[1]
             elif nums[0] == 3:
                 self.echo, self._echo = self._echo, None
                 self.input, self.arg = self._request
@@ -119,6 +128,9 @@ class Screen:
                     continue
                 left = self.x if mode == 0 and y == self.y else 0
                 right = min(COLS, self.x + 1) if mode == 1 and y == self.y else COLS
+                for x, row in list(self.items):
+                    if row == y and left <= x < right:
+                        del self.items[x, row]
                 self.rows[y][left:right] = [" "] * (right - left)
                 self.backgrounds[y][left:right] = [None] * (right - left)
                 self.tiles[y][left:right] = [None] * (right - left)
