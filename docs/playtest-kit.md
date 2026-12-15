@@ -31,7 +31,8 @@ To try the hand-written variation offline, start a fresh game with
 Try turning a corner, then walking back over your own prints. Does the
 hound behave differently? Compare with an ordinary start.
 
-The browser and fresh offline `--ordinary` games give the director a day.
+The browser and fresh `--ordinary` games give the director a day,
+with or without an author.
 Explicit terminal backends and old M1 runs default to five minutes. Override with
 `--max-runtime SECONDS`. The game can continue afterward.
 

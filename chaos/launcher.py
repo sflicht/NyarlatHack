@@ -122,7 +122,7 @@ def add_parser(sub):
     p.add_argument(
         "--max-runtime",
         type=float,
-        help="director seconds, default 86400 in browser or offline adaptive play, otherwise 300",
+        help="director seconds, default 86400 in browser or adaptive play, otherwise 300",
     )
     p.add_argument(
         "--poll", type=float, default=0.25, help="director poll seconds, default .25"
@@ -1034,7 +1034,9 @@ def play(args):
         if args.whispers["backend"] == "adaptive":
             args.seed = args.whispers["seed"]
             backend = AdaptiveBackend(args.seed)
-            if default_runtime and args.author is None:
+            # Market offers and rules come from this director for the whole
+            # game, with or without a model author; the lanes keep their clocks.
+            if default_runtime:
                 args.max_runtime = 86400
         else:
             backend = OrdinaryBackend(args.whispers["seed"])
