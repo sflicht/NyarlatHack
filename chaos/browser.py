@@ -190,6 +190,13 @@ class Browser(ThreadingHTTPServer):
         self.terminal = Terminal(master, root, env.get("NYARLATHACK_RUN_DIR"))
         try:
             termios.tcsetwinsize(slave, (ROWS, COLS))
+            # Every browser key is a byte for the game. With flow control on,
+            # ^S would stop the game's output until a ^Q the page cannot send;
+            # with signals on, ^\ would kill it. The game keeps these settings.
+            attrs = termios.tcgetattr(slave)
+            attrs[0] &= ~(termios.IXON | termios.IXOFF | termios.IXANY)
+            attrs[3] &= ~termios.ISIG
+            termios.tcsetattr(slave, termios.TCSANOW, attrs)
             game = subprocess.Popen(argv, cwd=root, env=env, stdin=slave, stdout=slave)
         finally:
             os.close(slave)

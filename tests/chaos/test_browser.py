@@ -66,6 +66,46 @@ class TileScreenTests(unittest.TestCase):
 
 
 class BrowserTests(unittest.TestCase):
+    def test_control_keys_reach_the_game_without_freezing_it(self):
+        # Like dNetHack's setftty, the peer leaves IXON and ISIG as it finds them.
+        peer = r"""
+import os, termios
+a = termios.tcgetattr(0)
+a[3] &= ~(termios.ICANON | termios.ECHO)
+termios.tcsetattr(0, termios.TCSANOW, a)
+os.write(1, b'\x1b[HKeys:\x1b[3z')
+for _ in range(3):
+    os.write(1, b'%02x' % os.read(0, 1)[0] + b'\x1b[3z')
+"""
+        with patch("chaos.browser.build_atlas", return_value=(b"art", {})):
+            server = Browser(port=0)
+        self.addCleanup(server.close)
+        with redirect_stderr(io.StringIO()):
+            child = server.start(
+                [sys.executable, "-c", peer], Path.cwd(), os.environ.copy()
+            )
+        self.addCleanup(child.wait, timeout=3)
+        self.addCleanup(child.kill)
+        headers = {"Origin": "http://" + server.host, "X-Game": server.token}
+
+        def frame(key=b"", serial=0):
+            for _ in range(8):
+                with closing(HTTPConnection(server.host, timeout=3)) as client:
+                    h = headers | {"X-Frame": str(serial)}
+                    client.request("POST", "/frame", key, h)
+                    state = json.loads(client.getresponse().read())
+                if state["ready"] or state["ended"]:
+                    return state
+                key = b""
+            self.fail("a control key froze the game")
+
+        state = frame()
+        # ^S (flow control), ^\ (SIGQUIT) and ^Q each arrive as one byte.
+        for key in (b"\x13", b"\x1c", b"\x11"):
+            state = frame(key, state["serial"])
+        self.assertEqual(child.wait(timeout=3), 0)
+        self.assertEqual(frame()["lines"][0], "Keys:131c11")
+
     def test_private_session_delivers_each_key_once(self):
         # A real PTY peer prints one tile, then echoes exactly two keystrokes.
         peer = r"""
