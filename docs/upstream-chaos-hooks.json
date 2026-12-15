@@ -13633,7 +13633,7 @@
       "symbol": "<file>",
       "kind": "identifier",
       "purpose": "Store the current request kind for the tile stream.",
-      "signature": [";", "#", "ifdef", "CHAOS", "int", "tty_request_kind", ",", "tty_request_arg", ";", "#", "endif"],
+      "signature": [";", "#", "ifdef", "CHAOS", "int", "tty_request_kind", ",", "tty_request_arg", ";", "#", "define"],
       "guards": ["ifdef TTY_GRAPHICS", "ifdef USE_TILES", "ifdef CHAOS"],
       "count": 1,
       "chaos0": "Omitted by the CHAOS guard."
@@ -13644,7 +13644,7 @@
       "symbol": "<file>",
       "kind": "identifier",
       "purpose": "Store the current request argument for the tile stream.",
-      "signature": ["ifdef", "CHAOS", "int", "tty_request_kind", ",", "tty_request_arg", ";", "#", "endif", "void", "print_vt_code"],
+      "signature": ["ifdef", "CHAOS", "int", "tty_request_kind", ",", "tty_request_arg", ";", "#", "define", "AVTC_ITEM", "6"],
       "guards": ["ifdef TTY_GRAPHICS", "ifdef USE_TILES", "ifdef CHAOS"],
       "count": 1,
       "chaos0": "Omitted by the CHAOS guard."
@@ -13789,6 +13789,72 @@
       "purpose": "Report the visible hound and pact cost before the terminal input marker.",
       "signature": ["tty_request_kind", "=", "=", "TTY_COMMAND", ")", "chaos_haunt_view", "(", ")", ";", "printf", "("],
       "guards": ["ifdef TTY_GRAPHICS", "ifdef CHAOS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0460",
+      "file": "src/pager.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Use empty menu lines, not raw newlines, around an encyclopedia entry so tile clients keep the map clean.",
+      "signature": ["#", "ifdef", "CHAOS"],
+      "guards": [],
+      "count": 2,
+      "chaos0": "The #else branch keeps the stock newline lines."
+    },
+    {
+      "id": "hook-0461",
+      "file": "src/weapon.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Browser build only: optional compact #enhance rows with practice and slot costs.",
+      "signature": ["#", "if", "defined", "(", "CHAOS", ")", "&", "&", "defined", "(", "__EMSCRIPTEN__", ")"],
+      "guards": ["ifdef OVL1"],
+      "count": 3,
+      "chaos0": "Omitted; native CHAOS=1 builds omit it too."
+    },
+    {
+      "id": "hook-0462",
+      "file": "win/share/tilemap.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Generate appearance_tiles, one tile per visible description, for map and item menus.",
+      "signature": ["#", "ifdef", "CHAOS"],
+      "guards": ["ifdef TILETEXT | else"],
+      "count": 2,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0463",
+      "file": "win/tty/getline.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Accept #improve as an alias for #enhance.",
+      "signature": ["#", "ifdef", "CHAOS"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef OVL2"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0464",
+      "file": "win/tty/wintty.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Browser build only: keep legacy tile numbers for an interrupted game's old frames.",
+      "signature": ["#", "if", "defined", "(", "CHAOS", ")", "&", "&", "defined", "(", "__EMSCRIPTEN__", ")"],
+      "guards": ["ifdef TTY_GRAPHICS"],
+      "count": 1,
+      "chaos0": "Omitted; native CHAOS=1 builds omit it too."
+    },
+    {
+      "id": "hook-0465",
+      "file": "win/tty/wintty.c",
+      "symbol": "process_menu_window",
+      "kind": "directive",
+      "purpose": "Tag an object menu selector with its visible appearance tile.",
+      "signature": ["#", "ifdef", "CHAOS"],
+      "guards": ["ifdef TTY_GRAPHICS"],
       "count": 1,
       "chaos0": "Omitted by the CHAOS guard."
     }
