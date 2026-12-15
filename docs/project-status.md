@@ -34,8 +34,10 @@ This is not general source rewriting or an unrestricted scripting system.
 - [x] **Mailbox and safe points:** one bounded request at level entry, confirmed
   prayer, pre-sleep, or observed Sanity thresholds. No waiting for a model.
 - [x] **Engine-owned cruelty budget:** costs depend on mutation type; capacity
-  grows as Sanity falls. The current conservative prototype uses a **lifetime**
-  spending allowance of at most 12 points. Expiry does not refund spending.
+  grows as Sanity falls. The **lifetime** spending allowance is 12 points
+  through DL9; pacing v2 raises it by 3 at depth 10, 14 and every four levels
+  to 46, up to 42 (Sam accepted this on 2026-12-15). Expiry does not refund
+  spending.
   Consequently the director can run out of interventions early; this is not
   tuned game balance.
   Ambient uses a separate prototype: three lifetime deliveries, each existing

@@ -30,7 +30,11 @@ Three/50/once is a conservative prototype, **not tuned balance or a claim of
 ongoing full-run presence**. It uses the three existing messages, not new prose.
 
 Mechanical spending is capped at **12** through DL9. With pacing enabled,
-deep milestones can raise that ceiling to **42** over a game. Curio costs 1,
+deep milestones can raise that ceiling to **42** over a game: +3 on first
+reaching depth 10, 14 and every four levels to 46. The per-level cap of 3 is
+unchanged. A saved game from before pacing v2 switches to it at its next new
+deepest level that earns a milestone, so older replays past depth 10 diverge.
+Sam accepted this budget change on 2026-12-15 (pacing v2, ceiling 42). Curio costs 1,
 haunt 2, hunger 3 and ward 3 (4 in v1). Cosmetics use their own allowance.
 Earlier mechanical spending can still prevent later admissions.
 

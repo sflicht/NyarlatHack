@@ -116,7 +116,8 @@ future instead of the true one, which also fits "a discarded future".
 - **Budget.** Pacing v2 raises the lifetime ceiling from 12 to 42 and
   upgrades pacing-1 saves at their next qualifying new deepest level. Older
   replays deeper than depth 10 no longer match. AGENTS.md asks for an issue
-  contract for budget changes; none is cited.
+  contract for budget changes; none is cited. **Decided:** Sam, 2026-12-15,
+  answered about 23:37Z, accepted it ("Yes").
 - **Exact Sanity.** "You wake with 97 Sanity", "Sanity: 93 to 91" and the
   browser stream show exact Sanity, which stock dNetHack reveals only in
   enlightenment. A price in Sanity arguably needs it; it is still a change
@@ -178,8 +179,8 @@ native suite was not certified.
 ## Decisions for Sam
 
 1. **Market price:** decided 2026-12-15, "Cut the refund to 4" (see 1 above).
-2. **Budget:** accept pacing v2 (ceiling 42, in-game upgrade of old saves),
-   and record it as the #2/#164 decision.
+2. **Budget:** accepted 2026-12-15 ("Yes"): ceiling 42, in-game upgrade of
+   old saves. Recorded here and in `docs/chaos-protocol.md`.
 3. **Standalone edition:** hold it out of this PR until its build is in the
    repository (recommended), or ship it marked unsupported.
 4. **Dream oracle:** perturb the dream's randomness (recommended) or keep
