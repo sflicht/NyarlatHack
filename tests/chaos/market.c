@@ -48,7 +48,7 @@ static void check(int stall, const char *event, int delta) {
     assert(receipt && !strcmp(receipt,event));
     assert(u.usanity == initial + delta);
     assert(prompts == !!strcmp(event,"market:unavailable"));
-    assert(alarms == (delta == 8));
+    assert(alarms == !strcmp(event,"market:collected"));
     assert(scans == (stall == 2 && delta == -4));
 }
 int main(void) {
@@ -73,8 +73,11 @@ int main(void) {
     setup(PM_HUMAN);
     check(7,"market:unavailable",0);
     setup(PM_HUMAN);
-    u.usanity = 92;
-    check(7,"market:collected",8);
+    u.usanity = 97;
+    check(7,"market:unavailable",0);
+    setup(PM_HUMAN);
+    u.usanity = 96;
+    check(7,"market:collected",4);
     setup(PM_INCANTIFIER);
     check(4,"market:unavailable",0);
     setup(PM_ANDROID);

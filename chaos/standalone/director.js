@@ -46,7 +46,7 @@ return {
   const stalls = ['','locksmith','bird seller','surgeon','lamplighter','tailor','cobbler','child'];
   const outcomes = {
     accepted:'You traded away 4 Sanity.',
-    collected:'You recovered 8 Sanity and sounded the alarm.',
+    collected:'You recovered 4 Sanity and sounded the alarm.',
     declined:'You walked away.',
     unavailable:'The stalls were closed.'
   };
@@ -155,7 +155,7 @@ return {
       const hurt=hp>0 && 2*hp<=hp_max;
       const drained=power_max>=6 && 3*power<=power_max;
       if (e.budget>=2) {
-        const preferences=[this.sales>=2 && e.sanity<=92 && 7,
+        const preferences=[this.sales>=2 && e.sanity<=96 && 7,
           hurt && 3,drained && 4,...Array.from(this.cues.keys()).reverse()];
         const value=preferences.find(n=>n && n!==this.lastOffer && (n===7 || e.sanity>=54));
         if (value) return {mutation:'night_market',value,duration:0,telegraph:12};

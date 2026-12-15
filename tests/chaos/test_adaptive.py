@@ -259,7 +259,7 @@ class AdaptiveTests(unittest.TestCase):
         self.admit(self.choice(), "accepted")
         self.safe(turns=150)
         self.safe()
-        self.emit("sanity", sanity=93)
+        self.emit("sanity", sanity=97)
         self.assertIsNone(self.choice())
         self.emit("session", "restore")
         self.assertEqual(self.choice()["value"], 7)

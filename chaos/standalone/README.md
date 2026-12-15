@@ -57,7 +57,7 @@ then double back again. The lamplighter can still remember you.
 An urgent need for health or power takes priority over habits.
 Each offer tells you the price before you choose.
 Pay 4 Sanity or walk away for free. After two purchases, the child can
-offer 8 Sanity back if you let it call out to the entire floor.
+offer 4 Sanity back if you let it call out to the entire floor.
 **Echoes** shows what you did and which offers you took.
 
 The worker runs the game in your browser. When the engine pauses for input,

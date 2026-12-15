@@ -68,6 +68,13 @@ Options, in order of preference:
    matching timed rule: speed with hunger, searching with thin wards).
 3. Keep it as is, and accept the market as a helper, not a threat.
 
+**Decided.** Sam, 2026-12-15, answered about 23:26Z: "Cut the refund to 4".
+The child now returns 4 Sanity and is offered only at 96 Sanity or less, so
+two purchases and a collection cost 4 Sanity net. Engine, both directors,
+tests and protocol docs changed together; the C harness and the browser
+selector test fail if the old refund or limit returns. Double-edged boons
+remain a possible follow-up after Sam has played.
+
 ### 2. Host-prescribed content, against the October direction
 
 Sam, 2026-10-04: host-prescribed effects are "yet another nethack variant";
@@ -170,8 +177,7 @@ native suite was not certified.
 
 ## Decisions for Sam
 
-1. **Market price:** make it stick (recommended), double-edged boons, or keep
-   the refundable loop.
+1. **Market price:** decided 2026-12-15, "Cut the refund to 4" (see 1 above).
 2. **Budget:** accept pacing v2 (ceiling 42, in-game upgrade of old saves),
    and record it as the #2/#164 decision.
 3. **Standalone edition:** hold it out of this PR until its build is in the

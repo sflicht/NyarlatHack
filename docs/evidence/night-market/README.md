@@ -2,6 +2,10 @@
 
 12 December 2026 · Tier A · [Selection measurements](../../measurements/night-market/README.md)
 
+Later change: on 15 December 2026 the child's refund was cut from 8 to 4
+Sanity, offered at 96 Sanity or less (Sam: "Cut the refund to 4"). The
+figures below describe the 12 December build.
+
 ## What happens to a character
 
 The director spends two points to offer a trade. The player pays only

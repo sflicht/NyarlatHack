@@ -180,6 +180,22 @@ test('two real sales unlock a buyback, duplicate receipts and refusals do not',(
   assert.equal(game.choice(),undefined);
 });
 
+test('the child returns 4 Sanity, so it waits until a refund cannot pass 100',()=>{
+  for (const [sanity,child] of [[96,true],[97,false]]) {
+    const {game,emit,point}=entering();
+    const sell=(id,value,turn)=>{
+      const props={...point,turn,last_id:id,sanity};
+      emit('ack','ok',{...props,status:'accepted',mutation:'night_market',value,id});
+      emit('apply','market:accepted',props);
+      emit('safe_point','level_enter',{...props,turn:turn+200});
+      emit('safe_point','level_enter',{...props,turn:turn+201});
+    };
+    sell(2,2,200);
+    sell(3,3,410);
+    assert.equal(game.choice()?.value===7,child);
+  }
+});
+
 test('distinct actions outrank walking and fighting, old input logs keep their order',()=>{
   for(const legacy of [false,true]) {
     const {game,emit,point}=entering(legacy);

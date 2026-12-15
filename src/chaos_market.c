@@ -4,6 +4,10 @@
 #include "hack.h"
 #include "chaos.h"
 
+/* Sam, 2026-12-15: "Cut the refund to 4". Two purchases cost 8 Sanity and
+ * the child returns half, so the price sticks. Never refund above 100. */
+#define CHILD_REFUND 4
+
 static void receipt(const char *detail)
 {
     chaos_event("apply", "result", detail);
@@ -60,7 +64,7 @@ void chaos_market(int stall)
         break;
     case 7:
         scene = "The stalls are shuttered. A child holds out your voice.";
-        question = "Regain 8 Sanity and alert the monsters on this floor?";
+        question = "Regain 4 Sanity and alert the monsters on this floor?";
         break;
     default:
         return;
@@ -72,7 +76,7 @@ void chaos_market(int stall)
     if ((timer == &HEnergy_regeneration && Race_if(PM_INCANTIFIER))
         || ((timer == &HRegeneration || timer == &HEnergy_regeneration)
             && uandroid && !u.usleep)
-        || (stall == 7 ? u.usanity > 92 : u.usanity < 54)
+        || (stall == 7 ? u.usanity > 100 - CHILD_REFUND : u.usanity < 54)
         || (timer && (*timer & TIMEOUT) >= TIMEOUT - duration)) {
         pline("The stalls are closing. No price changes hands.");
         receipt("market:unavailable");
@@ -85,7 +89,7 @@ void chaos_market(int stall)
         return;
     }
     if (stall == 7) {
-        change_usanity(8, FALSE);
+        change_usanity(CHILD_REFUND, FALSE);
         pline("You hear your own voice calling out where you stand.");
         aggravate();
         receipt("market:collected");

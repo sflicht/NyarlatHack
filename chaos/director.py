@@ -602,7 +602,8 @@ class AdaptiveBackend(OrdinaryBackend):
             self.hunting = False
 
     def _offers(self, sanity, vitals):
-        if self.trades >= 2 and sanity <= 92:
+        # The child returns 4 Sanity (Sam, 2026-12-15), never above 100.
+        if self.trades >= 2 and sanity <= 96:
             yield 7
         if sanity < 54:
             return

@@ -193,8 +193,8 @@ a fixed pack before game startup, but it does not change an assigned index.
 The Night Market costs the director two points even on refusal. A player
 who declines pays nothing. With at least 54 Sanity, the first six stalls
 offer searching, monster detection, healing, energy regeneration,
-displacement or speed for 4 Sanity. At most 92 Sanity, stall 7 offers 8
-back in exchange for alerting the floor. Two prior purchases are the
+displacement or speed for 4 Sanity. At most 96 Sanity, stall 7 offers 4
+back in exchange for alerting the floor, so two purchases cost 4 net. Two prior purchases are the
 offline director’s condition for proposing that exchange. C checks Sanity,
 timer bounds and metabolism, asks the player with a default of no, then
 records the outcome. Existing game timers own the benefits.
