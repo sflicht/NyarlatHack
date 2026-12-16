@@ -1,6 +1,6 @@
 # Project status, evidence scope and limitations
 
-For the current standalone game, see [how to play](../chaos/standalone/README.md),
+For the current game, see the [README](../README.md),
 [the Night Market and recovery checks](evidence/night-market/README.md)
 and [the comparison on 138 games](measurements/night-market/README.md).
 The milestone reports below document earlier builds.

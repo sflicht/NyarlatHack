@@ -1,5 +1,8 @@
 # What would the Chaos do on the same turns?
 
+The browser (JavaScript) selector compared below belongs to the standalone
+edition, which is not in this branch. The Python selector is.
+
 On 12 December 2026, 109 of 119 timed rules in earlier runs involved
 reluctant doors. At those same opportunities, the new director proposed
 15 door rules, 49 offers and 55 quiet intervals.

@@ -6,6 +6,10 @@ Later change: on 15 December 2026 the child's refund was cut from 8 to 4
 Sanity, offered at 96 Sanity or less (Sam: "Cut the refund to 4"). The
 figures below describe the 12 December build.
 
+The standalone browser edition (dreams, the Echoes panel, browser recovery)
+is not part of this repository's main line yet: its build lives outside
+the repository. Its checks below are kept as a record.
+
 ## What happens to a character
 
 The director spends two points to offer a trade. The player pays only

@@ -33,7 +33,7 @@ For remote play or an optional live model, see the [solo playtest guide](docs/pl
    until it lights up, then release to travel. Drag to pan, pinch to zoom,
    or tap **Center** to return to your character. **Map** fits explored rooms.
 3. Tap **Edit**, select a slot, choose a command and tap **Done**.
-   Each character on the hosted Site keeps six quick actions in this browser.
+   Your six quick actions stay in this browser.
    **# Commands** suggests three more from recent choices and visible clues.
    Find **Untrap**, **Down** and **Up** under **Common**, or search by name.
    To search ten times, choose **Count**, enter 10, then tap **Search**.
@@ -63,11 +63,6 @@ The first omen is harmless. When the echo hound appears, keep it in
 sight and tap **Bargain** (or `#chat` and then `.`). You can decline for
 free. Try moving one square away and straight back before asking again.
 
-In the [standalone browser edition](chaos/standalone/README.md), **Echoes**
-shows your Sanity and the turns you remember. The way the hunt ends can
-change a whistle you find downstairs. Its last note may remember what
-your Sanity was when you prayed, drank or whistled.
-
 Keep doubling back and you may dream of a cobbler selling you the steps
 you took twice. He wants 4 Sanity for 40 turns of speed. Walking away
 is free. If you trade often enough, listen for a child in the empty
@@ -78,17 +73,9 @@ depth 10. Returning to the same floor buys it nothing. Whistles, fountains,
 hunger, wards and doors can still change. At game over, answer yes to
 **what watched you** or download the browser chronicle to see what happened.
 
-In the standalone game, open **Echoes → Spend my dream** to play up to
-64 turns and wake back at this one. Take a step in the dream. Wake and
-wait instead. Watch the square where you would have been.
-
-You can save that dream for the Astral Plane and race your double to
-the altar. Or keep it until the end and use **Dream again** to revisit
-one turning point. Only your waking character can win.
-
-After the Chaos has seen you, try breaking a habit. If you doubt what
-you just read, **Text** shows the original screen. You can turn off
-**Dream distortions** under **Keys**.
+At low Sanity, or while a rule is active, what you hear may slip. If you
+doubt what you just read, **Text** shows the original screen. You can turn
+off **Dream distortions** under **Keys**.
 
 [The first haunting](docs/milestone2.md) · [Whistles and fountains](docs/next-use-ordinary.md) ·
 [Director and replay](chaos/README.md) · [Evidence and limits](docs/project-status.md)

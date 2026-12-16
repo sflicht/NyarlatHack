@@ -102,6 +102,15 @@ Recommendation: ship the native mode first. Keep `chaos/standalone` out of
 this PR, or behind a clear "unsupported" note, until its build is in the
 repository.
 
+**Decided.** Sam, 2026-12-16, answered about 00:32Z: "Sure". The PR branch
+`feat/browser-play` removes `chaos/standalone/`, its three Node tests and the
+second-voice report, and drops the standalone sections from the README.
+`browser-tiles` keeps them, so the hosted Site can still refresh from it.
+The shared `chaos/web` code keeps dormant hooks for dreams, the second voice
+and the Echoes panel; the native server never sends their fields, so they
+stay hidden. The `__EMSCRIPTEN__` blocks in C compile out natively and stay
+registered for the follow-up.
+
 ### 4. A dream that shows the real future
 
 "Spend my dream" replays from a snapshot with the recorded clock and random
@@ -181,10 +190,10 @@ native suite was not certified.
 1. **Market price:** decided 2026-12-15, "Cut the refund to 4" (see 1 above).
 2. **Budget:** accepted 2026-12-15 ("Yes"): ceiling 42, in-game upgrade of
    old saves. Recorded here and in `docs/chaos-protocol.md`.
-3. **Standalone edition:** hold it out of this PR until its build is in the
-   repository (recommended), or ship it marked unsupported.
-4. **Dream oracle:** perturb the dream's randomness (recommended) or keep
-   exact replays.
+3. **Standalone edition:** decided 2026-12-16, "Sure": out of this PR
+   (`feat/browser-play`) until its build is in the repository.
+4. **Dream oracle:** deferred with the standalone edition. Perturb the
+   dream's randomness (recommended) before it returns.
 5. **Exact Sanity display:** keep (price needs it) or show bands.
 6. **Direction:** let the model write market scenes within checks (next
    slice), or keep markets fixed.
