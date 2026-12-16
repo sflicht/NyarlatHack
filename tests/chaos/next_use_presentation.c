@@ -4,7 +4,7 @@
 #undef main
 
 static int fake_calls;
-static void fake_print(winid window, xchar x, xchar y, int glyph)
+static void fake_print(winid window, XCHAR_P x, XCHAR_P y, int glyph)
 {
     (void)window; (void)x; (void)y; (void)glyph;
     ++fake_calls;

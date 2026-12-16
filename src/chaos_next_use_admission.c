@@ -101,7 +101,7 @@ int chaos_next_use_debit(struct chaos_next_use_admission *destination,
         return CHAOS_NEXT_USE_ADMISSION_SCHEMA;
     cost = envelope->cost;
     budget = chaos_budget(&source->budget_state, sanity);
-    if (cost > budget || source->budget_state.spent > CHAOS_BUDGET_CEILING - cost)
+    if (cost > budget)
         return CHAOS_NEXT_USE_ADMISSION_BUDGET;
     commit = *source;
     if (commit.budget_state.reserved != source->budget_state.reserved)

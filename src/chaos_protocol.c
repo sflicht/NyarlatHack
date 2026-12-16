@@ -166,9 +166,19 @@ int chaos_quote(char *out, size_t cap, const char *src, size_t n) {
     out[pos++] = '"'; out[pos] = 0; return 1;
 }
 void chaos_state_init(struct chaos_state *s) { memset(s, 0, sizeof *s); s->version = CHAOS_STATE_VERSION; }
+/* After the early descent credits, each full interval unlocks one more
+ * level's allowance. Derive it from saved depth so it cannot be earned twice. */
+static int renewal_credit(int deepest) {
+    int milestones;
+    if(deepest <= CHAOS_PACING_DESCENT_FROM + CHAOS_PACING_DESCENT_CAP) return 0;
+    milestones = (deepest - CHAOS_PACING_DESCENT_FROM - CHAOS_PACING_DESCENT_CAP)
+        / CHAOS_PACING_RENEWAL_INTERVAL;
+    if(milestones > CHAOS_PACING_RENEWAL_COUNT) milestones = CHAOS_PACING_RENEWAL_COUNT;
+    return milestones * CHAOS_PACING_LEVEL_CAP;
+}
 int chaos_state_valid(const struct chaos_state *s) {
-    int i, reserved = 0;
-    if(!s || s->version != CHAOS_STATE_VERSION || s->spent < 0 || s->spent > CHAOS_BUDGET_CEILING ||
+    int i, reserved = 0, renewal;
+    if(!s || s->version != CHAOS_STATE_VERSION || s->spent < 0 ||
        s->last_id < 0 || s->safe < 0 || s->safe > CHAOS_MAX_COUNTER ||
        s->seq < 0 || s->seq > CHAOS_MAX_COUNTER ||
        s->cosmetic_seen < 0 || s->cosmetic_seen > CHAOS_COSMETIC_MASK ||
@@ -180,12 +190,16 @@ int chaos_state_valid(const struct chaos_state *s) {
        || s->next_use_terminal_seq < 0 || s->next_use_terminal_seq > s->seq
        || (!s->next_use_count && (s->next_use_id || s->next_use_terminal))
        || (!s->next_use_terminal && s->next_use_terminal_seq)) return 0;
-    if(s->pacing != 0 && s->pacing != 1) return 0;
+    if(s->pacing < 0 || s->pacing > CHAOS_PACING_VERSION) return 0;
     if(!s->pacing && (s->deepest || s->credited || s->level_spent)) return 0;
     if(s->deepest < 0 || s->deepest > CHAOS_PACING_MAX_DEPTH ||
        s->credited < 0 || s->credited > CHAOS_PACING_SRC_ALL ||
-       s->level_spent < 0 || s->level_spent > s->spent) return 0;
-    for(i = 0; i < CHAOS_KINDS; ++i) {
+       s->level_spent < 0 || s->level_spent > s->spent ||
+       s->level_spent > CHAOS_PACING_LEVEL_CAP) return 0;
+    renewal = s->pacing == CHAOS_PACING_VERSION ? renewal_credit(s->deepest) : 0;
+    if((s->pacing == CHAOS_PACING_VERSION && !renewal)
+       || s->spent > CHAOS_BUDGET_CEILING + renewal) return 0;
+    for (i = 0; i < CHAOS_EFFECT_SLOTS; ++i) {
         const struct chaos_effect *e = &s->effects[i];
         if(e->value) {
             if(!mutations[i].persistent || e->value < mutations[i].low || e->value > mutations[i].high ||
@@ -217,10 +231,11 @@ int chaos_budget(const struct chaos_state *s, int sanity) {
     if(sanity > CHAOS_BUDGET_SANITY_MAX) sanity = CHAOS_BUDGET_SANITY_MAX;
     n = CHAOS_BUDGET_BASE + (CHAOS_BUDGET_SANITY_MAX - sanity) / CHAOS_BUDGET_STEP;
     if(s->pacing) {
-        /* Lifetime capacity never exceeds the unchanged ceiling; spending on
-         * one level never exceeds LEVEL_CAP since arriving there. */
+        /* Preserve the original Sanity and early progress calculation.
+         * Deep milestones raise the lifetime ceiling, never the level cap. */
         n += chaos_pacing_extra(s);
         if(n > CHAOS_BUDGET_CEILING) n = CHAOS_BUDGET_CEILING;
+        if(s->pacing == CHAOS_PACING_VERSION) n += renewal_credit(s->deepest);
         n -= s->spent;
         if(n > CHAOS_PACING_LEVEL_CAP - s->level_spent)
             n = CHAOS_PACING_LEVEL_CAP - s->level_spent;
@@ -241,7 +256,12 @@ void chaos_commit_charge(struct chaos_state *dst, const struct chaos_state *src)
 void chaos_pacing_level(struct chaos_state *s, int deepest) {
     if(!s || !s->pacing || deepest < 0) return;
     if(deepest > CHAOS_PACING_MAX_DEPTH) deepest = CHAOS_PACING_MAX_DEPTH;
-    if(deepest > s->deepest) { s->deepest = deepest; s->level_spent = 0; }
+    if(deepest > s->deepest) {
+        s->deepest = deepest;
+        s->level_spent = 0;
+        /* Older saves keep their allowance until a new deepest level. */
+        if(s->pacing == 1 && renewal_credit(deepest)) s->pacing = CHAOS_PACING_VERSION;
+    }
 }
 void chaos_pacing_credit(struct chaos_state *s, int source) {
     if(!s || !s->pacing || source <= 0 || (source & ~CHAOS_PACING_SRC_ALL)) return;
@@ -256,14 +276,13 @@ int chaos_spend_non_effect(struct chaos_state *s, int sanity, int spender) {
     default: return CHAOS_SCHEMA;
     }
     if(cost <= 0 || cost > CHAOS_BUDGET_CEILING) return CHAOS_SCHEMA;
-    if(cost > chaos_budget(s, sanity) || cost > CHAOS_BUDGET_CEILING - s->spent)
-        return CHAOS_BUDGET;
+    if(cost > chaos_budget(s, sanity)) return CHAOS_BUDGET;
     chaos_charge(s, cost);
     return CHAOS_OK;
 }
 void chaos_expire(struct chaos_state *s, long turn) {
     int i;
-    for(i = 1; i < CHAOS_KINDS; ++i) {
+    for (i = 1; i < CHAOS_EFFECT_SLOTS; ++i) {
         struct chaos_effect *e = &s->effects[i];
         if(e->value && turn >= e->expires) {
             s->reserved -= e->cost; memset(e, 0, sizeof *e);
@@ -293,7 +312,7 @@ int chaos_admit(struct chaos_state *s, const struct chaos_request *r, long turn,
         s->cosmetic_last_turn = turn;
         return CHAOS_OK;
     }
-    if(s->effects[r->kind].value) return CHAOS_ACTIVE;
+    if(mutations[r->kind].persistent && s->effects[r->kind].value) return CHAOS_ACTIVE;
     cost = chaos_cost(r->kind);
     if(cost > chaos_budget(s,sanity)) return CHAOS_BUDGET;
     chaos_charge(s, cost);

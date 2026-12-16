@@ -9,6 +9,7 @@
  */
 
 #include "hack.h"
+#include "chaos_tty_input.h"
 #include "dlb.h"
 #include "hashmap.h"
 #include "hashutil.h"
@@ -215,6 +216,25 @@ static const char default_menu_cmds[] = {
 #ifdef USE_TILES
 
 int vt_tile_current_window = -2;
+#ifdef CHAOS
+int tty_request_kind, tty_request_arg;
+#define AVTC_ITEM 6
+static boolean legacy_tiles;
+
+static int
+visible_tile(int glyph)
+{
+    extern const int appearance_tiles[];
+    if (!legacy_tiles && glyph_is_object(glyph)) {
+        /* Four low bits hold color. Only the shuffled description is public. */
+        if (Blind || Hallucination) return -1;
+        return appearance_tiles[objects[glyph_to_obj(glyph)].oc_descr_idx];
+    }
+    return glyph2tile[glyph];
+}
+#else
+#define visible_tile(glyph) glyph2tile[glyph]
+#endif
 
 void
 print_vt_code(i, c)
@@ -313,6 +333,10 @@ int* argcp;
 char** argv;
 {
     int wid, hgt;
+#if defined(CHAOS) && defined(__EMSCRIPTEN__)
+    /* Interrupted games check every old frame through the next save. */
+    legacy_tiles = getenv("NYARLATHACK_LEGACY_TILES") != 0;
+#endif
 
     /*
      *  Remember tty modes, to be restored on exit.
@@ -1129,7 +1153,9 @@ dmore(cw, s)
     if(flags.standout)
 	standoutend();
 
+    TTY_REQUEST(TTY_PAGE + cw->how, 0);
     xwaitforspace(s);
+    TTY_REQUEST(TTY_KEY, 0);
 }
 
 STATIC_OVL void
@@ -1393,6 +1419,11 @@ struct WinDesc *cw;
 		    if (curr->selector) {
 			/* because WIN32CON this must be done in
 			 * a brain-dead way */
+#ifdef CHAOS
+                        /* Annotate the selector without taking two text columns. */
+                        if (iflags.vt_nethack && !legacy_tiles && glyph_is_object(curr->glyph))
+                            print_vt_code(AVTC_ITEM, visible_tile(curr->glyph));
+#endif
 			putchar(curr->selector); ttyDisplay->curx++;
 			putchar(' '); ttyDisplay->curx++;
 			/* set item state */
@@ -1415,7 +1446,7 @@ struct WinDesc *cw;
 			/* map glyph to character and color */
 			mapglyph(curr->glyph, &character, &glyph_color, &bgcolor, 0, 0);
 
-			print_vt_code(AVTC_GLYPH_START, glyph2tile[curr->glyph]);
+			print_vt_code(AVTC_GLYPH_START, visible_tile(curr->glyph));
 			if (glyph_color != NO_COLOR) term_start_color(glyph_color);
 			pututf8char(character);
 			if (glyph_color != NO_COLOR) term_end_color();
@@ -1486,7 +1517,9 @@ struct WinDesc *cw;
 	} else {
 	    /* just put the cursor back... */
 	    tty_curs(window, (int) strlen(cw->morestr) + 2, page_lines);
+	    TTY_REQUEST(TTY_PAGE + cw->how, 0);
 	    xwaitforspace(resp);
+	    TTY_REQUEST(TTY_KEY, 0);
 	}
 
 	morc = map_menu_cmd(morc);
@@ -2773,7 +2806,7 @@ tty_print_glyph(window, x, y, glyph)
     /* Move the cursor. */
     tty_curs(window, x,y);
 
-    print_vt_code(AVTC_GLYPH_START, glyph2tile[glyph]);
+    print_vt_code(AVTC_GLYPH_START, visible_tile(glyph));
 
 #ifndef NO_TERMS
     if (ul_hack && ch == '_') {		/* non-destructive underscore */
@@ -2902,6 +2935,15 @@ tty_nhgetch()
     char nestbuf;
 #endif
 
+#ifdef CHAOS
+    if (iflags.vt_nethack) {
+        /* A message can interrupt any request. Report the innermost one. */
+        int more = ttyDisplay && ttyDisplay->inmore;
+        if (!more && tty_request_kind == TTY_COMMAND) chaos_haunt_view();
+        printf("\033[4;%d;%dz", more ? TTY_MORE : tty_request_kind,
+               more ? (unsigned char)ttyDisplay->dismiss_more : tty_request_arg);
+    }
+#endif
     print_vt_code(AVTC_INLINE_SYNC, -1);
     (void) fflush(stdout);
     /* Note: if raw_print() and wait_synch() get called to report terminal

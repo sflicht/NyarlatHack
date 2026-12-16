@@ -240,6 +240,43 @@ class HauntLifecycleTests(unittest.TestCase):
             result.stdout,
         )
 
+    def test_parley_and_ordinary_taming_end_the_hunt_once(self):
+        for mode, detail, sanity in (
+            ("wait", "bound_cost", 98),
+            ("floor", "bound_cost", 50),
+            ("early", "bound_cost", 98),
+            ("trail", "bound_trail", 51),
+            ("sign-real", "bound_ward", 100),
+            ("sign-false", "bound_cost", 98),
+            ("sign-partial", "bound_cost", 98),
+            ("sign-future", "bound_cost", 98),
+            ("ordinary", "befriended", 100),
+        ):
+            with self.subTest(mode=mode):
+                run = self.root / ("parley-" + mode)
+                run.mkdir(mode=0o700)
+                source = run / "haunting.lua"
+                source.write_text(
+                    "return function(c) return {dx=0,dy=0,state=c.state} end\n"
+                )
+                source.chmod(0o600)
+                p = self.run_native(run, ["--parley", mode], run=run)
+                self.assert_clean(p, run)
+                self.assertIn(f"parley sanity={sanity}\n", p.stdout)
+                rows = map(json.loads, (run / "events.jsonl").read_text().splitlines())
+                self.assertEqual(
+                    [
+                        (r["phase"], r["detail"], r["sanity"])
+                        for r in rows
+                        if r["event"] == "haunting"
+                    ],
+                    [
+                        ("result", "pre_admitted", 100),
+                        ("result", "accepted", 100),
+                        ("result", detail, sanity),
+                    ],
+                )
+
     def test_caller_accounting_matrix(self):
         # Controlled trial outcomes, NOT actual shadow acceptance.
         for mode in (

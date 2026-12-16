@@ -242,6 +242,16 @@ static void haunting(struct chaos_reveal *r, const char *line, long turn)
             r->haunt_budget_seen = 1;
             ++r->rejected;
         }
+    } else if (is_str(line, "detail", "bound_cost")
+               || is_str(line, "detail", "bound_trail")
+               || is_str(line, "detail", "bound_ward")
+               || is_str(line, "detail", "befriended")) {
+        if ((e = latest(r, CHAOS_REVEAL_HAUNT)) && !e->ended) {
+            e->ended = is_str(line, "detail", "bound_cost") ? 3
+                : is_str(line, "detail", "bound_trail") ? 4
+                : is_str(line, "detail", "bound_ward") ? 5 : 6;
+            e->end_turn = turn;
+        }
     } else if (is_str(line, "detail", "expired") || is_str(line, "detail", "killed")) {
         /* #165: the engine's lifecycle end (timeout or leaving the level, or
          * the hound's death) closes the latest still-open admitted haunt;
@@ -290,6 +300,17 @@ void chaos_reveal_event_line(struct chaos_reveal *r, const char *line)
         if (!get_str(line, "detail", r->last_why, sizeof r->last_why)) r->last_why[0] = 0;
     } else if (is_str(line, "event", CHAOS_EVENT_ACK)) {
         ack(r, line, turn);
+    } else if (is_str(line, "event", CHAOS_EVENT_APPLY)
+               && is_str(line, "phase", CHAOS_PHASE_RESULT)) {
+        e = latest(r, CHAOS_REVEAL_WHISPER);
+        if (!e || e->mutation != CHAOS_MARKET || e->turn != turn || e->ended) return;
+        if (is_str(line, "detail", "market:accepted") && e->value < 7) e->actual = -4;
+        else if (is_str(line, "detail", "market:collected") && e->value == 7) e->actual = 8;
+        else if (is_str(line, "detail", "market:declined")) e->actual = 0;
+        else if (is_str(line, "detail", "market:unavailable")) { e->ended = 1; return; }
+        else return;
+        e->ended = 1;
+        e->uses = 1;
     } else if (is_str(line, "event", CHAOS_EVENT_EXPIRY)) {
         expiry(r, line, turn);
     } else if (is_str(line, "event", CHAOS_EVENT_CURIO)) {
@@ -415,13 +436,19 @@ static int nu_felt_f(const struct chaos_reveal_next_use *nu)
     return nu->slot_f == CHAOS_REVEAL_F_CONSUMED_APPLIED;
 }
 
+static int hound_tamed(const struct chaos_reveal_entry *e)
+{
+    return e->ended >= 3 && e->ended <= 6;
+}
+
 static int delivered(const struct chaos_reveal_entry *e, const struct chaos_reveal_host *h)
 {
     const struct chaos_reveal_next_use *nu;
     switch (e->kind) {
-    case CHAOS_REVEAL_WHISPER: return e->mutation == CHAOS_AMBIENT;
+    case CHAOS_REVEAL_WHISPER:
+        return e->mutation == CHAOS_AMBIENT || (e->mutation == CHAOS_MARKET && e->uses);
     case CHAOS_REVEAL_CURIO: return e->uses > 0;
-    case CHAOS_REVEAL_HAUNT: return e->steps > 0;
+    case CHAOS_REVEAL_HAUNT: return e->steps > 0 || hound_tamed(e);
     case CHAOS_REVEAL_NEXT_USE:
         nu = program_of(e, h);
         return nu_felt_w(nu) || nu_felt_f(nu);
@@ -495,6 +522,7 @@ static void out(chaos_reveal_emit emit, void *arg, const char *fmt, ...)
 static void whisper(const struct chaos_reveal_entry *e, chaos_reveal_emit emit, void *arg)
 {
     const char *signal = signal_text(e->telegraph), *ambient = ambient_text(e->value);
+    const char *effect, *impact;
     out(emit, arg, "  Turn %ld, %s: whisper %d (%s) was admitted.",
         e->turn, why_text(e->why), e->id, chaos_name(e->mutation));
     out(emit, arg, "    Telegraph: \"%s\"", signal ? signal : "(unknown)");
@@ -505,13 +533,30 @@ static void whisper(const struct chaos_reveal_entry *e, chaos_reveal_emit emit, 
         out(emit, arg, "    Spent at once.");
         return;
     }
-    if (e->mutation == CHAOS_WARD)
-        out(emit, arg, "    Effect: your wards counted for half, for %d turns.", e->duration);
-    else if (e->mutation == CHAOS_DOOR)
-        out(emit, arg, "    Effect: closed doors resisted you more often, for %d turns.", e->duration);
-    else
-        out(emit, arg, "    Effect: you grew hungry twice as fast, for %d turns.", e->duration);
-    out(emit, arg, "    Delivered: no; a rule change has no separate manifestation.");
+    if (e->mutation == CHAOS_MARKET) {
+        static const char *const stalls[] = {
+            "unknown", "locksmith", "bird seller", "surgeon", "lamplighter",
+            "tailor", "cobbler", "child"
+        };
+        out(emit, arg, "    Night Market: %s.", stalls[e->value > 0 && e->value <= 7 ? e->value : 0]);
+        if (!e->uses) out(emit, arg, e->ended ? "    No offer was available." : "    No decision recorded.");
+        else if (e->actual) out(emit, arg, "    You traded. Sanity %+d.", e->actual);
+        else out(emit, arg, "    You walked away. No Sanity changed hands.");
+        return;
+    }
+    if (e->mutation == CHAOS_WARD) {
+        effect = "your ward counts were halved";
+        impact = "monsters it let through";
+    } else if (e->mutation == CHAOS_DOOR) {
+        effect = "closed doors were harder to open";
+        impact = "doors it kept shut";
+    } else {
+        effect = "your hunger rate doubled";
+        impact = "extra nutrition lost";
+    }
+    out(emit, arg, "    Effect: %s for %d turn%s.", effect,
+        e->duration, e->duration == 1 ? "" : "s");
+    out(emit, arg, "    Record: the rule took effect. No tally of %s.", impact);
     if (e->ended)
         out(emit, arg, "    Ended: expired on turn %ld.", e->end_turn);
     else
@@ -582,9 +627,14 @@ static void haunt_entry(const struct chaos_reveal_entry *e, const struct chaos_r
     if (e->steps)
         out(emit, arg, "    Delivered: yes, you saw it follow your trail %d time%s.",
             e->steps, e->steps == 1 ? "" : "s");
-    else
+    else if (!hound_tamed(e))
         out(emit, arg, "    Delivered: no; you never saw it follow your trail.");
-    if (e->ended == 2)
+    if (hound_tamed(e)) {
+        static const char *const cause[] = { "in exchange for Sanity",
+            "when you retraced your step", "on an Elder Sign", "by other means" };
+        out(emit, arg, "    Turn %ld: you made the echo hound your pet %s.",
+            e->end_turn, cause[e->ended - 3]);
+    } else if (e->ended == 2)
         out(emit, arg, "    Ended: it was killed on turn %ld.", e->end_turn);
     else if (e->ended)
         out(emit, arg, "    Ended: its hunt ended on turn %ld.", e->end_turn);
@@ -645,11 +695,8 @@ static void origin_line(const struct chaos_reveal *r, const struct chaos_reveal_
                         int fountain, long root, chaos_reveal_emit emit, void *arg)
 {
     const char *act = fountain ? "you drank from a fountain" : "you whistled";
-    char where[24];
     long turn, published = 0;
     int i, rebound = 0, k = nu->ordinal;
-    if (nu->depth > 0) snprintf(where, sizeof where, " on DL%d", nu->depth);
-    else where[0] = 0;
     if (k >= 1 && k <= CHAOS_REVEAL_PROGRAMS && r->receipt_by_ops[k]) {
         for (i = 0; i < r->receipt_by_ops[k]; ++i)
             if (r->receipt_by[k][i].fountain == fountain && r->receipt_by[k][i].bound == root
@@ -666,9 +713,9 @@ static void origin_line(const struct chaos_reveal *r, const struct chaos_reveal_
             }
     }
     if (origin_turn(r, root, fountain, &turn))
-        out(emit, arg, "    Origin: %s%s on turn %ld.", act, where, turn);
+        out(emit, arg, "    Origin: %s on turn %ld.", act, turn);
     else
-        out(emit, arg, "    Origin: %s%s (record %ld).", act, where, root);
+        out(emit, arg, "    Origin: %s (record %ld).", act, root);
     if (rebound) {
         /* #177: the model wrote about the published origin; the engine bound
          * the program to a newer one. Both are engine records. */
@@ -721,15 +768,21 @@ static void next_use_entry(const struct chaos_reveal_entry *e, const struct chao
                             : w ? "The next whistle may call unusual attention."
                             : f ? "The next fountain drink may take a different course."
                             : 0;
+    /* The snapshot identifies the admission level. An earlier whistle or
+     * fountain drink can belong to another level, even on the same turn. */
+    char where[24] = "";
+    if (nu->depth > 0) snprintf(where, sizeof where, " on DL%d", nu->depth);
     if (r->host.prior_count)
-        out(emit, arg, "  Turn %ld: next-use program %d was admitted.", e->turn,
+        out(emit, arg, "  Turn %ld%s: next-use program %d was admitted.", e->turn, where,
             e->program ? e->program : r->host.prior_count + 1);
     else
-        out(emit, arg, "  Turn %ld: a next-use program was admitted.", e->turn);
+        out(emit, arg, "  Turn %ld%s: a next-use program was admitted.", e->turn, where);
     if (w && nu->origin_w > 0) origin_line(r, nu, 0, nu->origin_w, emit, arg);
     if (f && nu->origin_f > 0) origin_line(r, nu, 1, nu->origin_f, emit, arg);
-    if (w && felt_before(&r->host, e->program, 0))
-        out(emit, arg, "    Recurrence: \"%s\"", signal_text(nu->ring ? 10 : 5));
+    if (w && felt_before(&r->host, e->program, 0)) {
+        if (nu->ring) out(emit, arg, "    Recurrence: the ringing returned.");
+        else out(emit, arg, "    Recurrence: \"%s\"", signal_text(5));
+    }
     if (f && felt_before(&r->host, e->program, 1))
         out(emit, arg, "    Recurrence: \"%s\"", signal_text(6));
     if (nu->broad_uses > 0 && (w != 0) != (f != 0)) {

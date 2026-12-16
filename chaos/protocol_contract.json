@@ -22,9 +22,11 @@
     "ceiling": 12
   },
   "pacing": {
-    "version": 1,
+    "version": 2,
     "descent_from": 2,
     "descent_cap": 4,
+    "renewal_interval": 4,
+    "renewal_count": 10,
     "level_cap": 3,
     "witnessed_credit": 1,
     "witnessed_cap": 2
@@ -185,6 +187,27 @@
       "ordinary_food": false,
       "persistent": true,
       "rule": "halve",
+      "cosmetic_cost": 0
+    },
+    {
+      "symbol": "CHAOS_MARKET",
+      "id": 4,
+      "name": "night_market",
+      "cost": 2,
+      "value": [
+        1,
+        7
+      ],
+      "duration": [
+        0,
+        0
+      ],
+      "telegraph": 12,
+      "engine_sanity_max": null,
+      "director_sanity_max": 100,
+      "ordinary_food": false,
+      "persistent": false,
+      "rule": "none",
       "cosmetic_cost": 0
     }
   ],
@@ -382,7 +405,7 @@
       "wire": "spent",
       "bounds": [
         0,
-        12
+        42
       ]
     },
     {
@@ -1063,6 +1086,10 @@
     {
       "id": 11,
       "text": "For a while, your whistles may ring on after you stop."
+    },
+    {
+      "id": 12,
+      "text": "You dream of a market under a black sun."
     }
   ],
   "mutation_limits": {

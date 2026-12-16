@@ -119,19 +119,20 @@ static void non_effect_tests(void)
     assert(!memcmp(&s,&before,sizeof s));
     puts("non-effect ok");
 }
-/* #164 pacing. Independent literals: base 2, descent from DL2 capped +4,
- * level cap 3, witnessed +1 per source capped +2, ceiling 12. */
+/* Independent literals: base 2, descent from DL2 capped +4, level cap 3,
+ * witnessed +1 per source capped +2. Ten deep milestones after DL6. */
 static void pacing_tests(void)
 {
     struct chaos_state s, before, v2;
     int d, i;
-    assert(CHAOS_STATE_VERSION == 5 && CHAOS_PACING_VERSION == 1);
+    assert(CHAOS_STATE_VERSION == 5 && CHAOS_PACING_VERSION == 2);
     assert(CHAOS_PACING_DESCENT_FROM == 2 && CHAOS_PACING_DESCENT_CAP == 4);
+    assert(CHAOS_PACING_RENEWAL_INTERVAL == 4 && CHAOS_PACING_RENEWAL_COUNT == 10);
     assert(CHAOS_PACING_LEVEL_CAP == 3 && CHAOS_PACING_WITNESSED_CREDIT == 1);
     assert(CHAOS_PACING_WITNESSED_CAP == 2 && CHAOS_BUDGET_CEILING == 12);
     /* Policy 2 (pacing 0) is unchanged: hooks are no-ops, formula identical. */
     chaos_state_init(&v2); before = v2;
-    chaos_pacing_level(&v2, 9); chaos_pacing_credit(&v2, CHAOS_PACING_SRC_ALL);
+    chaos_pacing_level(&v2, 50); chaos_pacing_credit(&v2, CHAOS_PACING_SRC_ALL);
     assert(!memcmp(&v2, &before, sizeof v2));
     for(i = 0; i <= 100; i += 10) assert(chaos_budget(&v2, i) == 2 + (100 - i) / 10);
     assert(chaos_spend_non_effect(&v2, 100, CHAOS_SPEND_HAUNT) == CHAOS_OK);
@@ -186,19 +187,64 @@ static void pacing_tests(void)
     assert(s.credited == CHAOS_PACING_SRC_ALL && chaos_pacing_extra(&s) == 2);
     before = s; chaos_pacing_credit(&s, 8); chaos_pacing_credit(&s, -1);
     assert(!memcmp(&s, &before, sizeof s));
-    /* Lifetime ceiling unchanged: capacity never exceeds 12 however many
-     * credits; over-budget still fails closed and leaves state intact. */
+    /* Exhaust the original allowance. A new deepest level unlocks three
+     * points only on DL10, 14, ... 46, even at minimum Sanity. */
     chaos_state_init(&s); s.pacing = 1; s.credited = CHAOS_PACING_SRC_ALL;
-    for(d = 3; d <= 40; ++d) {
+    for(d = 3; d <= 255; ++d) {
         chaos_pacing_level(&s, d);
+        if(d > 6)
+            assert(chaos_budget(&s, 0) == (d <= 46 && (d - 6) % 4 == 0 ? 3 : 0));
         while(chaos_budget(&s, 0) >= 1)
             assert(chaos_spend_non_effect(&s, 0, CHAOS_SPEND_CURIO) == CHAOS_OK);
+        assert(chaos_state_valid(&s));
+        if(d >= 10) {
+            before = s;
+            chaos_pacing_level(&s, d - 1);
+            chaos_pacing_level(&s, d);
+            assert(!memcmp(&s, &before, sizeof s));
+        }
     }
-    assert(s.spent == 12 && chaos_state_valid(&s));
-    chaos_pacing_level(&s, 41); before = s;
+    assert(s.spent == 42 && s.deepest == 255);
+    before = s;
+    chaos_pacing_level(&s, INT_MAX);
     assert(chaos_budget(&s, 0) == 0);
     assert(chaos_spend_non_effect(&s, 0, CHAOS_SPEND_CURIO) == CHAOS_BUDGET);
     assert(!memcmp(&s, &before, sizeof s));
+    ++s.spent; assert(!chaos_state_valid(&s));
+    /* An old save already at depth 13 must advance before gaining anything.
+     * At 100 Sanity with both witnessed credits, capacity was 8, now 14.
+     * Jumping across two milestones still permits only three at a time. */
+    chaos_state_init(&s); s.pacing = 1; s.deepest = 13;
+    s.credited = CHAOS_PACING_SRC_ALL; s.spent = 8; s.safe = 1;
+    assert(chaos_state_valid(&s));
+    chaos_pacing_level(&s, 13);
+    assert(s.pacing == 1 && chaos_budget(&s, 100) == 0);
+    before = s; before.spent = 13; assert(!chaos_state_valid(&before));
+    chaos_pacing_level(&s, 14);
+    assert(s.pacing == 2 && chaos_budget(&s, 100) == 3);
+    assert(chaos_spend_non_effect(&s, 100, CHAOS_SPEND_HAUNT) == CHAOS_OK);
+    assert(chaos_spend_non_effect(&s, 100, CHAOS_SPEND_CURIO) == CHAOS_OK);
+    assert(chaos_budget(&s, 0) == 0);
+    chaos_pacing_level(&s, 15);
+    {
+        struct chaos_request r = {1, 1, CHAOS_WARD, 50, 5, 2, 1};
+        FILE *f = tmpfile(); assert(f);
+        assert(chaos_admit(&s, &r, 10, 80, 1) == CHAOS_OK);
+        assert(s.spent == 14 && s.level_spent == 3 && s.reserved == 3);
+        assert(fwrite(&s, sizeof s, 1, f) == 1); rewind(f);
+        chaos_state_init(&s);
+        assert(fread(&s, sizeof s, 1, f) == 1); fclose(f);
+        assert(chaos_state_valid(&s) && s.pacing == 2);
+        chaos_expire(&s, 15);
+        chaos_pacing_level(&s, 15);
+        assert(s.spent == 14 && !s.reserved && chaos_budget(&s, 0) == 0);
+        chaos_pacing_level(&s, 16);
+        assert(chaos_budget(&s, 100) == 0 && chaos_budget(&s, 90) == 1);
+        assert(chaos_budget(&s, 80) == 2 && chaos_budget(&s, 0) == 3);
+        before = s; before.spent = 19; assert(!chaos_state_valid(&before));
+        before = s; before.level_spent = 4; assert(!chaos_state_valid(&before));
+        before = s; before.pacing = 3; assert(!chaos_state_valid(&before));
+    }
     /* Effects: ward (3, lowered from 4 so it fits K = 3) is admitted when the
      * level has room, and then nothing else mechanical fits on that level;
      * hunger (3) fits exactly on its own. */
@@ -234,7 +280,7 @@ static void door_tests(void)
     /* 4 = door extension (#1); 5, 6 = Arc 1 recurrence lines, 7, 8 =
      * broad next-use lines (C) and 9-11 = ring lines, which no mutation
      * references, so no director request can select them. */
-    assert(CHAOS_SIGNAL_COUNT == 11 && CHAOS_DURATION_CAP == 300);
+    assert(CHAOS_SIGNAL_COUNT == 12 && CHAOS_DURATION_CAP == 300);
     assert(CHAOS_TURN_HEADROOM == 50 && CHAOS_DURATION_HEADROOM == 300);
     chaos_state_init(&s); s.safe = 1;
     /* Full Sanity qualifies: no gate. Budget base 2 at Sanity 100. */

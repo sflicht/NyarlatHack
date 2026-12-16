@@ -7,7 +7,8 @@ struct fixture { struct chaos_io io; struct chaos_state s; struct chaos_context 
 static int show(void *arg, int telegraph, int ambient) {
     struct fixture *f = arg;
     assert(f->s.spent == (!strcmp(f->mode,"poor") ? 12 : 0));
-    assert(telegraph >= 1 && telegraph <= 3); (void)ambient;
+    assert((telegraph >= 1 && telegraph <= 4) || telegraph == CHAOS_MARKET_SIGNAL);
+    (void)ambient;
     ++f->messages;
     if(!strcmp(f->mode,"reentrant")) chaos_io_safe(&f->io,&f->s,&f->c,"pray",show,f);
     return strcmp(f->mode,"fail_ui") != 0;

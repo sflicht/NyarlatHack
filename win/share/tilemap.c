@@ -482,6 +482,33 @@ FILE *ofp;
 	lastothtile = start - 1;
 }
 
+#ifdef CHAOS
+/* The browser needs appearances, never the identity behind a shuffled
+ * description. Coalesce lookalikes (bags, lamps, gems, etc.) here, before
+ * a tile number can leave the game. Keep these IDs outside glyph2tile. */
+static const char *
+appearance(int i)
+{
+    return obj_descr[i].oc_descr ? obj_descr[i].oc_descr : obj_descr[i].oc_name;
+}
+
+static void
+write_appearances(FILE *out)
+{
+    int i, j;
+
+    fprintf(out, "\nconst int appearance_tiles[NUM_OBJECTS] = {\n");
+    for (i = 0; i < NUM_OBJECTS; ++i) {
+        for (j = 0; j < i; ++j)
+            if (objects[j].oc_class == objects[i].oc_class &&
+                !strcmp(appearance(j), appearance(i))) break;
+        fprintf(out, "    %d, /* appearance %d %s */\n",
+                MAX_GLYPH + j, objects[i].oc_class, appearance(i));
+    }
+    fprintf(out, "};\n");
+}
+#endif
+
 int main()
 {
     register int i;
@@ -508,6 +535,9 @@ int main()
     fprintf(ofp,"%s};\n", (i % 12) ? "\n" : "");
 
     process_substitutions(ofp);
+#ifdef CHAOS
+    write_appearances(ofp);
+#endif
 
     fprintf(ofp,"\n#define MAXMONTILE %d\n", lastmontile);
     fprintf(ofp,"#define MAXOBJTILE %d\n", lastobjtile);

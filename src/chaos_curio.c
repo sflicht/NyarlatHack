@@ -124,7 +124,7 @@ int chaos_curio_apply(struct obj *obj, int *move_result)
         u.curio.disabled = 1;
         goto inert;
     }
-    pline("The curio requests a Sanity change of %+d; native limits may reduce it. This spends one use.",
+    pline("The whistle promises %+d Sanity. This spends one use.",
           intent.sanity_delta);
     pline("%s", intent.text);
     --u.curio.charges;
@@ -136,6 +136,8 @@ int chaos_curio_apply(struct obj *obj, int *move_result)
     change_usanity(intent.sanity_delta, FALSE);
     Sprintf(receipt, "applied requested=%d actual=%d",
             intent.sanity_delta, u.usanity - starting_sanity);
+    pline("Sanity %+d. %d %s left.", u.usanity - starting_sanity,
+          (int) u.curio.charges, u.curio.charges == 1 ? "use" : "uses");
     /* A failed final receipt must never refund or reopen this use. */
     chaos_event("curio", "result", receipt);
     *move_result = MOVE_STANDARD;

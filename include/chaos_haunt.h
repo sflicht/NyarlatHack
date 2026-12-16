@@ -12,12 +12,15 @@ struct chaos_haunt_state {
 };
 #ifdef CHAOS
 void chaos_haunt_tick(int);
+int chaos_haunt_parley(struct monst *);
+void chaos_haunt_view(void);
 int chaos_haunt_valid(const struct chaos_haunt_state *);
 int chaos_haunt_pick(struct monst *,const struct nhcoord *,int);
 int chaos_haunt_is_hound(const struct monst *);
 void chaos_haunt_commit(struct monst *);
 void tty_chaos_echo(const char *);
 #else
+#define chaos_haunt_parley(m) (-1)
 #define chaos_haunt_tick(fd) ((void)0)
 #define chaos_haunt_pick(m,p,n) (-2)
 #define chaos_haunt_is_hound(m) (0)

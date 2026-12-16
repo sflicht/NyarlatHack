@@ -28,7 +28,7 @@ DRIVER_HASH = "9d341b28a4ab3f4453b09e4f49a2e8701a7c78345184f487e2f0b32d70db7270"
 # Source mode alone pins the reviewed helper, including optional private
 # per-suite asset reuse. DRIVER_HASH above remains the frozen historical identity;
 # this is not an archive refresh or a substitute for exact-source calibration.
-SOURCE_DRIVER_HASH = "f426720738d8946b7bf26d41fc341aae4064578f93168c4b87e588efb6588949"
+SOURCE_DRIVER_HASH = "8139d75bb82762122cd01ec44a7b7737d16bebe7cc16fd1d57844f49fe7dc205"
 ORACLE_SOURCES = (
     "tests/chaos/gameplay_support.py",
     "tests/chaos/replay_clock.c",

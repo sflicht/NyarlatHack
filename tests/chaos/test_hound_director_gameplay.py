@@ -3,7 +3,7 @@
 Record: a real wizard-mode game under the deterministic test clock, with no
 haunting.lua at start (a model is configured). The director's HoundLane is
 fed the engine's own events between keys. At the first public backtrack it
-requests once (fake transport through the product path, provider xai-oauth),
+requests once (fake transport with retrace.lua, real native validation),
 then publishes haunting.lua by rename. The engine, not the director, decides
 when it looks: its first haunting event names the window (turn, seq) of that
 look. After the game, record_admission binds the window and the bytes.
@@ -33,7 +33,7 @@ from gameplay_support import ROOT, Game
 from chaos import hound_author, hound_director as lane_mod, xai
 from chaos.author_config import resolve
 from test_curio_grounding import MODEL, FakeClient
-from test_hound_director import SOURCE, FakePrecheck, envelope
+from test_hound_director import envelope
 
 WALK = "lhlhjkjklhlhjkjklhlh"
 
@@ -84,13 +84,15 @@ class HoundDirectorGameplayTests(unittest.TestCase):
         record = self.game("record")
         ledger = xai.XaiLedger(self.artifacts / "ledger" / "xai-ledger.jsonl")
         lane_mod.new_lane(record.run, game="cd" * 16, seed=4242)
+        source = (ROOT / "chaos/packs/retrace.lua").read_bytes()
+        validator = hound_author.HoundValidator(ROOT / "dnethackdir/curio-validator.so")
         backend = hound_author.build_backend(
             resolve("xai-oauth", MODEL),
             ledger=ledger,
             run_id="placeholder",  # the lane sets its recorded game id
-            client_factory=lambda: (FakeClient(envelope()), MODEL),
+            client_factory=lambda: (FakeClient(envelope(source.decode())), MODEL),
         )
-        lane = lane_mod.HoundLane(record.run, backend, validator=FakePrecheck())
+        lane = lane_mod.HoundLane(record.run, backend, validator=validator)
         seen = {"offset": 0}
         states = []
         published_at = {}
@@ -128,9 +130,8 @@ class HoundDirectorGameplayTests(unittest.TestCase):
         self.assertEqual(
             [r["detail"] for r in rows][:2], ["pre_admitted", "accepted"], rows
         )
-        self.assertEqual(
-            (record.run / "haunting-used.lua").read_bytes(), SOURCE.encode()
-        )
+        self.assertTrue(any(e["event"] == "haunt_step" for e in record.events()))
+        self.assertEqual((record.run / "haunting-used.lua").read_bytes(), source)
         admission = lane_mod.record_admission(record.run)
         self.assertEqual(
             (admission["turn"], admission["seq"]), (first["turn"], first["seq"])

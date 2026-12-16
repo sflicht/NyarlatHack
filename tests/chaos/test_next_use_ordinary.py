@@ -23,7 +23,7 @@ from chaos.history import HistoryState, public_context
 from chaos.history_choice import RandomHistoryBackend
 from chaos.next_use_history import next_use_menu
 from chaos.next_use_journal import read_journal
-from gameplay_support import Game, ROOT
+from gameplay_support import Game, ROOT, child_pids
 import test_next_use_native_playback as playback
 
 
@@ -424,15 +424,9 @@ class OrdinaryNextUseTests(unittest.TestCase):
                 # The live launcher does not reap it until the native game exits;
                 # the game is blocked at its input boundary here.
                 parent = Path("/proc") / str(game.pid)
-                children = [
-                    int(x)
-                    for x in (parent / "task" / str(game.pid) / "children")
-                    .read_text()
-                    .split()
-                ]
                 directors = [
                     pid
-                    for pid in children
+                    for pid in child_pids(game.pid)
                     if os.getsid(pid) == pid
                     and (Path("/proc") / str(pid) / "exe").resolve()
                     == (parent / "exe").resolve()

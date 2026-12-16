@@ -1,33 +1,24 @@
-"""Shared director authoring lane: durable record, one background request,
-the lane's own deadline, atomic publication (NGPL).
+"""Shared curio and hound authoring, evidence and publication (NGPL).
 
-Factored out of chaos/curio_director.py (slice 3a, #248) so the hound lane
-(slice 5a, chaos/hound_director.py) follows the same rules without a copy:
+Write the lane record before any send. On restore, keep a verified answer
+or abandon the request without asking again. The lane's clock covers both
+transport and validation, including at most one regeneration. A late result
+can finish its ledger entry but never become ready. Store transport receipts
+only, never credentials or request headers.
 
-- The lane record (one JSON file per surface, replaced atomically by
-  rename(2)) is written BEFORE any send, so a restored game never makes a
-  second model request. A restore abandons an in-flight request (its ledger
-  reservation still counts) and keeps a completed ready answer.
-- The authoring deadline is measured on the lane's own monotonic clock from
-  the request, independent of the transport. Once it passes with no settled
-  result, poll() records failed / "deadline" / error_type "LaneDeadline";
-  anything the authoring thread produces afterwards is written as that
-  deadline failure (never ready), so nothing late is published.
-- At most one regeneration, and only for an envelope rejection.
-
-A surface subclass supplies its lane file and evidence names
-(LANE, EVIDENCE), _author_once(evidence_dir, remaining) (one evidence
-directory, final receipt through self._gate), _read_evidence(evidence_dir)
-for restore, and its own trigger and publication.
+Each director supplies the trigger, the author and the publication rule.
 """
 
+from collections.abc import Callable
 import json
 import os
 import threading
 import time
 from pathlib import Path
 
-from . import curio_store as store
+from . import curio, curio_store as store
+
+DEADLINE_S = 480  # one clock, including prompt composition and regeneration
 
 LANE_DEADLINE = "LaneDeadline"
 ERROR_TYPES = (LANE_DEADLINE,)  # optional key: only the lane-clock failure
@@ -88,8 +79,176 @@ def send(backend, instructions, prompt, *, started, deadline_s):
     raise AssertionError("unreachable: the last attempt returns or raises")
 
 
-def encode(value):
+def encode(value) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+
+
+# Evidence files end with a newline. The original lane records do not.
+def encode_evidence(value: dict) -> bytes:
+    return encode(value) + b"\n"
+
+
+def read_json(directory: int, name: str) -> dict:
+    raw = store._read(directory, name, 262144)
+    value = json.loads(raw)
+    if raw != encode_evidence(value):
+        raise ValueError(f"noncanonical {name}")
+    return value
+
+
+def prompt_record(
+    history: dict,
+    game_seed: int,
+    event: dict,
+    layer: str,
+    instructions: str,
+    prompt: str,
+) -> dict:
+    return dict(
+        v=1,
+        game_seed=game_seed,
+        layer=layer,
+        history_event=event,
+        public_context_sha256=store._digest(encode(history)),
+        prompt_sha256=store._digest((instructions + "\0" + prompt).encode()),
+        instructions=instructions,
+        prompt=prompt,
+    )
+
+
+def start_request(deadline_s: float, clock: Callable[[], float]) -> float:
+    if type(deadline_s) not in (int, float) or not 0 < deadline_s <= DEADLINE_S:
+        raise ValueError(f"authoring deadline outside 0..{DEADLINE_S} seconds")
+    return clock()
+
+
+def _new_directory(path: Path) -> Path:
+    path = Path(path).absolute()
+    with store._directory(path.parent) as parent:
+        os.mkdir(path.name, 0o700, dir_fd=parent)
+        os.fsync(parent)
+    return path
+
+
+def author(
+    backend,
+    evidence_dir: Path,
+    prepared: dict,
+    *,
+    started: float,
+    deadline_s: float,
+    clock: Callable[[], float],
+    gate: Callable | None,
+    identity: dict,
+    parse_source: Callable[[str], bytes],
+    validate: Callable[[bytes], dict],
+    check_text: Callable[[dict], list] | None = None,
+) -> dict:
+    """Persist one request, including failures. The gate settles a live result.
+
+    Curios and hounds have different envelopes, native checks and v1 identity
+    fields. The order of writes, clock checks and hashes must match for both.
+    """
+    evidence = _new_directory(evidence_dir)
+    receipt = dict(
+        identity,
+        v=1,
+        layer=prepared["layer"],
+        prompt_sha256=prepared["prompt_sha256"],
+        public_context_sha256=prepared["public_context_sha256"],
+        history_event=prepared["history_event"],
+        deadline_s=deadline_s,
+        outcome=None,
+        error_type=None,
+        latency_s=None,
+        transport=None,
+        raw_response_sha256=None,
+        lua_source_sha256=None,
+        native=None,
+    )
+    if check_text is not None:
+        receipt["truth_hits"] = None
+    with store._directory(evidence) as d:
+        store._publish(d, "prompt.json", encode_evidence(prepared))
+
+        def write(outcome, fields):
+            receipt.update(fields, outcome=outcome)
+            store._publish(d, "receipt.json", encode_evidence(receipt))
+            return dict(receipt)
+
+        def finish(outcome, **fields):
+            if gate is None:
+                return write(outcome, fields)
+            return gate(outcome, fields, write)
+
+        try:
+            raw, transport, attempts = send(
+                backend,
+                prepared["instructions"],
+                prepared["prompt"],
+                started=started,
+                deadline_s=deadline_s,
+            )
+        except SendFailed as failed:
+            return finish(failed.outcome, **failed.fields)
+        receipt["transport_attempts"] = attempts
+        arrived = clock()
+        raw_bytes = raw.encode("utf-8")
+        store._publish(d, "raw-response.txt", raw_bytes)
+        receipt.update(
+            latency_s=round(arrived - started, 3),
+            transport=transport,
+            raw_response_sha256=store._digest(raw_bytes),
+        )
+        # The transport's timeout bounds each socket wait, not the whole
+        # response, so a slow stream can finish late. Late is never installed.
+        if arrived > started + deadline_s:
+            return finish("deadline", error_type="LateResponse")
+        try:
+            source = parse_source(raw)
+        except ValueError:
+            return finish("envelope_rejected", error_type="ValueError")
+        store._publish(d, "source.lua", source)
+        receipt["lua_source_sha256"] = store._digest(source)
+        native = validate(source)
+        receipt["native"] = native
+        if not native["admitted"]:
+            return finish("native_rejected")
+        checks = {"truth_hits": check_text(native)} if check_text is not None else {}
+        if clock() > started + deadline_s:
+            return finish("deadline", error_type="LateValidation", **checks)
+        return finish(
+            "truth_rejected" if checks.get("truth_hits") else "ready", **checks
+        )
+
+
+def read_evidence(
+    evidence_dir: Path, label: str, parse_source: Callable[[str], bytes]
+) -> dict:
+    """Re-parse the recorded envelope and verify the exact bytes before use."""
+    with store._directory(evidence_dir) as d:
+        prepared = read_json(d, "prompt.json")
+        receipt = read_json(d, "receipt.json")
+        if receipt["outcome"] != "ready":
+            action = "installed" if label == "curio" else "published"
+            raise ValueError(f"only a ready {label} can be {action} or replayed")
+        raw = store._read(d, "raw-response.txt", curio.MAX_RESPONSE_BYTES)
+        source = store._read(d, "source.lua", curio.MAX_SOURCE_BYTES)
+    joined = (prepared["instructions"] + "\0" + prepared["prompt"]).encode()
+    history = json.loads(prepared["prompt"]).get("public_history")
+    if (
+        store._digest(joined) != prepared["prompt_sha256"]
+        or prepared["prompt_sha256"] != receipt["prompt_sha256"]
+        or prepared["layer"] != curio.seeded_layer(prepared["game_seed"])
+        or prepared["layer"] != receipt["layer"]
+        or history is None
+        or store._digest(encode(history)) != receipt["public_context_sha256"]
+        or store._digest(raw) != receipt["raw_response_sha256"]
+        or parse_source(raw.decode("utf-8")) != source
+        or store._digest(source) != receipt["lua_source_sha256"]
+    ):
+        raise ValueError(f"{label} evidence hash chain does not verify")
+    return receipt
 
 
 def sync_directory(path):

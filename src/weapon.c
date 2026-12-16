@@ -3600,6 +3600,9 @@ int enhance_skill(boolean want_dump)
     anything any;
     winid win;
     boolean speedy = FALSE;
+#if defined(CHAOS) && defined(__EMSCRIPTEN__)
+    boolean progress = getenv("NYARLATHACK_SKILL_PROGRESS") != 0;
+#endif
 #ifdef DUMP_LOG
     char buf2[BUFSZ];
     boolean logged = FALSE;
@@ -3636,6 +3639,9 @@ int enhance_skill(boolean want_dump)
 
 	    /* start with a legend if any entries will be annotated
 	       with "*" or "#" below */
+#if defined(CHAOS) && defined(__EMSCRIPTEN__)
+	    if (!progress)
+#endif
 	    if (eventually_advance > 0 || lightsaber_advance > 0 || maxxed_cnt > 0) {
 		any.a_void = 0;
 		if (eventually_advance > 0) {
@@ -3738,6 +3744,25 @@ int enhance_skill(boolean want_dump)
 		 } else
 #endif
 		{
+#if defined(CHAOS) && defined(__EMSCRIPTEN__)
+		    /* Compact rows leave room for progress on the 80-column terminal. */
+		    if (progress) {
+			int cost = slots_required(i);
+			int goal = practice_needed_to_advance(OLD_P_SKILL(i));
+			Sprintf(buf, "%s [%s / %s] ", P_NAME(i), sklnambuf, maxsklnambuf);
+			if (OLD_P_RESTRICTED(i) || !goal)
+			    Strcat(buf, "Temporary");
+			else if (P_SKILL_CORE(i, FALSE) >= P_MAX_SKILL_CORE(i, FALSE))
+			    Strcat(buf, "Max rank");
+			else if (u.skills_advanced >= P_SKILL_LIMIT)
+			    Strcat(buf, "Skill limit reached");
+			else if (could_advance_lightsaber(i))
+			    Strcat(buf, "Train primary skill");
+			else
+			    Sprintf(eos(buf), "%u/%d %s%d slot%s", (unsigned)P_ADVANCE(i),
+				    goal, u.weapon_slots < cost ? "Need " : "", cost, plur(cost));
+		    } else
+#endif
 		    if (!iflags.menu_tab_sep)
 			Sprintf(buf, " %s %-*s [%s / %s]",
 			    prefix, longest, P_NAME(i), sklnambuf,maxsklnambuf);

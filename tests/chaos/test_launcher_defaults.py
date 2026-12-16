@@ -84,7 +84,12 @@ class OrdinaryDefaultTests(unittest.TestCase):
         choice = self.choice(run)
         self.assertEqual(
             {k: choice[k] for k in ("v", "haunt", "next_use", "whispers")},
-            dict(v=6, haunt=True, next_use=True, whispers=dict(backend="m1", seed=0)),
+            dict(
+                v=6,
+                haunt=True,
+                next_use=True,
+                whispers=dict(backend="adaptive", seed=0),
+            ),
         )
         self.assertEqual(
             choice["m2"],
@@ -107,7 +112,7 @@ class OrdinaryDefaultTests(unittest.TestCase):
                 haunt_pack=None,
                 haunt_sha256=None,
                 next_use=False,
-                whispers=dict(backend="m1", seed=0),
+                whispers=dict(backend="adaptive", seed=0),
             ),
         )
         for flags, haunt, next_use in (
@@ -171,11 +176,11 @@ class OrdinaryDefaultTests(unittest.TestCase):
         self.assert_next_use(False)
         self.assertFalse((run / "ordinary-choice.json").exists())
 
-    def test_m1_menu_recorded_and_followed_on_restore(self):
-        # #1 M1: --seed picks the menu seed; explicit whisper flags opt out.
+    def test_adaptive_menu_recorded_and_followed_on_restore(self):
+        # Explicit whisper flags opt out. --seed still controls next-use.
         run, result = self.fresh("seeded", "--ordinary", "--seed", "9")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.choice(run)["whispers"], dict(backend="m1", seed=9))
+        self.assertEqual(self.choice(run)["whispers"], dict(backend="adaptive", seed=9))
         record = (run / "ordinary-choice.json").read_bytes()
         result = self.run_cli("--ordinary", "--reuse-run-dir", str(run))
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -194,6 +199,30 @@ class OrdinaryDefaultTests(unittest.TestCase):
                 run, result = self.fresh("-".join(flags), "--ordinary", *flags)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIsNone(self.choice(run)["whispers"])
+
+    def test_restore_rebuilds_the_recorded_policy_from_the_same_history(self):
+        from test_director import append
+        from test_ordinary_m1 import dl1_opening, dl2_arrival
+
+        rows = dl1_opening() + dl2_arrival()
+        rows.append(dict(rows[-1], event="backtrack", detail="", seq=8))
+        for policy, expected in (
+            ("m1", "door_reluctance"),
+            ("adaptive", "night_market"),
+        ):
+            with self.subTest(policy=policy):
+                run, result = self.fresh(
+                    policy, "--ordinary", "--no-next-use", "--no-haunt"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                record = self.choice(run)
+                record["whispers"]["backend"] = policy
+                (run / "ordinary-choice.json").write_text(json.dumps(record))
+                append(run / "events.jsonl", *rows)
+                result = self.run_cli("--ordinary", "--reuse-run-dir", str(run))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                r = json.loads((run / "whisper.json").read_text())
+                self.assertEqual((r["mutation"], r["id"], r["at"]), (expected, 2, 3))
 
     def test_restore_of_v1_record_keeps_the_pack(self):
         from types import SimpleNamespace
@@ -225,92 +254,32 @@ class OrdinaryDefaultTests(unittest.TestCase):
             no_next_use=False,
         )
         self.assertIsNone(launcher._resolve_choice(args, run))
-        self.assertIsNone(args.m1_seed)
+        self.assertIsNone(args.whispers)
         self.assertEqual(args.next_use_programs, 1)
         record = dict(json.loads(target.read_text()), v=2)
-        for whispers, seed in ((dict(backend="m1", seed=4), 4), (None, None)):
+        for whispers in (dict(backend="m1", seed=4), None):
             target.write_text(json.dumps(dict(record, whispers=whispers)))
             self.assertIsNone(launcher._resolve_choice(args, run))
-            self.assertEqual(args.m1_seed, seed)
+            self.assertEqual(args.whispers, whispers)
             self.assertEqual(args.next_use_programs, 1)
-        for enabled, cap in ((True, 3), (False, 1)):
-            target.write_text(
-                json.dumps(
-                    dict(
-                        record,
-                        v=3,
-                        next_use=True,
-                        whispers=None,
-                        m2=dict(enabled=enabled, cap=3),
-                    )
-                )
-            )
-            args.next_use = False
-            self.assertIsNone(launcher._resolve_choice(args, run))
-            self.assertTrue(args.next_use)
-            self.assertEqual(args.next_use_programs, cap)
-            # A v3 record predates the recurrence repair and keeps its rules.
-            self.assertFalse(args.next_use_repair)
-        for enabled, cap in ((True, 3), (False, 1)):
-            target.write_text(
-                json.dumps(
-                    dict(
-                        record,
-                        v=4,
-                        next_use=True,
-                        whispers=None,
-                        m2=dict(enabled=enabled, cap=3, repair=enabled),
-                    )
-                )
-            )
-            args.next_use = False
-            self.assertIsNone(launcher._resolve_choice(args, run))
-            self.assertEqual(args.next_use_programs, cap)
-            self.assertEqual(args.next_use_repair, enabled)
-            # C: a v4 record keeps B's rules exactly, never broad next-use.
-            self.assertFalse(args.next_use_broad)
-        for enabled, cap in ((True, 3), (False, 1)):
-            target.write_text(
-                json.dumps(
-                    dict(
-                        record,
-                        v=5,
-                        next_use=True,
-                        whispers=None,
-                        m2=dict(enabled=enabled, cap=3, repair=enabled, broad=enabled),
-                    )
-                )
-            )
-            args.next_use = False
-            self.assertIsNone(launcher._resolve_choice(args, run))
-            self.assertEqual(args.next_use_programs, cap)
-            self.assertEqual(args.next_use_repair, enabled)
-            self.assertEqual(args.next_use_broad, enabled)
-            # Ring: a v5 record keeps C's rules exactly, never ring.
-            self.assertFalse(args.next_use_ring)
-        for enabled, cap in ((True, 3), (False, 1)):
-            target.write_text(
-                json.dumps(
-                    dict(
-                        record,
-                        v=6,
-                        next_use=True,
-                        whispers=None,
-                        m2=dict(
-                            enabled=enabled,
-                            cap=3,
-                            repair=enabled,
-                            broad=enabled,
-                            ring=enabled,
-                        ),
-                    )
-                )
-            )
-            args.next_use = False
-            self.assertIsNone(launcher._resolve_choice(args, run))
-            self.assertEqual(args.next_use_programs, cap)
-            self.assertEqual(args.next_use_broad, enabled)
-            self.assertEqual(args.next_use_ring, enabled)
+        for version, flags in (
+            (3, ()),
+            (4, ("repair",)),
+            (5, ("repair", "broad")),
+            (6, ("repair", "broad", "ring")),
+        ):
+            for enabled, cap in ((True, 3), (False, 1)):
+                with self.subTest(version=version, enabled=enabled):
+                    m2 = dict(enabled=enabled, cap=3, **dict.fromkeys(flags, enabled))
+                    data = dict(record, v=version, next_use=True, whispers=None, m2=m2)
+                    target.write_text(json.dumps(data))
+                    args.next_use = False
+                    self.assertIsNone(launcher._resolve_choice(args, run))
+                    self.assertTrue(args.next_use)
+                    self.assertEqual(args.next_use_programs, cap)
+                    self.assertEqual(args.next_use_repair, enabled and version >= 4)
+                    self.assertEqual(args.next_use_broad, enabled and version >= 5)
+                    self.assertEqual(args.next_use_ring, enabled and version >= 6)
 
     def test_invalid_choice_record_fails_closed(self):
         base = dict(
@@ -319,6 +288,7 @@ class OrdinaryDefaultTests(unittest.TestCase):
         bad_v2 = [
             dict(base),  # v2 without whispers
             dict(base, whispers=dict(backend="random", seed=0)),
+            dict(base, whispers=dict(backend="adaptive", seed=0)),
             dict(base, whispers=dict(backend="m1", seed="0")),
             dict(base, whispers=dict(backend="m1", seed=-1)),
             dict(base, whispers=dict(backend="m1")),
@@ -327,62 +297,18 @@ class OrdinaryDefaultTests(unittest.TestCase):
             dict(base, v=3, whispers=None, m2=dict(enabled=True, cap=3)),
             dict(base, v=3, whispers=None, m2=dict(enabled=False, cap=True)),
             dict(base, v=3, whispers=None, m2=dict(enabled=False, cap=4)),
-            dict(base, v=3, whispers=None, m2=dict(enabled=False, cap=3, repair=False)),
-            dict(base, v=4, whispers=None, m2=dict(enabled=False, cap=3)),
-            dict(base, v=4, whispers=None, m2=dict(enabled=False, cap=3, repair=True)),
-            dict(base, v=4, whispers=None, m2=dict(enabled=False, cap=3, repair=0)),
-            dict(
-                base,
-                v=4,
-                whispers=None,
-                m2=dict(enabled=False, cap=3, repair=False, broad=False),
-            ),
-            dict(base, v=5, whispers=None, m2=dict(enabled=False, cap=3, repair=False)),
-            dict(
-                base,
-                v=5,
-                whispers=None,
-                m2=dict(enabled=False, cap=3, repair=False, broad=True),
-            ),
-            dict(
-                base,
-                v=5,
-                whispers=None,
-                m2=dict(enabled=False, cap=3, repair=False, broad=0),
-            ),
-            dict(
-                base,
-                v=6,
-                whispers=None,
-                m2=dict(enabled=False, cap=3, repair=False, broad=False),
-            ),
-            # Ring (v6): ring must be present, boolean and equal to enabled;
-            # a v5 record may not carry it.
-            dict(
-                base,
-                v=6,
-                whispers=None,
-                m2=dict(enabled=False, cap=3, repair=False, broad=False, ring=True),
-            ),
-            dict(
-                base,
-                v=6,
-                whispers=None,
-                m2=dict(enabled=False, cap=3, repair=False, broad=False, ring=0),
-            ),
-            dict(
-                base,
-                v=5,
-                whispers=None,
-                m2=dict(enabled=False, cap=3, repair=False, broad=False, ring=False),
-            ),
-            dict(
-                base,
-                v=7,
-                whispers=None,
-                m2=dict(enabled=False, cap=3, repair=False, broad=False, ring=False),
-            ),
         ]
+        # Each new flag must be absent in the previous version, present
+        # in its own, strictly boolean, and agree with enabled.
+        m2 = dict(enabled=False, cap=3)
+        for version, flag in ((4, "repair"), (5, "broad"), (6, "ring")):
+            bad_v2.append(dict(base, v=version, whispers=None, m2=m2.copy()))
+            for invalid in (True, 0):
+                bad = m2 | {flag: invalid}
+                bad_v2.append(dict(base, v=version, whispers=None, m2=bad))
+            m2[flag] = False
+            bad_v2.append(dict(base, v=version - 1, whispers=None, m2=m2.copy()))
+        bad_v2.append(dict(base, v=7, whispers=None, m2=m2))  # missing author
         for raw in (b"{}", b"[]", b'{"v":2}', b"not json") + tuple(
             json.dumps(r).encode() for r in bad_v2
         ):

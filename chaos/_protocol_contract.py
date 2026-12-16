@@ -94,9 +94,11 @@ LEGACY = {'versions': {'request': 1, 'event': 1, 'state': 1},
                               'expires'],
                 'journal_prefix': ['v', 'turn', 'safe']}}
 COSMETIC = {'limit': 3, 'spacing': 50, 'mask': 7, 'policy': 2}
-PACING = {'version': 1,
+PACING = {'version': 2,
  'descent_from': 2,
  'descent_cap': 4,
+ 'renewal_interval': 4,
+ 'renewal_count': 10,
  'level_cap': 3,
  'witnessed_credit': 1,
  'witnessed_cap': 2}
@@ -287,14 +289,16 @@ TELEGRAPHS = {1: 'A distant whisper brushes against your thoughts.',
  8: 'For a while, fountain water you drink may not run true.',
  9: 'The next whistle may ring on after you stop.',
  10: 'Again, a whistle may ring on after you stop.',
- 11: 'For a while, your whistles may ring on after you stop.'}
+ 11: 'For a while, your whistles may ring on after you stop.',
+ 12: 'You dream of a market under a black sun.'}
 DURATION_CAP = 300
 NEXT_USE_PROGRAM_CAP = 3
 FIELDS = ('v', 'id', 'mutation', 'value', 'duration', 'telegraph', 'at')
 REGISTRY = {'ambient': (0, 100, 1),
  'ward_efficacy': (3, 80, 2),
  'hunger_rate': (3, 90, 3),
- 'door_reluctance': (1, 100, 4)}
+ 'door_reluctance': (1, 100, 4),
+ 'night_market': (2, 100, 12)}
 MUTATIONS = {'ambient': {'symbol': 'CHAOS_AMBIENT',
              'id': 0,
              'name': 'ambient',
@@ -346,7 +350,20 @@ MUTATIONS = {'ambient': {'symbol': 'CHAOS_AMBIENT',
                      'ordinary_food': False,
                      'persistent': True,
                      'rule': 'halve',
-                     'cosmetic_cost': 0}}
+                     'cosmetic_cost': 0},
+ 'night_market': {'symbol': 'CHAOS_MARKET',
+                  'id': 4,
+                  'name': 'night_market',
+                  'cost': 2,
+                  'value': [1, 7],
+                  'duration': [0, 0],
+                  'telegraph': 12,
+                  'engine_sanity_max': None,
+                  'director_sanity_max': 100,
+                  'ordinary_food': False,
+                  'persistent': False,
+                  'rule': 'none',
+                  'cosmetic_cost': 0}}
 NON_EFFECT_SPENDERS = {'curio': (1, 1), 'haunt': (2, 2)}
 EVENTS = frozenset(('eat',
  'read',
@@ -405,7 +422,7 @@ EVENT_BOUNDS = {'v': (3, 3),
  'sanity': (0, 100),
  'insight': (0, 2147483647),
  'budget': (0, 12),
- 'spent': (0, 12),
+ 'spent': (0, 42),
  'reserved': (0, 12),
  'last_id': (0, 2147483647)}
 VITAL_BOUNDS = {'hp': (0, 2147483647),

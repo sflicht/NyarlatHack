@@ -1,142 +1,99 @@
 # NyarlatHack
 
-A dNetHack fork where something is watching. **The Crawling Chaos**, an avatar
-of Nyarlathotep, notices what you do in the dungeon and bends the rules in
-response: a companion that answers your whistle too eagerly, food that stops
-filling you, wards that thin, a hound that walks where you walked. It always
-warns you first, and it never cheats: the game engine checks and applies every
-change, and every accepted change is logged so a run can be replayed.
+Double back in a dungeon and something may start walking your old route.
+Can you tell what gave you away? This is dNetHack with a director called
+the Crawling Chaos. It sees your public history. The game decides what can
+happen, warns you first and records what actually reached you.
 
-## Play in three commands
+## Play in a browser
 
-On Debian or Ubuntu:
+From the repository root on Debian or Ubuntu with Python 3.11 or newer,
+install the build tools and build once.
 
 ```sh
-sudo apt-get install bison flex build-essential libncursesw5-dev pkg-config liblua5.4-dev
+sudo apt-get install bison flex build-essential libncurses-dev pkg-config liblua5.4-dev
 make -j4 install CHAOS=1
-python3 -m chaos play --ordinary
 ```
 
-Run these from the repository root. `--ordinary` starts a human Bard with a dog
-and no wizard mode. Answer `n` to the inheritance question, then play normally.
-No model, network or account is needed: the director runs offline from
-hand-written packs. `--ordinary` turns on the echo hound and the next-use
-program by default (see below); `--no-haunt` and `--no-next-use` turn them off.
-The choice is recorded in the run directory, so resuming a game keeps the
-choice it started with. Save with `S` as usual; the launcher prints a private run
-directory, and `python3 -m chaos play --reuse-run-dir /that/path` resumes it.
-`--ordinary` always uses the same character name, so while a saved game exists
-a fresh `chaos play --ordinary` refuses to start: it exits with an error naming
-the save file and, when it can find the save's run directory, prints the exact
-`--reuse-run-dir` command to resume. To start fresh instead, finish or quit that
-game, or move the named save file aside yourself; the launcher never touches it.
+Then start a game.
 
-## What you might notice
+```sh
+python3 -m chaos play --browser
+```
 
-The Chaos is **quiet for long stretches**. A character at full Sanity gives it
-very little to spend, so most of what it does comes later, or not at all. What
-you can meet today:
+Open the full link printed in the terminal. Keep that terminal running.
+Stopping it with Ctrl-C, or losing the connection, saves your game.
+The server listens only on `127.0.0.1:8765`. The link controls your game.
+For remote play or an optional live model, see the [solo playtest guide](docs/playtest-kit.md).
 
-- **An omen on arrival.** `chaos play` opens with a warning, "A distant whisper
-  brushes against your thoughts.", then "The shadows lean closer." Both are in
-  Ctrl-P message history if they scroll past.
-- **Your whistle, remembered.** Apply your tin whistle (on by default with
-  `--ordinary`; `--no-next-use` turns it off). At a later safe moment, such as a
-  prayer, you may be warned "The next whistle may call unusual attention." The
-  next whistle may then pull your companion to you. Fountains have a matching
-  warning: "The next fountain drink may take a different course."
-- **Hunger and thinning wards.** Once your Sanity has fallen, the Chaos can
-  double how fast you get hungry ("An unnatural hunger coils in your
-  stomach.") or halve your wards ("The lines of your wards seem thin and
-  uncertain."), each for a short time. The default launcher does not offer
-  these; use `--backend random`, or see the quick wizard-mode demonstration in
-  the [director guide](chaos/README.md#demonstrate-an-actual-rule-change).
-- **The echo hound.** A jackal-bodied hound that hunts where you stood a few
-  moves ago, after "Something has learned the rhythm of your footsteps." It
-  is on by default with `--ordinary` (`--no-haunt` turns it off; `--haunt PACK`
-  picks another Lua pack; the default is `chaos/packs/footsteps.lua`). To
-  provoke it, pace back and forth in a room. It only appears more than four
-  squares from your pet, so in a small starting room with the pet beside you
-  it waits until the pet wanders off or you pace somewhere roomier. The game runs one hidden trial of the
-  hound, and only lets it in if you could get away from it. That trial
-  happens once per game; fewer than one in ten is refused, more often in a
-  cramped, cluttered room. The hound can be killed, and it gives up after about
-  60 turns or when you leave the level. It costs the Chaos's whole budget at
-  full Sanity, so whichever of the hound and the whistle or fountain program
-  is admitted first takes it. The hound is usually decided within the first
-  dozen turns, so at full Sanity it usually wins (#164 measures this). See also
-  [the First Haunting guide](docs/milestone2.md#play-it-with-no-model-call).
-- **Dreamland echoes.** After a hound's trial run, fragments such as "You
-  recall footsteps on a path you never took." can appear in Ctrl-P history.
-  `NYARLATHACK_ECHOES=0` turns them off.
-- **What watched you.** When a game ends after the Chaos did something, it
-  offers to show what it did; the same list goes into the dumplog. For a page
-  you can keep or share, run `python3 -m chaos chronicle RUN_DIR --out
-  chronicle.html` (or `--format md`) on that game's run directory. It reads
-  only the engine's own records (`reveal.json`, plus the game's xlogfile end
-  record for the character's name and cause of death), works offline and
-  writes nothing into the run directory.
-- **Playtesting.** [The solo playtest kit](docs/playtest-kit.md): build,
-  the play command with the model configured, what to expect, where the
-  run's files land, save and resume, and a short notes template.
+1. Use **Choose a role** to see all 22 roles. The game offers only compatible
+   races, genders and alignments. **Quick start** takes a human Troubadour
+   straight to inheritance. **Random character** lets the game decide.
+   Press **Continue** or Space to read the opening messages.
+2. Tap to step or tap your character to look underfoot. Hold a known tile
+   until it lights up, then release to travel. Drag to pan, pinch to zoom,
+   or tap **Center** to return to your character. **Map** fits explored rooms.
+3. Tap **Edit**, select a slot, choose a command and tap **Done**.
+   Your six quick actions stay in this browser.
+   **# Commands** suggests three more from recent choices and visible clues.
+   Find **Untrap**, **Down** and **Up** under **Common**, or search by name.
+   To search ten times, choose **Count**, enter 10, then tap **Search**.
+4. Tap **Inventory**, then an item to see its actions. Or tap **Apply**
+   and choose a tool. **Keys** opens the keyboard. **Text** shows the
+   original screen.
+5. **Save** and confirm before leaving. Closing a tab just disconnects it.
+   Reopen the link to reconnect. After saving, the terminal prints the
+   exact command to resume. The browser keeps run data in `dnethackdir`.
 
-## Design rules
+```sh
+python3 -m chaos play --browser --reuse-run-dir /path/to/run
+```
 
-- **The engine is in charge.** The director only proposes; the C engine checks
-  every request against fixed limits and applies it through normal game code.
-- **Always a warning.** Every change is preceded by a fixed, truthful warning.
-- **Replayable.** Every accepted change is logged next to the game's random
-  seed, so a run can be reproduced. What has been measured is in
-  [project status](docs/project-status.md).
-- **No secrets.** The director sees what you did, not the dungeon's hidden
-  state.
-- **Offline by default.** Model-backed directors are optional, explicit and
-  never a silent fallback.
+Prefer a terminal? Use `--ordinary` in place of `--browser`. Both run the
+same game and work offline with no provider configured. The map and inventory
+share [tiles](win/share/tile.doc) for visible appearances. A bag looks the
+same whether it's a sack or a bag of holding. Unmapped creatures and terrain
+may appear as symbols.
 
-## More
+Search **# Commands** for **improve** or **enhance** to check skills. Practice
+by using a skill and gain levels to earn slots. Tap an eligible skill to advance it.
 
-- [Director guide](chaos/README.md): packs, the random director, replay,
-  restore and the optional model backend.
-- [Project status, evidence scope and limitations](docs/project-status.md):
-  what is implemented, what was measured, and what is not claimed.
-- [The First Haunting](docs/milestone2.md): the echo hound, Dreamland echoes and
-  the constrained Lua runtime.
-- [Protocol](docs/chaos-protocol.md), including save compatibility and
-  migration. **Answer NO to old-save deletion prompts** after upgrading.
-- [Whistle and fountain in ordinary play](docs/next-use-ordinary.md).
-- [Quality control](docs/quality-control.md) and verification tiers.
+## What changed in the dungeon
 
-## Build notes
+The first omen is harmless. When the echo hound appears, keep it in
+sight and tap **Bargain** (or `#chat` and then `.`). You can decline for
+free. Try moving one square away and straight back before asking again.
 
-`CHAOS=1` is the default build. Without `NYARLATHACK_RUN_DIR`, the game performs
-no director input/output. `make -j4 install CHAOS=0` removes director support;
-changing the flag rebuilds the affected objects. **Keep each binary paired with
-its matching `nhdat` game data.** Saves are not interchangeable across these
-builds; stock saves require a stock-compatible build. To run the game without
-the launcher: `cd dnethackdir && ./dnethack`.
+Keep doubling back and you may dream of a cobbler selling you the steps
+you took twice. He wants 4 Sanity for 40 turns of speed. Walking away
+is free. If you trade often enough, listen for a child in the empty
+market. The child has your voice.
+
+Going deeper gives the Chaos more chances to intervene, starting at
+depth 10. Returning to the same floor buys it nothing. Whistles, fountains,
+hunger, wards and doors can still change. At game over, answer yes to
+**what watched you** or download the browser chronicle to see what happened.
+
+At low Sanity, or while a rule is active, what you hear may slip. If you
+doubt what you just read, **Text** shows the original screen. You can turn
+off **Dream distortions** under **Keys**.
+
+[The first haunting](docs/milestone2.md) · [Whistles and fountains](docs/next-use-ordinary.md) ·
+[Director and replay](chaos/README.md) · [Evidence and limits](docs/project-status.md)
 
 ## Verification
-
-[GitHub Actions quality checks](https://github.com/sflicht/NyarlatHack/actions/workflows/quality.yml)
-run lint, both native build modes, offline/native tests, and secret-history
-scanning without model credentials. See [quality-control scope](docs/quality-control.md).
-
-Fast protocol/director tests (real-game tests are explicitly skipped):
 
 ```sh
 python3 -m unittest discover -s tests/chaos -p 'test_*.py' -v
 ```
 
-For full native acceptance, use the maintained
-[fresh reviewed-checkout recipe](docs/quality-control.md#local-equivalents).
-Evidence scope and limits are in [project status](docs/project-status.md#verification-evidence).
+For native checks follow the [clean checkout recipe](docs/quality-control.md#local-equivalents).
+Keep the executable, `nhdat` and saves together. `CHAOS=0` builds stock
+dNetHack. Decline any old-save deletion prompt and use the [matching build](docs/chaos-protocol.md).
 
 ## Lineage and licence
 
-
-Based on [dNetHack](https://nethackwiki.com/wiki/DNetHack), using the
-[dNAO sources](https://github.com/Chris-plus-alphanumericgibberish/dNAO), with
-full upstream history preserved. `upstream` tracks `compat-3.26.0`; NyarlatHack
-branched at `a6f0a1c43`. NyarlatHack additions use the NetHack General Public
-License, as does the game; retain upstream notices and see `dat/license`.
-The original installation README remains available as `README`.
+Forked from [dNAO](https://github.com/Chris-plus-alphanumericgibberish/dNAO)
+at `a6f0a1c43` on `compat-3.26.0`. Game, tiles and additions are under the
+[NetHack General Public License](dat/license). Retain upstream notices.
+See the original [installation notes](README).

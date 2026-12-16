@@ -7,9 +7,9 @@ import json
 import os
 from pathlib import Path
 import re
+import select
 import shutil
 import signal
-import socket
 import stat
 import subprocess
 import sys
@@ -914,19 +914,18 @@ else:
     signal.pause()
 """
 WRITER = r"""
-import os, pathlib, signal, socket, sys
+import os, pathlib, signal, sys
 root = pathlib.Path(sys.argv[1])
 signal.signal(signal.SIGTERM, signal.SIG_IGN)
-with socket.socket(socket.AF_UNIX) as conn:
-    conn.connect(str(root / 'ready.sock'))
+with (root / 'command').open('rb', buffering=0) as command, (root / 'reply').open('wb', buffering=0) as reply:
     print('initial write', flush=True)
-    conn.sendall((str(os.getpid()) + '\n').encode())
-    while data := conn.recv(1):
+    reply.write(str(os.getpid()).encode())
+    while data := command.read(1):
         if data == b'e':
             os.kill(os.getppid(), signal.SIGUSR1)
         else:
             print('late write', flush=True)
-            conn.sendall(b'w')
+            reply.write(b'w')
 """
 
 
@@ -942,12 +941,14 @@ def supervision_case(mode):
         root = Path(directory)
         receipts = root / "receipts"
         receipts.mkdir()
-        listener = socket.socket(socket.AF_UNIX)
-        listener.bind(str(root / "ready.sock"))
-        listener.listen(1)
-        listener.settimeout(5)
+        # Private FIFOs keep the PID and late-write handshake local. Linux
+        # permits opening command read/write before the child starts.
+        os.mkfifo(root / "command", 0o600)
+        os.mkfifo(root / "reply", 0o600)
+        command = os.open(root / "command", os.O_RDWR)
+        reply = os.open(root / "reply", os.O_RDONLY | os.O_NONBLOCK)
         ready = threading.Event()
-        peer = []
+        pid = None
         thread_errors = []
         sampled = threading.Event()
         delivery_threads = []
@@ -962,15 +963,18 @@ def supervision_case(mode):
             sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)
         }
 
+        def receive():
+            if not select.select([reply], [], [], 5)[0]:
+                raise TimeoutError("writer did not respond")
+            return os.read(reply, 64)
+
         def handshake():
+            nonlocal pid
             try:
-                conn, _ = listener.accept()
-                conn.settimeout(5)
-                pid = int(conn.recv(64).strip())
-                peer.append((conn, pid))
+                pid = int(receive())
                 ready.set()
                 if mode == "normal":
-                    conn.sendall(b"e")
+                    os.write(command, b"e")
                 elif mode in ("sigint", "sigterm"):
                     os.kill(
                         os.getpid(),
@@ -1002,7 +1006,6 @@ def supervision_case(mode):
                 def killpg(self, pgid, sig):
                     if sig != signal.SIGKILL:
                         return os.killpg(pgid, sig)
-                    pid = peer[0][1]
 
                     def deliver():
                         if not sampled.wait(5):
@@ -1063,7 +1066,8 @@ def supervision_case(mode):
                 result["leader_reaped"] = False
             except ChildProcessError:
                 result["leader_reaped"] = True
-            conn, pid = peer[0]
+            if pid is None:
+                raise RuntimeError(f"missing writer handshake: {thread_errors}")
             try:
                 state = (
                     Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
@@ -1092,12 +1096,8 @@ def supervision_case(mode):
                     and exited.si_status == signal.SIGKILL
                 )
             before = (receipts / "1-clean.log").read_bytes()
-            try:
-                conn.sendall(b"w")
-                reply = conn.recv(1)
-            except (BrokenPipeError, ConnectionResetError):
-                reply = b""
-            result["late_write_ack"] = bool(reply)
+            os.write(command, b"w")
+            result["late_write_ack"] = bool(receive())
             result["log_stable"] = before == (receipts / "1-clean.log").read_bytes()
             result["commands"] = json.loads((receipts / "1-commands.json").read_text())
         finally:
@@ -1123,10 +1123,9 @@ def supervision_case(mode):
                         raise RuntimeError("fixture group did not reap within 3s")
                     if not reaped:
                         time.sleep(0.01)
-            for conn, _ in peer:
-                conn.close()
-            listener.close()
             thread.join(timeout=6)
+            os.close(command)
+            os.close(reply)
         return result
 
 

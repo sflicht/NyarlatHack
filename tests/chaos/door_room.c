@@ -22,11 +22,12 @@
 #include "native_rng.h"
 
 extern int n_dgns;
-static int opens_msg, resists_msg, other_msg;
+static int opens_msg, resists_msg, fingertips, other_msg;
 static void counting_raw_print(const char *s)
 {
     if (!strcmp(s, "The door opens.")) ++opens_msg;
     else if (!strcmp(s, "The door resists!")) ++resists_msg;
+    else if (!strcmp(s, "From the other side, five fingertips press back.")) ++fingertips;
     else { ++other_msg; fprintf(stderr, "unexpected message: %s\n", s); }
 }
 static void quietglyph(winid w, XCHAR_P x, XCHAR_P y, int g)
@@ -72,12 +73,14 @@ int main(int argc, char **argv)
     }
     threshold = active ? 6 : 12;
     for (i = 0; i < n; ++i) {
-        int predicted, got;
+        int predicted, got, roll, before = fingertips;
         levl[21][5].doormask = D_CLOSED;
         seeded((unsigned)(seed + i));
-        predicted = rnl(20) < threshold;
+        roll = rnl(20);
+        predicted = roll < threshold;
         seeded((unsigned)(seed + i));
         assert(doopen_indir(21, 5) == MOVE_STANDARD);
+        assert(fingertips - before == (active && roll >= 6 && roll < 12));
         got = levl[21][5].doormask == D_ISOPEN;
         opened += got;
         mismatches += got != predicted;

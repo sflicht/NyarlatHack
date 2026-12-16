@@ -27,8 +27,14 @@ class CosmeticContract(unittest.TestCase):
         self.assertEqual(d["observations"]["wire_version"], 4)
         self.assertEqual(d["cosmetic"], dict(limit=3, spacing=50, mask=7, policy=2))
         self.assertEqual(
-            [(r["cost"], r["cosmetic_cost"]) for r in d["mutations"]],
-            [(0, 1), (3, 0), (3, 0), (1, 0)],  # ward 4 -> 3; door 1 (#1)
+            [(r["name"], r["cost"], r["cosmetic_cost"]) for r in d["mutations"]],
+            [
+                ("ambient", 0, 1),
+                ("ward_efficacy", 3, 0),
+                ("hunger_rate", 3, 0),
+                ("door_reluctance", 1, 0),
+                ("night_market", 2, 0),
+            ],
         )
         self.assertEqual(d["legacy"]["versions"], dict(request=1, event=1, state=1))
         self.assertEqual([r["cost"] for r in d["legacy"]["mutations"]], [1, 4, 3])
@@ -107,24 +113,27 @@ class CosmeticContract(unittest.TestCase):
         with self.assertRaises(ValueError):
             generator.validate(d)
 
-    def test_free_fourth_row_rejected(self):
+    def test_free_additional_row_rejected(self):
         d = copy.deepcopy(self.data)
         d["mutations"].append(
             dict(
                 d["mutations"][0],
                 symbol="CHAOS_TEST_ONLY",
-                id=3,
+                id=len(d["mutations"]),
                 name="test_only",
+                cosmetic_cost=0,
                 value=[1, 1],
             )
         )
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "^cost$"):
             generator.validate(d)
 
     def test_only_bounded_ambient_can_be_free(self):
         for index, field, value in [
             (1, "cost", 0),
             (2, "cost", 0),
+            (3, "cost", 0),
+            (4, "cost", 0),
             (0, "cosmetic_cost", 0),
             (1, "cosmetic_cost", 1),
             (0, "value", [1, 4]),

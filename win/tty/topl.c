@@ -3,6 +3,7 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#include "chaos_tty_input.h"
 
 #ifdef TTY_GRAPHICS
 
@@ -400,11 +401,16 @@ char def;
 	    pline("%s", prompt);
 	} else {
 	    pline("%s ", query);
+#ifdef CHAOS
+            if (tty_request_kind != TTY_DIRECTION)
+                TTY_REQUEST(TTY_QUESTION, 0);
+#endif
 	    q = readchar();
 	    goto clean_up;
 	}
 
 	do {	/* loop until we get valid input */
+	    TTY_REQUEST(TTY_QUESTION, (unsigned char)def);
 	    q = lowc(readchar());
 	    if (q == '\020') { /* ctrl-P */
 		if (iflags.prevmsg_window != 's') {
@@ -495,6 +501,7 @@ char def;
 		addtopl(rtmp);
 	}
     clean_up:
+	TTY_REQUEST(TTY_KEY, 0);
 	ttyDisplay->inread--;
 	ttyDisplay->toplin = 2;
 	if (ttyDisplay->intr) ttyDisplay->intr--;

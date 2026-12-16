@@ -29,6 +29,7 @@ CURRENT_ROWS = (
     # Sam 2026-09-30 (#1): cost 1, 1..300 turns, telegraph 4 from the additive
     # telegraph_extensions section; no engine Sanity gate (director max 100).
     ("door_reluctance", 50, 50, 1, 300, 4, 1, 100),
+    ("night_market", 1, 7, 0, 0, 12, 2, 100),
 )
 EVENTS = "eat read zap apply pray kill level_enter level_leave sanity insight death sleep session safe_point ack telegraph expiry haunting haunt_step backtrack curio".split()
 REASONS = (
@@ -277,9 +278,9 @@ class CompatibilityTests(unittest.TestCase):
                     expected,
                 )
                 self.assertEqual(s.spent, cost if expected == 0 else 0)
-                self.assertEqual(s.reserved, cost if expected == 0 and i else 0)
+                self.assertEqual(s.reserved, cost if expected == 0 and dlo else 0)
                 self.assertTrue(self.lib.chaos_state_valid(C.byref(s)))
-                if expected == 0 and i:
+                if expected == 0 and dlo:
                     self.assertEqual(s.effects[i].expires, 10 + dlo)
                     self.assertEqual(
                         self.lib.chaos_rule(C.byref(s), i, 10, 3),
@@ -290,8 +291,8 @@ class CompatibilityTests(unittest.TestCase):
             + ["future", "cosmetic_budget", "cosmetic_cooldown", "cosmetic_repeat"]
         ):
             self.assertEqual(self.lib.chaos_reason(i), reason.encode())
-        self.assertEqual(self.lib.chaos_name(4), b"")
-        self.assertEqual(self.lib.chaos_cost(4), 0)
+        self.assertEqual(self.lib.chaos_name(len(CURRENT_ROWS)), b"")
+        self.assertEqual(self.lib.chaos_cost(len(CURRENT_ROWS)), 0)
         self.assertEqual(self.lib.chaos_reason(13), b"schema")
 
     def test_legacy_bytes_and_random(self):
@@ -435,8 +436,8 @@ class GenerationTests(unittest.TestCase):
                 # door_reluctance may use the additive cap, and not beyond it.
                 (("mutations", 2, "duration"), [1, 51]),
                 (("mutations", 3, "duration"), [1, 301]),
-                # One past the last telegraph id (11 since ring added 9-11).
-                (("mutations", 3, "telegraph"), 12),
+                # One past the last registered telegraph.
+                (("mutations", 3, "telegraph"), 13),
                 (("telegraph_extensions", 0, "id"), 5),
                 (("telegraph_extensions", 0, "text"), ""),
                 (("telegraph_extensions", 0, "text"), "caf\u00e9"),
@@ -598,11 +599,11 @@ class GenerationTests(unittest.TestCase):
                 p.write_bytes(original)
             source = root / "chaos/protocol_contract.json"
             data = json.loads(source.read_text())
-            # #1 made door_reluctance the fourth row, so the probe row is fifth.
+            # An instantaneous addition must not change the save layout.
             fourth = dict(
                 data["mutations"][0],
                 symbol="CHAOS_TEST_ONLY",
-                id=4,
+                id=len(data["mutations"]),
                 name="test_only",
                 value=[1, 1],
                 cost=1,
@@ -621,8 +622,8 @@ class GenerationTests(unittest.TestCase):
             payload = raw(request("test_only"))
             r = Request()
             self.assertEqual(lib.chaos_parse(payload, len(payload), C.byref(r)), 0)
-            self.assertEqual(r.kind, 4)
-            s = state_type(5)()
+            self.assertEqual(r.kind, len(CURRENT_ROWS))
+            s = state_type()()
             lib.chaos_state_init(C.byref(s))
             s.safe = 1
             self.assertEqual(lib.chaos_admit(C.byref(s), C.byref(r), 10, 101, 2), 0)

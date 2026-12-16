@@ -138,6 +138,31 @@ for missing in keys:
     sys.platform == "linux" and hasattr(os, "pidfd_open"), "Linux pidfds"
 )
 class DescendantTests(unittest.TestCase):
+    def test_missing_child_list_includes_only_waitable_identities(self):
+        from unittest import mock
+        import native_driver_supervision as supervisor
+
+        with (
+            subprocess.Popen([sys.executable, "-c", "pass"]) as child,
+            mock.patch.object(Path, "read_text", side_effect=FileNotFoundError),
+            mock.patch.object(
+                os, "listdir", return_value=["self", str(os.getpid()), str(child.pid)]
+            ),
+        ):
+            self.assertEqual(supervisor.owned_children(), [child.pid])
+
+    def test_incomplete_child_list_cannot_verify_cleanup(self):
+        from unittest import mock
+        import native_driver_supervision as supervisor
+
+        with (
+            mock.patch.object(supervisor, "owned_children", return_value=[]),
+            mock.patch.object(supervisor, "owned_signal"),
+            mock.patch.object(os, "waitid", return_value=None),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "unexpected children"):
+                supervisor.cleanup(123456789, 0, lambda: None)
+
     def test_nested_pty_timeout(self):
         self.family("timeout")
 
