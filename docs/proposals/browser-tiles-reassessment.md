@@ -88,6 +88,14 @@ and question, or choose among approved boons, with the same truthfulness
 checks curios have. That keeps the cheap, legible scaffold and puts the
 voice back in the model.
 
+**Decided.** Sam, 2026-12-16, answered about 12:27Z: "Sure". Model-written
+market scenes are the next slice after this PR merges and Sam has played.
+Scope as proposed: the engine keeps price, boon and timing; the model writes
+each stall's scene line and question from the public history, ahead of the
+offer because answers take minutes; truthfulness checks reject a wrong
+price or effect; the fixed text is the fallback with no model or a failed
+check.
+
 ### 3. Two products in one branch
 
 The native browser mode builds from this repository. The standalone edition
@@ -199,8 +207,8 @@ native suite was not certified.
    dream's randomness (recommended) before it returns.
 5. **Exact Sanity display:** decided 2026-12-16, "Yes": keep it where
    Sanity is spent (market and pact), with no permanent readout.
-6. **Direction:** let the model write market scenes within checks (next
-   slice), or keep markets fixed.
+6. **Direction:** decided 2026-12-16, "Sure": model-written market scenes
+   are the next slice, after this PR and Sam's first games.
 
 ## What Astra's data would settle
 
