@@ -130,7 +130,10 @@ future instead of the true one, which also fits "a discarded future".
 - **Exact Sanity.** "You wake with 97 Sanity", "Sanity: 93 to 91" and the
   browser stream show exact Sanity, which stock dNetHack reveals only in
   enlightenment. A price in Sanity arguably needs it; it is still a change
-  to what the player knows.
+  to what the player knows. **Decided:** Sam, 2026-12-16, answered about
+  01:49Z, keep it ("Yes"). In native play exact Sanity appears only when
+  Sanity is spent: the market's result line and the hound pact. There is
+  no permanent readout.
 - **Skill practice counts** show in the standalone build without a whisper.
 - **Cross-game memory.** The standalone keeps the last dream after the
   character dies. Cross-game notes were decided off at launch (proposal §8).
@@ -194,7 +197,8 @@ native suite was not certified.
    (`feat/browser-play`) until its build is in the repository.
 4. **Dream oracle:** deferred with the standalone edition. Perturb the
    dream's randomness (recommended) before it returns.
-5. **Exact Sanity display:** keep (price needs it) or show bands.
+5. **Exact Sanity display:** decided 2026-12-16, "Yes": keep it where
+   Sanity is spent (market and pact), with no permanent readout.
 6. **Direction:** let the model write market scenes within checks (next
    slice), or keep markets fixed.
 
