@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 import unittest
 from unittest.mock import patch
 
@@ -105,6 +106,34 @@ for _ in range(3):
             state = frame(key, state["serial"])
         self.assertEqual(child.wait(timeout=3), 0)
         self.assertEqual(frame()["lines"][0], "Keys:131c11")
+
+    def test_game_saves_if_the_server_dies(self):
+        # dNetHack saves on SIGHUP. Closing the PTY, as a crashed launcher's
+        # exit does, must hang the game up rather than orphan it.
+        peer = r"""
+import os, signal, sys, time
+def save(*_):
+    open(sys.argv[1], 'w').close()
+    os._exit(1)
+signal.signal(signal.SIGHUP, save)
+os.write(1, b'\x1b[HKeys:\x1b[3z')
+while True: time.sleep(.02)
+"""
+        marker = Path(self.id()).name + ".saved"
+        with patch("chaos.browser.build_atlas", return_value=(b"art", {})):
+            server = Browser(port=0)
+        self.addCleanup(lambda: Path(marker).unlink(missing_ok=True))
+        with redirect_stderr(io.StringIO()):
+            child = server.start(
+                [sys.executable, "-c", peer, marker], Path.cwd(), os.environ.copy()
+            )
+        self.addCleanup(child.wait, timeout=3)
+        self.addCleanup(lambda: child.poll() is None and child.kill())
+        self.assertNotEqual(os.getsid(child.pid), os.getsid(0))
+        time.sleep(0.3)
+        server.close()  # closes the PTY master without signalling the game
+        self.assertEqual(child.wait(timeout=3), 1)
+        self.assertTrue(Path(marker).exists())
 
     def test_private_session_delivers_each_key_once(self):
         # A real PTY peer prints one tile, then echoes exactly two keystrokes.

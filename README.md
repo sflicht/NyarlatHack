@@ -22,6 +22,7 @@ python3 -m chaos play --browser
 ```
 
 Open the full link printed in the terminal. Keep that terminal running.
+Stopping it with Ctrl-C, or losing the connection, saves your game.
 The server listens only on `127.0.0.1:8765`. The link controls your game.
 For remote play or an optional live model, see the [solo playtest guide](docs/playtest-kit.md).
 

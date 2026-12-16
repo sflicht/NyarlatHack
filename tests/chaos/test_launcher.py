@@ -51,6 +51,15 @@ if mode == 'ignore_term':
     while True: time.sleep(.02)
 if mode == 'wait':
     while True: time.sleep(.02)
+if mode == 'save_on_hup':
+    # Like dNetHack: SIGHUP saves (slowly here), other signals do not.
+    def save(*_):
+        time.sleep(float(os.environ.get('GAME_SAVE_SECONDS', '0')))
+        pathlib.Path(os.environ['GAME_MARKER'] + '.saved').touch()
+        os._exit(1)
+    signal.signal(signal.SIGHUP, save)
+    pathlib.Path(os.environ['GAME_MARKER'] + '.ready').touch()
+    while True: time.sleep(.02)
 if mode == 'director_dies':
     director, = siblings
     if parent <= 1 or os.getppid() != parent or os.getsid(director) != director:
@@ -168,6 +177,41 @@ class LauncherTests(unittest.TestCase):
             out, err = p.communicate(timeout=5)
             self.fail("game did not start: " + out + err)
         return p
+
+    def test_stopping_a_browser_game_saves_it(self):
+        # The browser binds a fixed local port; skip rather than collide.
+        import socket
+
+        with socket.socket() as probe:
+            try:
+                probe.bind(("127.0.0.1", 8765))
+            except OSError:
+                self.skipTest("127.0.0.1:8765 is in use")
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            with self.subTest(signal=sig.name):
+                saved = Path(str(self.marker) + ".saved")
+                ready = Path(str(self.marker) + ".ready")
+                for path in (saved, ready, self.marker):
+                    path.unlink(missing_ok=True)
+                p = subprocess.Popen(
+                    self.command + ["--browser"],
+                    cwd=ROOT,
+                    env=dict(self.env, GAME_MODE="save_on_hup", GAME_SAVE_SECONDS="3"),
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                )
+                self.addCleanup(lambda p=p: p.poll() is None and p.kill())
+                deadline = time.monotonic() + 10
+                while not ready.exists() and p.poll() is None:
+                    self.assertLess(time.monotonic(), deadline, "game did not start")
+                    time.sleep(0.02)
+                # The save takes longer than the terminal grace period (2 s).
+                p.send_signal(sig)
+                _, err = p.communicate(timeout=20)
+                self.assertTrue(saved.exists(), err)
+                self.assertEqual(p.returncode, -sig)
+                self.assert_reaped(self.info())
 
     def test_default_pack_fresh_private_directory_args_and_exit(self):
         args = ["-D", "-u", "name with spaces", "$(touch NEVER)", "--odd=value"]

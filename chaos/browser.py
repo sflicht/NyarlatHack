@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import errno
+import fcntl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -22,6 +23,10 @@ from .screen import COLS, ROWS, Screen
 from .tiles import build_atlas
 
 WEB = Path(__file__).with_name("web")
+
+
+def _own_terminal() -> None:
+    fcntl.ioctl(0, termios.TIOCSCTTY, 0)
 
 
 class Terminal:
@@ -197,7 +202,20 @@ class Browser(ThreadingHTTPServer):
             attrs[0] &= ~(termios.IXON | termios.IXOFF | termios.IXANY)
             attrs[3] &= ~termios.ISIG
             termios.tcsetattr(slave, termios.TCSANOW, attrs)
-            game = subprocess.Popen(argv, cwd=root, env=env, stdin=slave, stdout=slave)
+            # Its own session: a Ctrl-C in the server's terminal reaches only
+            # the launcher, which stops the game with SIGHUP so it saves.
+            # The PTY is its controlling terminal, so if the launcher dies
+            # the kernel hangs it up and dNetHack saves then too. No thread
+            # runs yet, so the pre-exec hook is safe.
+            game = subprocess.Popen(
+                argv,
+                cwd=root,
+                env=env,
+                stdin=slave,
+                stdout=slave,
+                start_new_session=True,
+                preexec_fn=_own_terminal,
+            )
         finally:
             os.close(slave)
         self.thread = Thread(target=self.serve_forever, args=(0.05,), daemon=True)

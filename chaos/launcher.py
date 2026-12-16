@@ -41,6 +41,9 @@ from .protocol import REGISTRY, parse_request
 
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 GRACE = 2.0
+# A browser game has no terminal to answer "Really quit?". dNetHack saves on
+# SIGHUP, so the launcher stops it with SIGHUP and waits for the save.
+SAVE_GRACE = 10.0
 RUN_PREFIX = "nyarlathack-"
 _SCAN_CAP = 4096
 
@@ -1062,7 +1065,7 @@ def play(args):
         if received is None:
             received, interrupted_at = sig, time.monotonic()
         if game is not None and game.poll() is None:
-            game.send_signal(sig)
+            game.send_signal(signal.SIGHUP if tiled else sig)
 
     old_handlers = {sig: signal.signal(sig, forward) for sig in SIGNALS}
     try:
@@ -1143,11 +1146,12 @@ def play(args):
                     game = subprocess.Popen(command, cwd=root, env=env)
                 # A signal can arrive inside Popen before assignment to game.
                 if received:
-                    game.send_signal(received)
+                    game.send_signal(signal.SIGHUP if tiled else received)
+                grace = SAVE_GRACE if tiled else GRACE
                 while game.poll() is None:
                     if (
                         interrupted_at is not None
-                        and time.monotonic() - interrupted_at >= GRACE
+                        and time.monotonic() - interrupted_at >= grace
                     ):
                         game.kill()
                     try:
@@ -1159,9 +1163,12 @@ def play(args):
                 if ready is not None:
                     os.close(ready)
                 if game is not None and game.poll() is None:
-                    game.terminate()
+                    if tiled:
+                        game.send_signal(signal.SIGHUP)
+                    else:
+                        game.terminate()
                     try:
-                        game.wait(timeout=GRACE)
+                        game.wait(timeout=SAVE_GRACE if tiled else GRACE)
                     except subprocess.TimeoutExpired:
                         game.kill()
                         game.wait()

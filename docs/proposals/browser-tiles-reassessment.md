@@ -176,9 +176,11 @@ native suite was not certified.
 - **Default hound differs by edition.** The standalone defaults to
   `retrace.lua`, though `retrace.md` concludes "Keep Footsteps as the
   default". The native launcher uses footsteps.
-- **Browser lifecycle.** Stopping the launcher sends SIGINT/SIGTERM and then
-  kills the game after 2 s; dNetHack saves only on SIGHUP. Fixed port 8765,
-  no `--port`. The client polls a stalled game forever with no "not
+- **Browser lifecycle.** Fixed before the PR: stopping the launcher now
+  sends the game SIGHUP, which saves, and waits up to 10 s; the game runs in
+  its own session with the PTY as its controlling terminal, so a killed
+  launcher also hangs it up and it saves. Still open: fixed port 8765, no
+  `--port`, and the client polls a stalled game forever with no "not
   responding" state.
 - **Upstream footprint.** Ten upstream files, about 140 lines, with
   multi-line logic in `wintty.c`, `weapon.c`, `tilemap.c` and `lock.c`.

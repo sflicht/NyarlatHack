@@ -36,7 +36,9 @@ with or without an author.
 Explicit terminal backends and old M1 runs default to five minutes. Override with
 `--max-runtime SECONDS`. The game can continue afterward.
 
-Save with **Save → Yes**. Keep the run directory and the matching save.
+Save with **Save → Yes**. Stopping the server (Ctrl-C, a closed SSH session
+or a killed launcher) also saves a browser game. Keep the run directory and
+the matching save.
 Resume with the same launcher and `play --browser --reuse-run-dir /path/to/run`.
 It remembers the author settings. A fresh start refuses to overwrite a save.
 
