@@ -285,27 +285,104 @@ static void observation(struct chaos_reveal *r, const char *line, long turn)
     ++r->origin_count;
 }
 
+/* The same rows the adaptive director reads (chaos/director.py), so the reason
+ * given is always something the player really did. chaos/reasons.py mirrors
+ * this for the live browser banner; test_reveal.py holds them together. */
+static void deed(struct chaos_reveal *r, const char *line)
+{
+    const char *o;
+    if (is_str(line, "event", CHAOS_EVENT_KILL)) ++r->deeds.kills;
+    else if (is_str(line, "event", CHAOS_EVENT_BACKTRACK)) ++r->deeds.returns;
+    else if (is_str(line, "event", CHAOS_EVENT_READ)) ++r->deeds.reads;
+    else if (is_str(line, "event", CHAOS_EVENT_PRAY) && is_str(line, "detail", "confirmed"))
+        ++r->deeds.prayers;
+    else if (is_str(line, "event", CHAOS_EVENT_HAUNTING)) {
+        if (is_str(line, "detail", "expired")) ++r->deeds.lost_hunts;
+        else if (is_str(line, "detail", "bound_cost") || is_str(line, "detail", "bound_trail")
+                 || is_str(line, "detail", "bound_ward") || is_str(line, "detail", "befriended"))
+            ++r->deeds.pacts;
+    } else if (is_str(line, "event", "observation") && (o = field(line, "observation"))
+               && *o == '{' && is_str(o, "stage", "notice")) {
+        if (is_str(o, "operation", "door_open")) ++r->deeds.doors;
+        else if (is_str(o, "operation", "whistling")) ++r->deeds.whistles;
+    }
+}
+
+static void times(char *buf, size_t size, const char *did, int n)
+{
+    if (n == 1) snprintf(buf, size, "you %s", did);
+    else if (n > 1) snprintf(buf, size, "you %s %d times", did, n);
+}
+
+/* An accepted market offer names what drew it; any accepted spender but the
+ * free omen starts a new count. */
+static void because(struct chaos_reveal *r, const char *line, long turn)
+{
+    struct chaos_reveal_entry *e = latest(r, CHAOS_REVEAL_WHISPER);
+    const struct chaos_reveal_deeds *d = &r->deeds;
+    const char *v = field(line, "vitals");
+    int hp = 0, max = 0, pw = 0, pwmax = 0;
+    char *b;
+    if (!is_str(line, "status", CHAOS_STATUS_ACCEPTED) || !e || e->turn != turn
+        || e->mutation == CHAOS_AMBIENT) return;
+    if (v && *v == '{') {
+        (void)get_int(v, "hp", &hp); (void)get_int(v, "hp_max", &max);
+        (void)get_int(v, "power", &pw); (void)get_int(v, "power_max", &pwmax);
+    }
+    b = e->because;
+    if (e->mutation == CHAOS_MARKET) switch (e->value) {
+    case 1: times(b, sizeof e->because, "opened a door", d->doors); break;
+    case 2:
+        if (d->whistles) times(b, sizeof e->because, "whistled", d->whistles);
+        else if (d->pacts) snprintf(b, sizeof e->because, "the hound came to your heel");
+        break;
+    case 3:
+        if (hp > 0 && 2 * hp <= max)
+            snprintf(b, sizeof e->because, "you were down to %d of %d health", hp, max);
+        else times(b, sizeof e->because, "prayed", d->prayers);
+        break;
+    case 4:
+        if (pwmax >= 6 && 3 * pw <= pwmax)
+            snprintf(b, sizeof e->because, "you were down to %d of %d power", pw, pwmax);
+        else times(b, sizeof e->because, "read", d->reads);
+        break;
+    case 5:
+        if (d->kills == 1) snprintf(b, sizeof e->because, "you killed something");
+        else if (d->kills) snprintf(b, sizeof e->because, "you killed %d creatures", d->kills);
+        break;
+    case 6:
+        if (d->returns) times(b, sizeof e->because, "doubled back", d->returns);
+        else if (d->lost_hunts) snprintf(b, sizeof e->because, "a hound lost your trail");
+        break;
+    case 7: snprintf(b, sizeof e->because, "you had paid it twice"); break;
+    }
+    memset(&r->deeds, 0, sizeof r->deeds);
+}
+
 void chaos_reveal_event_line(struct chaos_reveal *r, const char *line)
 {
     long turn = 0;
     struct chaos_reveal_entry *e;
     (void)get_long(line, "turn", &turn);
+    deed(r, line);
     if (is_str(line, "event", CHAOS_EVENT_SESSION) && is_str(line, "detail", "new")) {
         /* A fresh game starts its own record; never inherit another game's rows. */
         r->count = r->overflow = r->rejected = 0;
         r->origin_count = 0;
         r->haunt_budget_seen = 0;
         r->last_why[0] = 0;
+        memset(&r->deeds, 0, sizeof r->deeds);
     } else if (is_str(line, "event", CHAOS_EVENT_SAFE_POINT)) {
         if (!get_str(line, "detail", r->last_why, sizeof r->last_why)) r->last_why[0] = 0;
     } else if (is_str(line, "event", CHAOS_EVENT_ACK)) {
         ack(r, line, turn);
+        because(r, line, turn);
     } else if (is_str(line, "event", CHAOS_EVENT_APPLY)
                && is_str(line, "phase", CHAOS_PHASE_RESULT)) {
         e = latest(r, CHAOS_REVEAL_WHISPER);
         if (!e || e->mutation != CHAOS_MARKET || e->turn != turn || e->ended) return;
         if (is_str(line, "detail", "market:accepted") && e->value < 7) e->actual = -4;
-        else if (is_str(line, "detail", "market:collected") && e->value == 7) e->actual = 8;
+        else if (is_str(line, "detail", "market:collected") && e->value == 7) e->actual = 4;
         else if (is_str(line, "detail", "market:declined")) e->actual = 0;
         else if (is_str(line, "detail", "market:unavailable")) { e->ended = 1; return; }
         else return;
@@ -539,6 +616,7 @@ static void whisper(const struct chaos_reveal_entry *e, chaos_reveal_emit emit, 
             "tailor", "cobbler", "child"
         };
         out(emit, arg, "    Night Market: %s.", stalls[e->value > 0 && e->value <= 7 ? e->value : 0]);
+        if (e->because[0]) out(emit, arg, "    It came because %s.", e->because);
         if (!e->uses) out(emit, arg, e->ended ? "    No offer was available." : "    No decision recorded.");
         else if (e->actual) out(emit, arg, "    You traded. Sanity %+d.", e->actual);
         else out(emit, arg, "    You walked away. No Sanity changed hands.");

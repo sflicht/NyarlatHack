@@ -17,12 +17,13 @@ from threading import Lock, Thread
 import time
 from typing import cast
 
-from . import chronicle
+from . import chronicle, reasons
 from .ordinary_start import BROWSER_OPTIONS
 from .screen import COLS, ROWS, Screen
 from .tiles import build_atlas
 
 WEB = Path(__file__).with_name("web")
+QUESTION = 6  # controls.js uses the same request kinds
 
 
 def _own_terminal() -> None:
@@ -41,14 +42,30 @@ class Terminal:
         self.serial = 0
         self.ended = False
 
-    def _chronicle(self) -> str | None:
+    def _market(self) -> dict | None:
+        """Why this stall came and what the player has, while they choose."""
+        s = self.screen
+        if self.run is None or not s.ready or s.input != QUESTION:
+            return None
+        if " Sanity" not in s.line(0):
+            return None
+        try:
+            with open(Path(self.run) / "events.jsonl", encoding="utf-8") as rows:
+                return reasons.open_offer(rows)
+        except (OSError, UnicodeDecodeError, KeyError, IndexError, TypeError):
+            return None  # The question on screen is enough to play by.
+
+    def _chronicle(self) -> dict | None:
         # A save isn't an ending. Only offer the engine's finished reveal.
         if not self.ended or self.run is None:
             return None
         try:
             report = chronicle.load(Path(self.run))
             chronicle.attach_character(report, self.root / "xlogfile")
-            return chronicle.render_html(report)
+            return dict(
+                page=chronicle.render_html(report),
+                entries=[[e.heading, e.details] for e in report.entries],
+            )
         except chronicle.ChronicleError:
             return None
 
@@ -102,6 +119,7 @@ class Terminal:
                     ended=self.ended,
                     ready=s.ready,
                     echo=s.echo if waiting else None,
+                    market=self._market() if waiting else None,
                     input=s.input if waiting else 0,
                     arg=s.arg if waiting else 0,
                     chronicle=self._chronicle(),

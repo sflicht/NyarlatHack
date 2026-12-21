@@ -25,7 +25,11 @@ void chaos_event(const char *ev, const char *phase, const char *detail) {
 }
 char yn_function(const char *question, const char *choices, CHAR_P def) {
     assert(def == 'n' && !strcmp(choices,"yn"));
-    assert(strstr(question,"4 Sanity") || strstr(question,"8 Sanity"));
+    char purse[24];
+    /* Every price is shown against what the player has. */
+    snprintf(purse, sizeof purse, "%d Sanity", u.usanity);
+    assert(strstr(question,purse));
+    assert(strstr(question,"Pay 4 of your ") || strstr(question,"Take back 4 "));
     ++prompts;
     return answer;
 }

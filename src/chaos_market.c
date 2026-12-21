@@ -16,19 +16,20 @@ static void receipt(const char *detail)
 void chaos_market(int stall)
 {
     const char *scene, *question;
+    char prompt[BUFSZ];
     long *timer = 0, duration = 0;
     int heal = 0;
 
     switch (stall) {
     case 1:
         scene = "A locksmith offers you an eye that fits every keyhole.";
-        question = "Pay 4 Sanity for 180 turns of automatic searching?";
+        question = "for 180 turns of automatic searching?";
         timer = &HSearching;
         duration = 180;
         break;
     case 2:
         scene = "A bird seller whistles. Every cage answers, even the empty ones.";
-        question = "Pay 4 Sanity to sense monsters for 40 turns?";
+        question = "to sense monsters for 40 turns?";
         timer = &HDetect_monsters;
         duration = 40;
         break;
@@ -37,34 +38,34 @@ void chaos_market(int stall)
         heal = Upolyd ? u.mhmax - u.mh : u.uhpmax - u.uhp;
         if (heal > 0) {
             if (heal > 20) heal = 20;
-            question = "Pay 4 Sanity to heal up to 20 HP before any bonuses?";
+            question = "to heal up to 20 HP before any bonuses?";
         } else {
             timer = &HRegeneration;
             duration = 60;
-            question = "Pay 4 Sanity for 60 turns of regeneration?";
+            question = "for 60 turns of regeneration?";
         }
         break;
     case 4:
         scene = "A lamplighter trims the wick of your shadow.";
-        question = "Pay 4 Sanity for 80 turns of faster energy recovery?";
+        question = "for 80 turns of faster energy recovery?";
         timer = &HEnergy_regeneration;
         duration = 80;
         break;
     case 5:
         scene = "A tailor takes your measure a pace to your left.";
-        question = "Pay 4 Sanity for 50 turns of displacement?";
+        question = "for 50 turns of displacement?";
         timer = &HDisplaced;
         duration = 50;
         break;
     case 6:
         scene = "A cobbler is selling the steps you took twice.";
-        question = "Pay 4 Sanity for 40 turns of speed?";
+        question = "for 40 turns of speed?";
         timer = &HFast;
         duration = 40;
         break;
     case 7:
         scene = "The stalls are shuttered. A child holds out your voice.";
-        question = "Regain 4 Sanity and alert the monsters on this floor?";
+        question = "to alert the monsters on this floor?";
         break;
     default:
         return;
@@ -83,7 +84,10 @@ void chaos_market(int stall)
         return;
     }
     pline("%s", scene);
-    if (yn_function(question, "yn", 'n') != 'y') {
+    /* The price means nothing without the purse. */
+    if (stall == 7) Sprintf(prompt, "You have %d Sanity. Take back 4 %s", u.usanity, question);
+    else Sprintf(prompt, "Pay 4 of your %d Sanity %s", u.usanity, question);
+    if (yn_function(prompt, "yn", 'n') != 'y') {
         pline("You wake with your hands in your pockets.");
         receipt("market:declined");
         return;

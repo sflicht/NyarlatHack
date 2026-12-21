@@ -536,8 +536,10 @@ function echoNotice(input,arg,turn) {
   band.replaceChildren();
   const [,y,fee,sanity,effects]=frame.echo || [];
   if (frame.journal) journal=frame.journal;
-  $('memories').hidden=!journal && !frame.market && !frame.vision;
-  $('memories').disabled=!frame.market && (input!==COMMAND || !!arg);
+  // Only the standalone edition keeps a journal. The native banner says enough.
+  const kept=frame.market?.trades!=null;
+  $('memories').hidden=!journal && !kept && !frame.vision;
+  $('memories').disabled=!kept && (input!==COMMAND || !!arg);
   const talk=input===COMMAND && !arg && y;
   const signs=['Whistles can confuse','Doors resist','Hunger quickens','Wards weaken']
     .filter((_,i)=>effects & (1<<i));
@@ -546,10 +548,10 @@ function echoNotice(input,arg,turn) {
     const details=document.createElement('div');
     const title=document.createElement('strong');
     title.textContent='Night Market';
-    details.append(title,' · The '+name+' · '+sanity+' Sanity');
+    details.append(title,' · The '+name+' · '+(collect?'4 to add to ':'4 of ')+sanity+' Sanity');
     const hint=document.createElement('small');
-    if (collect) hint.textContent='You paid for '+trades+' bargains. Now you can buy back your voice.';
-    else if (reason) hint.textContent=reason+'.';
+    if (collect && trades) hint.textContent='You paid for '+trades+' bargains. Now you can buy back your voice.';
+    else if (reason) hint.textContent='It came because '+reason+'.';
     const reply=frame.vision?.reply;
     if (!textView && distortions.checked && frame.vision?.turn===turn && reply?.stall===name)
       hint.textContent='In the dream, you said '+(reply.yes?'yes.':'no.');

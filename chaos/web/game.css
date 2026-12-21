@@ -168,6 +168,8 @@ dialog::backdrop {background:#05080ccd}
 #loading h2 {font-size:clamp(27px,4vw,40px)}
 #loading h2+p {font:16px system-ui;color:var(--muted)}
 #loading p:empty {display:none}
+#loading .story {max-width:560px;margin:0;padding:0;list-style:none;text-align:left;display:grid;gap:14px;font:15px/1.5 system-ui;color:var(--muted)}
+#loading .story strong {display:block;color:#f6e4c3;font-weight:600}
 #loading pre {text-align:left;max-width:min(640px,94vw);max-height:55dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:16px/1.6 system-ui;color:var(--paper)}
 #loading summary {cursor:pointer;color:var(--gold);padding:.65rem}
 #loading a {color:var(--gold)}

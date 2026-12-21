@@ -1,18 +1,22 @@
 """Public TTY data only. No replay, run directory or live model needed."""
 
 from contextlib import closing, redirect_stderr
+import gzip
 from http.client import HTTPConnection
 import io
 import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import time
 import unittest
 from unittest.mock import patch
 
 from chaos.browser import WEB, Browser
 from chaos.screen import Screen
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class TileScreenTests(unittest.TestCase):
@@ -134,6 +138,60 @@ while True: time.sleep(.02)
         server.close()  # closes the PTY master without signalling the game
         self.assertEqual(child.wait(timeout=3), 1)
         self.assertTrue(Path(marker).exists())
+
+    def test_market_banner_and_ending_come_from_the_run(self):
+        # A peer asks the market's question over a real game's records, then
+        # exits. The page gets the reason and purse, then the whole story.
+        saved = ROOT / "docs/measurements/playtests/samurai"
+        rows = gzip.decompress((saved / "events.jsonl.gz").read_bytes())
+        rows = rows.splitlines(keepends=True)
+        asked = next(
+            i for i, row in enumerate(rows, 1) if b'"mutation":"night_market"' in row
+        )
+        peer = r"""
+import os, tty
+tty.setraw(0)
+ask = b'\x1b[H\x1b[KPay 4 of your 100 Sanity for 50 turns? [yn] (n) \x1b[4;%d;0z\x1b[3z'
+os.write(1, ask % 6)
+os.read(0, 1)
+os.write(1, ask % 1)
+os.read(0, 1)
+"""
+        run = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        events = run / "events.jsonl"
+        events.write_bytes(b"".join(rows[:asked]))
+        with patch("chaos.browser.build_atlas", return_value=(b"art", {"t29": 1})):
+            server = Browser(port=0)
+        self.addCleanup(server.close)
+        env = os.environ | {"NYARLATHACK_RUN_DIR": str(run)}
+        with redirect_stderr(io.StringIO()):
+            child = server.start([sys.executable, "-c", peer], Path.cwd(), env)
+        self.addCleanup(child.wait, timeout=3)
+        self.addCleanup(child.kill)
+
+        def frame(key=b""):
+            serial = str(server.terminal.serial)
+            for _ in range(20):
+                state = json.loads(server.terminal.frame(serial, key))
+                if state["ready"] or state["ended"]:
+                    return state
+                key = b""
+            self.fail("PTY did not reach the next input boundary")
+
+        offer = dict(name="tailor", sanity=100, collect=False)
+        offer["reason"] = "you killed 9 creatures"
+        self.assertEqual(frame()["market"], offer)
+        self.assertIsNone(frame(b"n")["market"])  # a command, not the question
+        events.write_bytes(b"".join(rows))
+        record = (saved / "reveal.json").read_bytes()
+        (run / "reveal.json").write_bytes(record)
+        final = frame(b"q")
+        self.assertTrue(final["ended"])
+        story = final["chronicle"]["entries"]
+        self.assertEqual(len(story), 6)
+        self.assertIn("after you doubled back: a haunting", story[1][0])
+        self.assertIn("Night Market: tailor.", story[2][1])
+        self.assertIn("<html", final["chronicle"]["page"])
 
     def test_private_session_delivers_each_key_once(self):
         # A real PTY peer prints one tile, then echoes exactly two keystrokes.
