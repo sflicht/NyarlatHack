@@ -137,6 +137,92 @@ static int admission(const char *which, int prefixed) {
  printf("mode=%s spent=%d spawns=%d trials=%d rng_count=%d next_draw=%d seq=%ld\n",mode,u.chaos.spent,spawns,trials,count,next,seq);
  close(dir);return 0;
 }
+/* Use the actual admitted jackal, with a scripted answer at the window port. */
+static int questions;
+static char reply(const char *query,const char *choices,CHAR_P def) {
+ assert(query && *query && choices && strchr(choices,'y') && def=='n');
+ assert(strstr(query,questions && ismode("sign-real")?"Elder Sign":
+                     questions && ismode("trail")?"free":"2 Sanity"));
+ return ++questions==1?'n':'y';
+}
+static int parley(const char *which) {
+ struct chaos_haunt_state *h=&u.haunt,before;
+ struct monst *m,*pet;
+ int draw,sanity;
+ admission("valid",0);mode=which;
+ ABASE(A_CON)=10;u.uhprolled=u.uhpmax; /* change_usanity recalculates HP. */
+ m=fmon;assert(m && chaos_haunt_is_hound(m));m->msleeping=0;
+ pet=__real_makemon(&mons[PM_LITTLE_DOG],u.ux-1,u.uy,MM_NOGROUP|MM_NOWAIT|NO_MINVENT|MM_EDOG);
+ assert(pet);initedog(pet);
+ windowprocs.win_yn_function=reply;
+ before=*h;draw=test_rng_begin();
+ ABASE(A_CHA)=3;assert(chaos_haunt_parley(NULL)==MOVE_CANCELLED);ABASE(A_CHA)=12;
+ u.usanity=51;assert(chaos_haunt_parley(NULL)==MOVE_CANCELLED && u.usanity==51);u.usanity=100;
+ assert(chaos_haunt_parley(pet)==-1 && chaos_haunt_parley(m)==-1); /* hound too far */
+ h->active=0;assert(chaos_haunt_parley(NULL)==-1);h->active=1;
+ h->until=moves;assert(chaos_haunt_parley(NULL)==-1);h->until=before.until;
+ ++u.uz.dlevel;assert(chaos_haunt_parley(NULL)==-1);--u.uz.dlevel;
+ HHallucination=1;assert(chaos_haunt_parley(NULL)==-1);HHallucination=0;
+ Blinded=1;assert(chaos_haunt_parley(NULL)==-1);Blinded=0;
+ u.uswallow=1;assert(chaos_haunt_parley(NULL)==-1);u.uswallow=0;
+ m->mcanmove=0;assert(chaos_haunt_parley(NULL)==-1);m->mcanmove=1;
+ m->msleeping=1;assert(chaos_haunt_parley(NULL)==-1);m->msleeping=0;
+ m->mpeaceful=1;assert(chaos_haunt_parley(NULL)==-1);m->mpeaceful=0;
+ viz_array[m->my][m->mx]=0;assert(chaos_haunt_parley(NULL)==-1);
+ viz_array[m->my][m->mx]=IN_SIGHT|COULD_SEE;
+ assert(!questions && chaos_haunt_parley(NULL)==MOVE_CANCELLED);
+ assert(questions==1 && !memcmp(&before,h,sizeof before));
+ assert(u.usanity==100 && chaos_haunt_is_hound(m));
+ test_rng_unchanged(draw);
+
+ /* Mirror the command loop: step, record, advance time, ask.
+  * A refused offer and inventory do not advance time or replace a step. */
+ if (ismode("trail")) {
+  ++moves;
+  flags.move=MOVE_CANCELLED;
+  chaos_haunt_tick(-1);
+  assert(h->last_turn==moves-1);
+  flags.move=MOVE_STANDARD;
+  ++u.uy;
+  chaos_haunt_tick(-1);
+  ++moves;
+  flags.move=MOVE_INSTANT;
+  chaos_haunt_tick(-1);
+  assert(h->last_turn==moves-1);
+  flags.move=MOVE_STANDARD;
+  --u.uy;
+  chaos_haunt_tick(-1);
+  ++moves;
+ } else {
+ /* A return on the first turn still borrows a pre-hunt footprint. */
+ if(ismode("early"))h->history[h->count-1].x++;
+ else {++moves;chaos_haunt_tick(-1);}
+ ++moves;chaos_haunt_tick(-1);
+ }
+ if(!strncmp(which,"sign-",5)) {
+  struct engr *ep;
+  make_engr_at(u.ux,u.uy,"",moves+ismode("sign-future"),DUST);
+  ep=engr_at(u.ux,u.uy);assert(ep);
+  ep->ward_type=DUST;ep->halu_ward=ismode("sign-false");
+  ep->ward_id=ep->halu_ward?CERULEAN_SIGN:ELDER_SIGN;
+  ep->complete_wards=!ismode("sign-partial");
+ }
+ remove_monster(m->mx,m->my);place_monster(m,u.ux+1,u.uy);
+ if(ismode("floor"))u.usanity=52;
+ if(ismode("trail"))u.usanity=51; /* A free pact is still possible below the cutoff. */
+ if(ismode("ordinary")) {
+  assert(tamedog(m,NULL) && chaos_haunt_parley(NULL)==-1);
+  chaos_haunt_tick(-1);
+ } else assert(chaos_haunt_parley(ismode("trail")?m:NULL)==MOVE_STANDARD);
+ assert(!h->active && h->checked && m->mtame && m->mpeaceful && get_mx(m,MX_EDOG));
+ sanity=u.usanity;
+ ++moves;chaos_haunt_tick(-1);
+ assert(chaos_haunt_parley(NULL)==-1 && chaos_haunt_parley(m)==-1);
+ assert(questions==(ismode("ordinary")?1:2));
+ assert(u.usanity==sanity && u.chaos.spent==2 && pet->mtame);
+ printf("parley sanity=%d\n",sanity);
+ return 0;
+}
 /* #165 recorded rule: first come, first served, no reservation. The real
  * haunt tick and the real production next-use safe-point admission share
  * u.chaos; whichever is admitted first spends it and the other fails closed
@@ -219,6 +305,7 @@ int main(int argc,char **argv) {
   return admission(argv[2],argc==4);
  }
  if(argc==3 && !strcmp(argv[1],"--fcfs"))return fcfs(argv[2]);
+ if(argc==3 && !strcmp(argv[1],"--parley"))return parley(argv[2]);
  memset(&u,0,sizeof u);init_gods();
  urace.malenum=PM_HUMAN;urole.malenum=PM_WIZARD;
  u.umonnum=u.umonster=PM_HUMAN;youmonst.data=&mons[PM_HUMAN];

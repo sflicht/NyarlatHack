@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>NyarlatHack</title>
+  <link rel="stylesheet" href="/game.css">
+  <script src="/game.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 24Q24 2 45 24Q24 46 3 24Z M24 2V9 M24 39V46 M8 8L13 13 M35 35L40 40 M40 8L35 13 M13 35L8 40"/><circle cx="24" cy="24" r="9"/><path fill="currentColor" d="M24 18L27 24L24 30L21 24Z"/></svg>NyarlatHack</h1>
+      <div id="where"></div>
+      <nav hidden>
+        <button id="memories" hidden>Echoes</button>
+        <button id="view" title="Switch between the tiled map and terminal">Text</button>
+        <button id="keys">Keys</button>
+        <button data-key="S" id="save" title="Save and leave. Reopen here to resume.">Save</button>
+      </nav>
+    </header>
+    <section id="entry" hidden>
+      <canvas id="scene" width="224" height="100" aria-hidden="true"></canvas>
+      <form id="newGame" hidden>
+        <div id="saves" hidden></div>
+        <div id="identity">
+          <label>Name<input id="heroName" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="20"
+            pattern="[A-Za-z][A-Za-z0-9_]{0,19}" title="Start with a letter. Use letters, numbers or underscores." placeholder="Rook"></label>
+          <label>Pet preference<select id="pet">
+            <option value="">Role default</option><option value="dog" selected>Dog</option>
+            <option value="cat">Cat</option><option value="none">No pet</option>
+          </select></label>
+        </div>
+        <button class="primary" value="custom">Choose a role</button>
+        <button value="quick">Quick start · Human troubadour</button>
+        <button value="random">Random character</button>
+      </form>
+      <section id="creation" hidden>
+        <div id="origin"></div>
+        <h2 id="stage" tabindex="-1"></h2>
+        <div id="choices"></div>
+        <div id="alternatives"></div>
+      </section>
+    </section>
+    <section id="loading" role="status">
+      <p>Loading dungeon…</p>
+    </section>
+    <section id="play" hidden>
+      <div id="world">
+        <canvas id="map" aria-label="Dungeon map. Tap to take one step in that direction."></canvas>
+        <div id="travel" hidden></div>
+        <div id="echo" hidden></div>
+        <div id="message" role="status">Opening the game…</div>
+        <div id="panel" hidden></div>
+        <pre id="terminal" hidden></pre>
+      </div>
+      <aside>
+        <div id="stats"></div>
+        <div id="actions"></div>
+        <div id="pad" aria-label="Move one step"></div>
+        <div id="prompt"></div>
+        <form id="answer" hidden>
+          <input aria-label="Your answer" maxlength="72" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done">
+          <button class="primary">Enter</button>
+        </form>
+      </aside>
+    </section>
+    <dialog id="history" aria-label="Echoes">
+      <div class="row"><h2>Echoes</h2><button id="closeHistory">Close</button></div>
+      <p id="condition"></p>
+      <section id="vision" hidden>
+        <h3>Borrow the next 64 turns</h3>
+        <p id="price"></p>
+        <button class="primary" id="foresee">Spend my dream</button>
+      </section>
+      <ol id="entries"></ol>
+    </dialog>
+    <dialog id="commands" aria-label="Commands">
+      <div class="row"><h2 id="commandTitle">Commands</h2><button id="reset" hidden>Reset</button><button id="count">Count</button><button id="close">Close</button></div>
+      <div id="editor" hidden>
+        <p>Pick a slot, then a command.</p>
+        <div id="slots"></div>
+      </div>
+      <input id="search" type="search" placeholder="Search by name or action" aria-label="Search commands" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go">
+      <div id="tabs"></div>
+      <div id="suggestions" aria-label="Suggested commands"></div>
+      <div id="results"></div>
+      <form id="repeat" hidden>
+        <label for="amount">How many times?</label>
+        <input id="amount" type="number" inputmode="numeric" min="1" max="200" value="10" required>
+        <button class="primary">Choose action</button>
+      </form>
+    </dialog>
+    <dialog id="keyboard">
+      <div class="row"><strong>Game keys</strong><button id="dismiss">Close</button></div>
+      <div id="letters"></div>
+      <label id="distort"><input type="checkbox" id="distortions" checked> Dream distortions</label>
+      <p>Tap to step. Hold a tile until it lights up, then release to travel. Drag to pan and pinch to zoom. Tap your character to look underfoot. Use Edit to change quick actions. Find the stairs down (&gt;). Pets are marked in blue. Press <kbd>#</kbd> for commands. Use the arrows or <kbd>yuhjklbn</kbd> to move, <kbd>.</kbd> to wait and <kbd>?</kbd> for game help.</p>
+    </dialog>
+    <div id="error" role="alert" hidden></div>
+  </main>
+</body>
+</html>

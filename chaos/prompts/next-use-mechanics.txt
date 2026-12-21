@@ -1,5 +1,5 @@
 Next-use mechanics guide v1 (trusted instructions, not public history)
-SOURCE revision: 8288162be57ed3ab1c556b87f1812cff1d854da7.
+SOURCE revision: 18342438d8ec6574def18983fc11306209010c26.
 Exact referenced file hashes: next-use-mechanics-sources.json. The builder checks
 these before transport; source drift requires review, not a silently newer guide.
 LEGAL means representation bounds; SOURCE means native semantics; MEASURED and
@@ -15,11 +15,8 @@ play distribution. src/attrib.c:change_usanity adds delta, floors at zero and
 caps at 100, with the no-madness negative-delta floor min(start,50) when below
 50. change_uinsight returns while veiled; otherwise it adds delta and floors
 at zero with no explicit upper cap. The veil is NOT disclosed to the author.
-MEASURED: none in this slice. UNKNOWN: ordinary Sanity/Insight distributions,
-veil-lift timing, and useful early-game Insight thresholds. An Insight >500
-condition in the separate curio interface was legal but potentially irrelevant
-early, not a typical value. Do not transplant that condition into this callback:
-Sanity/Insight are public authoring background only, not runtime callback fields.
+UNKNOWN: typical Sanity, Insight and veil timing. Do not infer typical
+values from legal bounds or curio examples.
 
 W/F capabilities — only supplied operations may be admitted
 LEGAL: source 1..4096 bytes; response <=8192; state 0..3; age 0..299;
@@ -33,8 +30,7 @@ Only a delivered W manifestation establishes own_witnessed=W
 (chaos_next_use_on_manifestation). Admission or private application is not witness.
 Production currently supplies both counts as zero at installation
 (src/chaos_next_use_safe.c:chaos_next_use_safe_try); they are not current-game
-observation totals. Do not infer observed frequencies from them. Nonzero count
-inputs in component fixtures are not evidence of nonzero production history.
+observation totals. Deep milestones can fund later effects. The engine checks budget before warning.
 
 SOURCE: schema_envelope in src/chaos_next_use.c: TTL=100, 300 for repaired
 programs 2-3 (effect only); cost=families (WF costs 2); canonical order W,F.

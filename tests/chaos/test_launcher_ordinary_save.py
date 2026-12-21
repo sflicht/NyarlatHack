@@ -120,6 +120,19 @@ class OrdinarySaveRefusalTests(unittest.TestCase):
         self.assertIn("  " + command + "\n", result.stderr)
         self.assertIn("mv " + shlex.quote(str(self.save)), result.stderr)
 
+    def test_browser_finds_its_run_beside_the_save_without_launching(self):
+        owner = self.make_run().rename(self.root / "nyarlathack-browser")
+        self.make_run("nyarlathack-unrelated")
+        self.write_save()
+        before = _snapshot(self.path)
+        result = self.run_cli("--browser")
+        self.assert_refused(result, before)
+        self.assertIn(
+            "--browser --game-root " + shlex.quote(str(self.root)), result.stderr
+        )
+        self.assertIn("--reuse-run-dir " + shlex.quote(str(owner)), result.stderr)
+        self.assertNotIn("nyarlathack-unrelated", result.stderr)
+
     def test_refusal_without_owning_run_explains_how_to_start_fresh(self):
         ended = self.make_run("nyarlathack-ended")
         with (ended / "events.jsonl").open("a") as f:

@@ -29,6 +29,10 @@ SPECIAL = {
     "tty_putstr_rendered",
     "tty_putstr_core",
     "tty_chaos_echo",
+    "TTY_REQUEST",
+    "TTY_MORE",
+    "tty_request_kind",
+    "tty_request_arg",
 }
 TOKEN = re.compile(
     r"(?P<space>[^\S\n]+)|(?P<nl>\n)|(?P<comment>/\*.*?\*/|//[^\n]*)|"

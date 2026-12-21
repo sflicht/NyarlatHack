@@ -366,7 +366,7 @@ class Mailbox:
                 os.unlink(name)
 
 
-def eligible(state, ordinary_food=False):
+def eligible(state, ordinary_food=False, *, market=False):
     if state.ended or state.latest is None:
         return []
     e = state.latest
@@ -377,6 +377,7 @@ def eligible(state, ordinary_food=False):
         if cost <= e["budget"]
         and e["sanity"] <= sanity
         and name not in state.active
+        and (name != "night_market" or market)
         and (not MUTATIONS[name]["ordinary_food"] or ordinary_food)
         and (
             name != "ambient"
@@ -441,7 +442,7 @@ class RandomBackend:
 
 
 class OrdinaryBackend:
-    """#1 M1, the default whisper path of `chaos play --ordinary`.
+    """#1 M1, retained for games that recorded this seeded menu.
 
     Sam 2026-09-30: the DL1 arrival safe point gets the arrival omen exactly as
     the ambient pack sends it (id 1, safe 1, cost 0) and nothing mechanical,
@@ -485,6 +486,214 @@ class OrdinaryBackend:
         rng = RandomBackend(0, self.ordinary_food)
         rng.rng = random.Random("m1:%d:%d:%d" % (self.seed, ident, at))
         return rng.pick(options, ident, at)
+
+
+class AdaptiveBackend(OrdinaryBackend):
+    """An offline offer from public actions since the last mechanical ACK.
+
+    The director rebuilds all its evidence from the event log on restore.
+    Neither the model summary nor the next-use episode projection changes.
+    """
+
+    DURATIONS = {
+        "night_market": 0,
+        "ward_efficacy": 45,
+        "hunger_rate": 35,
+        "door_reluctance": 150,
+    }
+
+    def __init__(self, seed=0, ordinary_food=True):
+        super().__init__(seed, ordinary_food)
+        self.ready_entry = 2
+        self.ready_turn = 0
+        self.last_offer = self.trades = 0
+        self.awaiting_trade = None
+        self.hunting = False
+        self._clear_actions()
+
+    def _clear_actions(self):
+        self.cues = {}  # stalls in the order they first qualified this interval
+        self.attacks = self.prayers = 0
+        self.food_turn = self.door_turn = None
+        self.root = None
+
+    def _observe_action(self, e):
+        # The episode parser has already checked each row's enums. Only link
+        # a heard whistle or noticed door to its own completed action.
+        o = e["observation"]
+        op, stage = o["operation"], o["stage"]
+        key = (op, e["turn"], e["safe"])
+        if stage == "started":
+            self.root = (key, e["seq"])
+            self.noticed = False
+            return
+        if self.root != (key, o["root_seq"]):
+            self.root = None
+            return
+        if stage == "notice" and not self.noticed:
+            self.noticed = True
+            return
+        self.root = None
+        if stage != "completed" or not self.noticed:
+            return
+        if op == "whistling":
+            self.cues[2] = e["seq"]
+        elif op == "door_open" and self.door_turn != e["turn"]:
+            if self.door_turn is not None:
+                self.cues[1] = e["seq"]
+            self.door_turn = e["turn"]
+
+    def observe(self, e, entries):
+        if e["v"] == 4:
+            self._observe_action(e)
+            return
+        if e["v"] != 3:
+            return
+        event, phase, detail = e["event"], e["phase"], e["detail"]
+        if event in ("level_leave", "level_enter", "session", "death"):
+            self.root = None
+        if event == "ack" and e["status"] == "accepted" and e["mutation"] != "ambient":
+            self._clear_actions()
+            self.ready_entry = entries + 2
+            self.ready_turn = e["turn"] + 150
+            self.awaiting_trade = None
+            if e["mutation"] == "night_market":
+                self.last_offer = e["value"]
+                self.awaiting_trade = e["id"]
+        elif (
+            event == "apply"
+            and phase == "result"
+            and e["last_id"] == self.awaiting_trade
+        ):
+            # Admission spends cruelty even if the player later declines.
+            # Only one actual trade per admitted offer earns a collection.
+            if detail == "market:accepted" and self.last_offer != 7:
+                self.trades += 1
+            elif detail == "market:collected" and self.last_offer == 7:
+                self.trades = 0
+            elif detail not in ("market:declined", "market:unavailable"):
+                return
+            self.awaiting_trade = None
+        elif event == "pray" and phase == "attempt" and detail == "confirmed":
+            self.prayers += 1
+            self.cues[3] = e["seq"]
+        elif event == "kill" and phase == "attempt":
+            self.attacks += 1
+            if self.attacks >= 3:
+                self.cues[5] = e["seq"]
+        elif event == "read" and phase == "attempt":
+            self.cues[4] = e["seq"]
+        elif event == "eat" and phase == "attempt":
+            self.food_turn = e["turn"]
+        elif event == "backtrack" and phase == "result":
+            self.cues[6] = e["seq"]
+        elif event == "haunting" and phase == "result":
+            if detail == "accepted":
+                self.hunting = True
+                return
+            if not self.hunting:
+                return
+            if detail == "expired":
+                self.cues[6] = e["seq"]
+            elif detail in ("bound_cost", "bound_ward", "bound_trail", "befriended"):
+                self.cues[2] = e["seq"]
+            elif detail != "killed":
+                return
+            self.hunting = False
+
+    def _offers(self, sanity, vitals):
+        # The child returns 4 Sanity (Sam, 2026-12-15), never above 100.
+        if self.trades >= 2 and sanity <= 96:
+            yield 7
+        if sanity < 54:
+            return
+        if vitals and 0 < 2 * vitals["hp"] <= vitals["hp_max"]:
+            yield 3
+        if (
+            vitals
+            and vitals["power_max"] >= 6
+            and 3 * vitals["power"] <= vitals["power_max"]
+        ):
+            yield 4
+        # Repeating a habit cannot bury something newly learned.
+        yield from reversed(self.cues)
+
+    def menu(self, state):
+        e = state.latest
+        if (
+            not e
+            or e["v"] != 3
+            or state.ended
+            or state.level_entries < self.ready_entry
+            or e["turn"] < self.ready_turn
+        ):
+            return {}
+        options = eligible(state, self.ordinary_food, market=True)
+        vitals = e.get("vitals")
+        if "night_market" in options:
+            for offer in self._offers(e["sanity"], vitals):
+                if offer != self.last_offer:
+                    return {"night_market": [offer]}
+        if "ward_efficacy" in options and self.prayers >= 2:
+            return {"ward_efficacy": [50]}
+        if (
+            "hunger_rate" in options
+            and self.food_turn is not None
+            and e["turn"] - self.food_turn <= 150
+            and vitals
+            and 2 * vitals["hp"] > vitals["hp_max"]
+        ):
+            return {"hunger_rate": [2]}
+        if "door_reluctance" in options and 1 in self.cues:
+            return {"door_reluctance": [50]}
+        return {}
+
+    def choose(self, state, ident, at):
+        menu = self.menu(state)
+        if not menu:
+            return None
+        name, values = next(iter(menu.items()))
+        return dict(
+            v=REQUEST_VERSION,
+            id=ident,
+            at=at,
+            mutation=name,
+            value=values[0],
+            duration=self.DURATIONS[name],
+            telegraph=REGISTRY[name][2],
+        )
+
+
+def ingest_live(state, backend, event):
+    """Consume an EventReader row. Observation rows never update ACK state."""
+    observation = event["event"] == "observation"
+    if not observation:
+        state.ingest(event)
+    if isinstance(backend, AdaptiveBackend):
+        backend.observe(event, state.level_entries)
+    return not observation
+
+
+def choose_live(state, backend, last_choice):
+    """One proposal per safe index. A quiet adaptive decision leaves it open."""
+    if isinstance(backend, OrdinaryBackend):
+        omen = backend.next(state)
+        if omen:
+            return omen, last_choice
+    if not state.latest or last_choice == state.safe:
+        return None, last_choice
+    adaptive = isinstance(backend, AdaptiveBackend)
+    if not adaptive and not eligible(state, getattr(backend, "ordinary_food", False)):
+        return None, last_choice
+    request = backend.choose(state, state.last_id + 1, state.safe + 1)
+    return request, state.safe if request or not adaptive else last_choice
+
+
+def default_submissions(backend):
+    if isinstance(backend, ScheduleBackend):
+        # A checked replay can contain more admissions than a live poller allows.
+        return max(12, len(backend.requests))
+    return 48 if isinstance(backend, AdaptiveBackend) else 12
 
 
 class ScheduleBackend:
@@ -608,9 +817,11 @@ def run(
     poll=0.25,
     max_events=DEFAULT_EVENTS,
     max_bytes=DEFAULT_BYTES,
-    max_submissions=12,
+    max_submissions=None,
     install_only=False,
 ):
+    if max_submissions is None:
+        max_submissions = default_submissions(backend)
     if not 0 < max_runtime <= 86400 or not 0.01 <= poll <= 60 or max_submissions < 1:
         raise ValueError("invalid runtime, poll or submission cap")
     deadline = time.monotonic() + max_runtime
@@ -625,13 +836,11 @@ def run(
     with Mailbox(directory) as box:
         while time.monotonic() < deadline:
             for e in reader.read(
-                allow_observations=isinstance(backend, ScheduleBackend)
+                allow_observations=isinstance(
+                    backend, (ScheduleBackend, AdaptiveBackend)
+                )
             ):
-                # The episode parser has validated these rows. They are not
-                # legacy whisper ACKs; mirror the ordinary launcher's ingestion.
-                if e.get("v") in (2, 4) and e.get("event") == "observation":
-                    continue
-                state.ingest(e)
+                ingest_live(state, backend, e)
             if state.ended:
                 reason = "death"
                 break
@@ -644,19 +853,7 @@ def run(
                         reason = "schedule_complete"
                         break
                 else:
-                    r = (
-                        backend.next(state)
-                        if isinstance(backend, OrdinaryBackend)
-                        else None
-                    )
-                    if (
-                        r is None
-                        and state.latest
-                        and last_choice != state.safe
-                        and eligible(state, getattr(backend, "ordinary_food", False))
-                    ):
-                        last_choice = state.safe
-                        r = backend.choose(state, state.last_id + 1, state.safe + 1)
+                    r, last_choice = choose_live(state, backend, last_choice)
                 if r:
                     if submitted >= max_submissions:
                         reason = "submission_cap"

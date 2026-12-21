@@ -4,6 +4,7 @@
 #include "chaos.h"
 #include "chaos_haunt.h"
 #include "chaos_shadow.h"
+#include "chaos_next_use_runtime.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -70,6 +71,100 @@ int chaos_haunt_is_hound(const struct monst *m) {
         u.uz.dnum==h->dnum && u.uz.dlevel==h->dlevel &&
         m->mtyp==PM_JACKAL && !m->mtame && !m->mpeaceful && !chaos_shadow_active();
 }
+/* The hunt already records the last eight positions and the time it began.
+ * A paid pact and a return step use the very same monster and history as
+ * the hunt. Neither creates a pet from nothing, or needs a new save field. */
+enum pact { PAID, RETURNED, SIGNED };
+
+static enum pact price(void)
+{
+    const struct chaos_haunt_state *h = &u.haunt;
+    struct engr *ep = engr_at(u.ux, u.uy);
+    const struct chaos_point *a, *b;
+    if (ep && !ep->halu_ward && ward_at(u.ux, u.uy) == ELDER_SIGN
+        && num_wards_at(u.ux, u.uy) > 0) return SIGNED;
+    /* The main loop records the step BEFORE advancing the world clock.
+     * At the next input prompt moves may already be a turn ahead. */
+    if (h->count < 3 || h->last_turn < h->until - 58)
+        return PAID;
+    a = &h->history[h->count - 3];
+    b = a + 1;
+    if (a->x == u.ux && a->y == u.uy && (b->x != a->x || b->y != a->y)
+        && distmin(a->x, a->y, b->x, b->y) == 1
+        && b[1].x == a->x && b[1].y == a->y) return RETURNED;
+    return PAID;
+}
+
+static struct monst *visible_hound(void)
+{
+    struct monst *m;
+    if (!u.haunt.active || Blind || Hallucination || u.uswallow) return 0;
+    for (m = fmon; m; m = m->nmon)
+        if (!DEADMONSTER(m) && chaos_haunt_is_hound(m) && canseemon(m)
+            && !m->msleeping && m->mcanmove) return m;
+    return 0;
+}
+
+/* Only decorate a monster the map is already showing. The purpose of
+ * this cue is to distinguish two otherwise identical 'd' glyphs. */
+void chaos_haunt_view(void)
+{
+    struct monst *m = visible_hound();
+    int x = 0, y = 0, fee = 0;
+    int effects = chaos_next_use_ring_active() ? 1 : 0;
+    if (u.chaos.effects[CHAOS_DOOR].expires > moves) effects |= 2;
+    if (u.chaos.effects[CHAOS_HUNGER].expires > moves) effects |= 4;
+    if (u.chaos.effects[CHAOS_WARD].expires > moves) effects |= 8;
+    if (m) {
+        int glyph = glyph_at(m->mx, m->my);
+        if (glyph_is_monster(glyph) && glyph_to_mon(glyph) == PM_JACKAL) {
+            x = m->mx - 1;
+            y = m->my + 1;
+            fee = price() == PAID ? 2 : 0;
+        }
+    }
+    if (y || effects || (u.chaos.cosmetic_seen & 1))
+        printf("\033[5;%d;%d;%d;%d;%dz", x, y, fee, u.usanity, effects);
+}
+
+/* #chat, directed either at the visible hound or back at yourself.
+ * A refusal takes no turn. Taming through food or music remains possible. */
+int chaos_haunt_parley(struct monst *target)
+{
+    struct monst *m = visible_hound();
+    enum pact fee;
+    int before, pets = 0;
+    struct monst *pet;
+    if (!m || (target && (target != m || !monnear(m, u.ux, u.uy)))) return -1;
+    for (pet = fmon; pet; pet = pet->nmon)
+        if (pet->mtame && !DEADMONSTER(pet)) ++pets;
+    if (pets >= dog_limit()) {
+        pline("Your pack is full. The echo hound keeps its distance.");
+        return MOVE_CANCELLED;
+    }
+    fee = price();
+    if (fee == PAID && u.usanity < 52) {
+        pline("Step away and straight back, or stand on an Elder Sign.");
+        return MOVE_CANCELLED;
+    }
+    if (yn(fee == SIGNED ? "The Elder Sign pays the toll. Take the echo hound as a pet?"
+         : fee == RETURNED ? "Two tracks fit one print. Take the echo hound as a pet for free?"
+         : "Tame it for 2 Sanity? Step away and back to pay nothing.") != 'y')
+        return MOVE_CANCELLED;
+    before = u.usanity;
+    if (!tamedog(m, (struct obj *)0)) {
+        pline("The echo hound will not come to heel.");
+        return MOVE_STANDARD;
+    }
+    u.haunt.active = 0;
+    if (fee == PAID) change_usanity(-2, FALSE);
+    chaos_event("haunting", "result", fee == SIGNED ? "bound_ward"
+        : fee == RETURNED ? "bound_trail" : "bound_cost");
+    pline("The echo hound falls in beside you. For a moment you cast no shadow.");
+    if (fee == PAID) pline("Sanity: %d to %d.", before, u.usanity);
+    return MOVE_STANDARD;
+}
+
 int chaos_haunt_pick(struct monst *m,const struct nhcoord *poss,int count) {
  struct chaos_haunt_state *h=&u.haunt;
  struct chaos_lua_context c;struct chaos_lua_intent intent;int i,x,y;
@@ -271,12 +366,27 @@ void chaos_haunt_tick(int dir) {
  struct chaos_haunt_state *h=&u.haunt;int i,x,y,fd,found=0,back=0,look;ssize_t n;
  struct trial_input where={0,0};struct chaos_shadow_report report;char receipt[512];
  if(chaos_shadow_active())return;
+ /* Food and music can make a friend before a bargain is struck. */
+ if (h->active && h->dnum==u.uz.dnum && h->dlevel==u.uz.dlevel) {
+  struct monst *m;
+  for(m=fmon;m;m=m->nmon)
+   if(m->m_id==h->target && m->mtame && !DEADMONSTER(m) && canseemon(m) && !Hallucination) {
+    h->active=0;
+    chaos_event("haunting","result","befriended");
+    break;
+   }
+ }
  /* Admitted behavior and its lifecycle must not depend on transport health. */
  if(h->active && (moves>=h->until || h->dnum!=u.uz.dnum || h->dlevel!=u.uz.dlevel)) {
   /* #165: the lifecycle end is logged; the event carries no game state. */
   h->active=0;chaos_event("haunting","result","expired");
  }
- if(h->last_turn!=moves) {
+ /* Inventory, cancelled questions and other instant actions do not
+  * leave footprints. In particular, declining the toll must not use up
+  * the slot for the next actual step on this same turn. */
+ if(h->last_turn!=moves && !(h->active && (flags.move & (MOVE_CANCELLED|MOVE_INSTANT))
+     && h->count && h->history[h->count-1].x==u.ux
+     && h->history[h->count-1].y==u.uy)) {
   if(h->dnum!=u.uz.dnum || h->dlevel!=u.uz.dlevel)h->count=0;
   if(h->count && (h->history[h->count-1].x!=u.ux || h->history[h->count-1].y!=u.uy))
    for(i=0;i<h->count-1;++i)if(h->history[i].x==u.ux && h->history[i].y==u.uy)back=1;
@@ -328,7 +438,13 @@ void chaos_haunt_tick(int dir) {
   m=spawn_hound(where.x,where.y);
   /* Native spawn may emit events; never restore the whole staged state.
    * A failed spawn discards its debit, without refunding or retrying. */
-  if(m){h->target=m->m_id;h->active=1;h->until=moves+60;chaos_commit_charge(&u.chaos,&charged);chaos_event("haunting","result","accepted");}
+  if(m){
+   h->target=m->m_id;h->active=1;h->until=moves+60;
+   chaos_commit_charge(&u.chaos,&charged);
+   chaos_event("haunting","result","accepted");
+   if (visible_hound())
+    pline("Echo hound! While you see it, #chat with yourself to bargain.");
+  }
   else chaos_event("haunting","result","spawn_failed");
  } else chaos_event("haunting","result","rejected");
  recollect();

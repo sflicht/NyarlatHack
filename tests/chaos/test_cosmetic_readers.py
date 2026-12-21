@@ -75,6 +75,17 @@ class CosmeticReaders(unittest.TestCase):
             with self.assertRaises(ValueError):
                 p.encode_request(dict(REQ, **{key: 0}))
 
+    def test_deep_spending_bounds_for_events_and_observations(self):
+        for legacy in (event(), enabled()):
+            with self.subTest(version=legacy["v"]):
+                with self.assertRaises(ValueError):
+                    parse_episode_event(wire(dict(legacy, spent=13)))
+                row = current(legacy, spent=42, budget=0, sanity=0)
+                self.assertEqual(parse_episode_event(wire(row)), row)
+                for change in (dict(spent=43), dict(budget=13), dict(reserved=13)):
+                    with self.assertRaises(ValueError):
+                        parse_episode_event(wire(dict(row, **change)))
+
     def test_current_tariffs_rejected_and_sentinel(self):
         for name, value, duration, telegraph, cost, cosmetic_cost in (
             ("ambient", 1, 0, 1, 0, 1),

@@ -1,10 +1,12 @@
 """Synthetic schema fixtures only: no native receipts or model output."""
 
 import copy
+import errno
 import hashlib
 import json
 import os
 from pathlib import Path
+import stat
 import tempfile
 import unittest
 
@@ -282,8 +284,27 @@ class EpisodeSnapshotTests(unittest.TestCase):
         for target in (self.run_dir, self.log):
             try:
                 os.chown(target, os.getuid() + 1, -1)
-            except PermissionError:
-                self.skipTest("foreign ownership requires chown privilege")
+            except OSError as exc:
+                if exc.errno not in (errno.EPERM, errno.EACCES, errno.EINVAL):
+                    raise
+                # Unprivileged and single-UID hosts cannot create the fixture.
+                # Alter only the selected inode's reported owner.
+                original, fstat = target.stat(), os.fstat
+
+                def foreign_owner(fd):
+                    info = fstat(fd)
+                    if not os.path.samestat(info, original):
+                        return info
+                    fields = list(info)
+                    fields[stat.ST_UID] = os.getuid() + 1
+                    return os.stat_result(fields)
+
+                with (
+                    patch.object(os, "fstat", foreign_owner),
+                    self.assertRaisesRegex(ValueError, "resource must be owned"),
+                ):
+                    self.snapshot()
+                continue
             try:
                 with self.assertRaises((ValueError, OSError)):
                     self.snapshot()

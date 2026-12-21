@@ -104,6 +104,27 @@ def _install_asset(source, destination, pool):
         os.replace(staged, destination)
 
 
+def child_pids(pid: int) -> list[int]:
+    """Find a launcher's direct children, even without CONFIG_PROC_CHILDREN."""
+    try:
+        raw = Path(f"/proc/{pid}/task/{pid}/children").read_text()
+        return [int(child) for child in raw.split()]
+    except FileNotFoundError:
+        pass
+    children = []
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdecimal():
+            continue
+        try:
+            # Field 2 (comm) can contain ')' and spaces. PPID follows state.
+            fields = (proc / "stat").read_bytes().rsplit(b")", 1)[1].split()
+        except (FileNotFoundError, ProcessLookupError):
+            continue  # Process exited during the scan.
+        if int(fields[1]) == pid:
+            children.append(int(proc.name))
+    return children
+
+
 class Game:
     def __init__(
         self,
@@ -203,10 +224,8 @@ class Game:
             pid = pending.pop()
             proc = Path(f"/proc/{pid}")
             try:
-                pending.extend(
-                    map(int, (proc / f"task/{pid}/children").read_text().split())
-                )
                 if not (proc / "exe").samefile(self.game / "dnethack"):
+                    pending.extend(child_pids(pid))
                     continue
                 if self._input_checkpoint is not None:
                     reader, count = self._input_checkpoint

@@ -15,7 +15,7 @@ extern int n_dgns; /* src/dungeon.c, not in any header */
 
 static const char *mode;
 static int warned, evidence_fd=-1, evidence_synced, dir_synced, spend_calls, source_opens;
-static int initial_spent, prefixed;
+static int initial_spent, prefixed, omen_lines;
 int __real_chaos_spend_non_effect(struct chaos_state *, int, int);
 int __wrap_chaos_spend_non_effect(struct chaos_state *s, int sanity, int spender) {
     assert(s != &u.chaos && spender == CHAOS_SPEND_CURIO);
@@ -78,8 +78,21 @@ int __wrap_fsync(int fd) {
 }
 void __wrap_pline(const char *fmt, ...) {
     struct chaos_state before;
-    if (prefixed && !strcmp(fmt,"%s")) return;
-    assert(strstr(fmt,"may appear"));
+    static const char *const omen[] = {
+        "A distant whisper brushes against your thoughts.",
+        "The shadows lean closer.  Something is listening for footsteps."
+    };
+    char message[128];
+    va_list args;
+    va_start(args, fmt);
+    vsnprintf(message, sizeof message, fmt, args);
+    va_end(args);
+    if (prefixed && omen_lines < 2) {
+        assert(!strcmp(message, omen[omen_lines]));
+        ++omen_lines;
+        return;
+    }
+    assert(!strcmp(message, "An uncanny curio may appear on a later floor."));
     assert(u.curio.phase==CHAOS_CURIO_REJECTED
            && u.chaos.spent==initial_spent);
     assert(u.chaos.cosmetic_seen==prefixed && u.chaos.cosmetic_last_turn==(prefixed?10:0));
@@ -157,6 +170,7 @@ int main(int argc, char **argv) {
         chaos_safe("sleep");
     }
     assert(u.curio.phase==(unsigned)expected);
+    assert(omen_lines == 2 * prefixed);
     assert(chaos_curio_valid(&u.curio));
     assert(u.chaos.last_id==prefixed && u.chaos.reserved==0);
     assert(u.chaos.cosmetic_seen==prefixed && u.chaos.cosmetic_last_turn==(prefixed?10:0));

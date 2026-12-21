@@ -43,7 +43,7 @@ static void text(winid w, int a, const char *s)
     (void)w; (void)a;
     assert(strlen(output)+strlen(s)+2 < sizeof output);
     strcat(output,s); strcat(output,"\n");
-    if (watching && strstr(s,"requests a Sanity change")) {
+    if (watching && strstr(s,"The whistle promises")) {
         assert(!memcmp(&before_warning,&u.curio,sizeof u.curio));
         assert(u.usanity==warning_sanity);
         assert(!sanity_calls); ++warned;
@@ -136,6 +136,9 @@ static void success(struct obj *o, int delta, int actual, int state, int native)
     snprintf(expected,sizeof expected,"applied requested=%d actual=%d",delta,actual);
     assert(event_calls==1 && !strcmp(receipt,expected));
     assert(strstr(output,"Literal %s %n."));
+    snprintf(expected,sizeof expected,"Sanity %+d. %d %s left.", actual,
+             (int) u.curio.charges, u.curio.charges == 1 ? "use" : "uses");
+    assert(strstr(output,expected));
 }
 static void failures(struct obj *o)
 {

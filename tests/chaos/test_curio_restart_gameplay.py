@@ -301,7 +301,7 @@ class CurioRestartGameplayTests(unittest.TestCase):
             # TTY wraps the fixed warning at column 80. Preserve raw pages,
             # normalize only whitespace for the prose presence/order oracle.
             output = re.sub(rb"\s+", b" ", response(name, "as"))
-            warning = f"The curio requests a Sanity change of {delta:+d}; native limits may reduce it.".encode()
+            warning = f"The whistle promises {delta:+d} Sanity.".encode()
             self.assertEqual(output.count(warning), 1, output)
             self.assertEqual(output.count(b"This spends one use."), 1, output)
             self.assertEqual(output.count(stage), 1, output)
@@ -441,7 +441,7 @@ class CurioRestartGameplayTests(unittest.TestCase):
         output = response("inert", "as")
         self.assertIn(b"This curio is inert.", output)
         for forbidden in (
-            b"The curio requests",
+            b"The whistle promises",
             b"This spends one use.",
             b"First stage.",
             b"Second stage.",

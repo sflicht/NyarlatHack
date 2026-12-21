@@ -147,6 +147,11 @@ class HistoryBuildInventoryTests(unittest.TestCase):
                 "include/chaos_presentation.h",
                 "complete frozen header receipt",
             ),
+            (
+                "generated_headers",
+                "include/chaos_tty_input.h",
+                "complete frozen header receipt",
+            ),
         ):
             with self.subTest(name=name):
                 manifest = copy.deepcopy(self.manifest)

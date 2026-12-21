@@ -528,7 +528,7 @@ def write_report(args, lo, hi, starts, games):
         identity["sensitivity"] = {
             "purpose": "policy sensitivity, not the gate",
             "pet_marker": "blue-background monster glyph on the public map",
-            "screen_source_sha256": sha256(ROOT / "tests/chaos/sweep_screen.py"),
+            "screen_source_sha256": sha256(ROOT / "chaos/screen.py"),
             "start_options": {
                 s: sweep_player._with_options(
                     sweep_player.START_OPTIONS[s], args.policy

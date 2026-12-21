@@ -172,11 +172,13 @@ class RunnerTests(unittest.TestCase):
     def test_optimized_runner_rejects_before_preparation(self):
         # A sentinel replaces preparation, not its assertion-heavy validation.
         # The real CLI must reject optimization before it can reach this call.
+        # Python 3.13 tracebacks quote -c source, so keep the sentinel out of it.
+        sentinel = "PREPARATION REACHED"
         probe = (
             "import runpy, sys; from pathlib import Path; "
             "sys.path.insert(0, str(Path(sys.argv[1]) / 'tests/chaos')); "
             "import native_fixture_selection as selection; "
-            "selection.prepare = lambda *a: sys.exit('PREPARATION REACHED'); "
+            "selection.prepare = lambda *a, marker=sys.argv[4]: sys.exit(marker); "
             "sys.argv = [str(Path(sys.argv[1]) / 'scripts/run_native_tests.py'), "
             "'--root', sys.argv[1], '--expected-revision', sys.argv[2], "
             "'--build-output', sys.argv[3]]; "
@@ -198,6 +200,7 @@ class RunnerTests(unittest.TestCase):
                             str(ROOT),
                             REVISION,
                             tmp,
+                            sentinel,
                         ],
                         env={"PATH": "/usr/bin:/bin"},
                         capture_output=True,
@@ -206,7 +209,7 @@ class RunnerTests(unittest.TestCase):
                     )
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("optimized Python is not supported", result.stderr)
-                    self.assertNotIn("PREPARATION REACHED", result.stderr)
+                    self.assertNotIn(sentinel, result.stderr)
                     self.assertEqual(list((base / "fixtures").iterdir()), [])
 
     def test_real_unittest_exit_not_printed_status(self):

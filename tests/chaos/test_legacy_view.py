@@ -1,6 +1,6 @@
-"""#1: legacy readers see exactly what they saw before door_reluctance.
+"""Legacy readers see exactly what they saw before door_reluctance.
 
-door_reluctance lives in additive contract sections (telegraph_extensions,
+New mutations use additive contract sections (telegraph_extensions,
 mutation_limits). The frozen v1 view and the frozen shared block must be
 unchanged, and every committed historical log must still validate.
 """
@@ -31,6 +31,9 @@ DOOR = dict(
     telegraph=4,
     at=1,
 )
+MARKET = dict(
+    v=1, id=1, mutation="night_market", value=1, duration=0, telegraph=12, at=1
+)
 
 
 def baseline():
@@ -52,6 +55,7 @@ class LegacyView(unittest.TestCase):
             },
         )
         self.assertNotIn("door_reluctance", protocol.LEGACY_REGISTRY)
+        self.assertNotIn("night_market", protocol.LEGACY_REGISTRY)
         # Shared telegraphs and the 50-turn headroom are byte-identical.
         self.assertEqual(data["telegraphs"], base["telegraphs"])
         self.assertEqual(data["limits"], base["limits"])
@@ -79,6 +83,7 @@ class LegacyView(unittest.TestCase):
                     id=11,
                     text="For a while, your whistles may ring on after you stop.",
                 ),
+                dict(id=12, text="You dream of a market under a black sun."),
             ],
         )
         self.assertEqual(data["mutation_limits"], dict(duration_cap=300))
@@ -87,8 +92,8 @@ class LegacyView(unittest.TestCase):
         self.assertEqual(data["next_use_programs"], dict(per_game_cap=3))
         self.assertEqual(NEXT_USE_PROGRAM_CAP, 3)
         self.assertNotIn("next_use_programs", base)
-        self.assertEqual(sorted(TELEGRAPHS), list(range(1, 12)))
-        for row in base["telegraphs"]:
+        self.assertEqual(sorted(TELEGRAPHS), list(range(1, 13)))
+        for row in base["telegraphs"] + data["telegraph_extensions"]:
             self.assertEqual(TELEGRAPHS[row["id"]], row["text"])
 
     def test_committed_historical_logs_still_validate(self):
@@ -129,15 +134,19 @@ class LegacyView(unittest.TestCase):
     def test_legacy_rows_cannot_name_the_new_kind(self):
         # A v1 ack naming a v1 kind still validates as before ...
         self.assertEqual(protocol.parse_event(json.dumps(ack())), ack())
-        # ... but a v1 row can never carry door_reluctance: it did not exist.
-        row = ack(request=DOOR, expires=301)
-        with self.assertRaises(ValueError):
-            protocol.parse_event(json.dumps(row))
+        # The v1 registry predates both of these mutations.
+        for request, expires in ((DOOR, 301), (MARKET, 0)):
+            row = ack(request=request, expires=expires)
+            with self.subTest(request=request), self.assertRaises(ValueError):
+                protocol.parse_event(json.dumps(row))
         # A v1 event envelope is otherwise unchanged.
         self.assertEqual(protocol.parse_event(json.dumps(event())), event())
 
     def test_current_reader_accepts_the_new_kind_within_its_own_bounds(self):
         self.assertEqual(protocol.parse_request(json.dumps(DOOR).encode()), DOOR)
+        for value in (1, 7):
+            market = dict(MARKET, value=value)
+            self.assertEqual(protocol.parse_request(json.dumps(market)), market)
         for bad in (
             dict(DOOR, duration=301),
             dict(DOOR, duration=0),
@@ -145,6 +154,10 @@ class LegacyView(unittest.TestCase):
             dict(DOOR, value=49),
             dict(DOOR, mutation="hunger_rate", value=2, telegraph=3, duration=51),
             dict(DOOR, mutation="ward_efficacy", telegraph=2, duration=51),
+            dict(MARKET, value=0),
+            dict(MARKET, value=8),
+            dict(MARKET, duration=1),
+            dict(MARKET, telegraph=4),
         ):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 protocol.parse_request(json.dumps(bad).encode())

@@ -6,8 +6,10 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from chaos.director import ScheduleBackend, load_replay, run
+from test_director import append, current_event
 
 ROOT = Path(__file__).resolve().parents[2]
 CAPTURE = ROOT / "docs/evidence/curio-live-capture/attempt-001/run"
@@ -50,6 +52,69 @@ class OrdinaryReplayStreamTests(unittest.TestCase):
         self.assertEqual(result["reason"], "death")
         self.assertEqual(result["submitted"], 0)
         self.assertEqual(result["events"], 265)
+
+    def test_cli_replays_more_than_twelve_requests_unless_explicitly_limited(self):
+        from chaos.__main__ import main
+
+        # Synthetic deep-run journal with a matching accepted ACK for each offer.
+        journal, evidence = self.root / "schedule.jsonl", self.root / "acks.jsonl"
+        receipts = []
+        for i in range(1, 14):
+            request = dict(
+                REQUEST,
+                id=i,
+                at=2 * i,
+                mutation="night_market",
+                value=1 + i % 2,
+                telegraph=12,
+            )
+            terms = dict(
+                turn=200 * i, safe=request["at"], cost=2, cosmetic_cost=0, expires=0
+            )
+            append(journal, dict(request, policy=2, status="admitted", **terms))
+            receipt = current_event(i, **request, **terms)
+            receipt.update(
+                v=3, event="ack", detail="ok", status="accepted", last_id=i, spent=2 * i
+            )
+            receipts.append(receipt)
+        append(evidence, *receipts)
+
+        for options, count, reason in (
+            ([], 13, "schedule_complete"),
+            (["--max-submissions", "12"], 12, "submission_cap"),
+        ):
+            with self.subTest(options=options):
+                target = self.root / reason
+                target.mkdir(mode=0o700)
+                pending = iter(receipts)
+
+                def acknowledge(_):
+                    receipt = next(pending)
+                    self.assertEqual(
+                        json.loads((target / "whisper.json").read_text())["id"],
+                        receipt["id"],
+                    )
+                    append(target / "events.jsonl", receipt)
+
+                args = [
+                    "replay",
+                    str(journal),
+                    "--accepted-events",
+                    str(evidence),
+                    "--run-dir",
+                    str(target),
+                    *options,
+                ]
+                out = io.StringIO()
+                with (
+                    contextlib.redirect_stdout(out),
+                    patch("chaos.director.time.sleep", side_effect=acknowledge),
+                ):
+                    self.assertEqual(main(args), 0)
+                result = json.loads(out.getvalue())
+                self.assertEqual(
+                    (result["submitted"], result["reason"]), (count, reason)
+                )
 
     def test_cli_curio_replay_stages_exact_source_and_engine_index(self):
         from chaos.__main__ import main

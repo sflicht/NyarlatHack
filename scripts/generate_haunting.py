@@ -16,7 +16,7 @@ def main():
     from chaos.author_config import add_arguments, require_provider, resolve
     from chaos.oauth import OAuthBackend, PROVIDER
     from chaos.director import EventReader, State
-    from chaos.protocol import strict_json
+    from chaos.hound_author import parse_envelope, pursuit_prompt
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--events", type=Path, required=True)
@@ -35,18 +35,13 @@ def main():
         raise ValueError("actual backtracking evidence required")
     for event in events:
         state.ingest(event)
-    prompt = (ROOT / "chaos/prompts/haunting.txt").read_text()
+    prompt = pursuit_prompt()
     evidence = Path.home() / ".local/share/nyarlathack/milestone2"
     args.output.mkdir(parents=True, mode=0o700, exist_ok=False)
     response = OAuthBackend(
         evidence / "model-ledger.json", model=config.model
-    ).generate(prompt, state.summary())
-    data = strict_json(response.encode(), 8192)
-    if set(data) != {"source"} or not isinstance(data["source"], str):
-        raise ValueError("source-only object required")
-    source = data["source"].encode()
-    if not 0 < len(source) <= 4096 or b"\0" in source:
-        raise ValueError("source bounds violated")
+    ).generate(prompt, json.dumps({"public_history": json.loads(state.summary())}))
+    source = parse_envelope(response)
     path = args.output / "haunting.lua"
     path.write_bytes(source)
     path.chmod(0o600)

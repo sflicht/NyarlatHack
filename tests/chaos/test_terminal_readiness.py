@@ -156,6 +156,20 @@ class TerminalReadinessTests(unittest.TestCase):
     def test_supervised_split_more_is_consumed_before_next_command(self):
         self.delayed_page(split=True, supervised=True)
 
+    def test_supervised_reader_without_optional_children_file(self):
+        game, _, _ = self.fixture(supervised=True)
+        read_text = Path.read_text
+
+        def missing_children(path, *args, **kwargs):
+            if path.name == "children":
+                raise FileNotFoundError(path)
+            return read_text(path, *args, **kwargs)
+
+        with patch.object(Path, "read_text", missing_children):
+            self.assertEqual(game.read(), b"ready")
+        self.assertNotEqual(game._reader_pid, game.pid)
+        self.assertEqual(game.send("#setsanity\n"), b"Set your sanity to what?")
+
     def test_silent_input_boundary_does_not_require_output(self):
         game, _, _ = self.fixture(
             "import os, tty; tty.setraw(0); os.read(0, 1); os.read(0, 1)"

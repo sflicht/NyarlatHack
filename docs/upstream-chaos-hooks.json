@@ -48,6 +48,25 @@
     }
   },
   "windows": {
+    "src/cmd.c": [
+      {
+        "symbol": "getdir",
+        "start": ["getdir", "(", "s", ")", "const", "char", "*", "s", ";", "{"],
+        "end": ["help_dir", "(", "sym", ",", "msg", ")", "char", "sym", ";", "const", "char", "*", "msg", ";", "{"]
+      },
+      {
+        "symbol": "parse",
+        "start": ["STATIC_OVL", "char", "*", "parse", "(", ")", "{"],
+        "end": ["void", "end_of_input", "(", ")", "{"]
+      }
+    ],
+    "win/tty/getline.c": [
+      {
+        "symbol": "hooked_tty_getlin",
+        "start": ["hooked_tty_getlin", "(", "query", ",", "bufp", ",", "hook", ")", "const", "char", "*", "query", ";", "register", "char", "*", "bufp", ";", "getlin_hook_proc", "hook", ";", "{"],
+        "end": ["xwaitforspace", "(", "s", ")", "register", "const", "char", "*", "s", ";", "{"]
+      }
+    ],
     "src/xhity.c": [
       {
         "symbol": "xattacky",
@@ -317,6 +336,11 @@
       }
     ],
     "src/do_name.c": [
+      {
+        "symbol": "getpos",
+        "start": ["getpos", "(", "cc", ",", "force", ",", "goal", ")", "coord", "*", "cc", ";", "boolean", "force", ";", "const", "char", "*", "goal", ";", "{"],
+        "end": ["christen_monst", "(", "mtmp", ",", "name", ")", "struct", "monst", "*", "mtmp", ";", "const", "char", "*", "name", ";", "{"]
+      },
       {
         "symbol": "do_oname",
         "start": [
@@ -2577,6 +2601,11 @@
     ],
     "src/sounds.c": [
       {
+        "symbol": "dochat",
+        "start": ["int", "dochat", "(", "ask_for_dir", ",", "dx", ",", "dy", ",", "dz", ")", "boolean", "ask_for_dir", ";", "int", "dx", ";", "int", "dy", ";", "int", "dz", ";", "{"],
+        "end": ["long", "wis_spirits", "="]
+      },
+      {
         "symbol": "dobinding",
         "start": [
           "dobinding",
@@ -2730,6 +2759,11 @@
       }
     ],
     "win/tty/topl.c": [
+      {
+        "symbol": "tty_yn_function",
+        "start": ["tty_yn_function", "(", "query", ",", "resp", ",", "def", ")", "const", "char", "*", "query", ",", "*", "resp", ";", "char", "def", ";", "{"],
+        "end": []
+      },
       {
         "symbol": "remember_message",
         "start": [
@@ -2887,6 +2921,21 @@
       }
     ],
     "win/tty/wintty.c": [
+      {
+        "symbol": "dmore",
+        "start": ["dmore", "(", "cw", ",", "s", ")", "register", "struct", "WinDesc", "*", "cw", ";", "const", "char", "*", "s", ";", "{"],
+        "end": ["set_item_state", "(", "window", ",", "lineno", ",", "item", ")", "winid", "window", ";", "int", "lineno", ";", "tty_menu_item", "*", "item", ";", "{"]
+      },
+      {
+        "symbol": "process_menu_window",
+        "start": ["process_menu_window", "(", "window", ",", "cw", ")", "winid", "window", ";", "struct", "WinDesc", "*", "cw", ";", "{"],
+        "end": ["process_text_window", "(", "window", ",", "cw", ")", "winid", "window", ";", "struct", "WinDesc", "*", "cw", ";", "{"]
+      },
+      {
+        "symbol": "tty_nhgetch",
+        "start": ["int", "tty_nhgetch", "(", ")", "{"],
+        "end": ["int", "tty_nh_poskey", "(", "x", ",", "y", ",", "mod", ")", "int", "*", "x", ",", "*", "y", ",", "*", "mod", ";", "{"]
+      },
       {
         "symbol": "tty_display_nhwindow",
         "start": [
@@ -13331,7 +13380,7 @@
       "symbol": "doopen_indir",
       "kind": "call-or-declaration",
       "purpose": "doopen_indir: apply bounded door_reluctance rule to the open threshold (#1)",
-      "signature": ["rnl", "(", "20", ")", "<", "chaos_door", "(", "(", "ACURRSTR", "+", "ACURR", "(", "A_DEX", ")", "+", "ACURR", "(", "A_CON", ")", ")", "/", "3", ")"],
+      "signature": ["/", "3", ";", "threshold", "=", "chaos_door", "(", "normal", ")", ";", "roll"],
       "guards": ["ifdef OVLB"],
       "count": 1,
       "chaos0": "Identity macro: evaluates and returns its argument."
@@ -13342,7 +13391,7 @@
       "symbol": "doopen_indir",
       "kind": "call-or-declaration",
       "purpose": "doopen_indir: open the door_open observation root and arm opened/resisted for the native message (#1)",
-      "signature": ["MOVE_CANCELLED", ";", "}", "if", "(", "chaos_door_attempt", "(", "rnl", "(", "20", ")", "<", "chaos_door", "(", "(", "ACURRSTR", "+", "ACURR", "(", "A_DEX", ")", "+", "ACURR", "(", "A_CON", ")", ")", "/", "3", ")", ")"],
+      "signature": ["20", ")", ";", "if", "(", "chaos_door_attempt", "(", "roll", "<", "threshold", ")"],
       "guards": ["ifdef OVLB"],
       "count": 1,
       "chaos0": "Identity macro: evaluates and returns its argument."
@@ -13353,10 +13402,461 @@
       "symbol": "doopen_indir",
       "kind": "call-or-declaration",
       "purpose": "doopen_indir: close the door_open observation root after the native message (#1)",
-      "signature": ["(", "\"door resists!\"", ")", ";", "}", "chaos_door_attempt_end", "(", ")", ";", "return", "MOVE_STANDARD"],
+      "signature": ["(", "\"door resists!\"", ")", ";", "}", "chaos_door_attempt_end", "(", ")", ";", "if", "("],
       "guards": ["ifdef OVLB"],
       "count": 1,
       "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0425",
+      "file": "src/cmd.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Include the public terminal input request definitions.",
+      "signature": ["#", "include", "\"chaos_tty_input.h\""],
+      "guards": [],
+      "count": 1,
+      "chaos0": "The header defines an inert request macro."
+    },
+    {
+      "id": "hook-0426",
+      "file": "src/cmd.c",
+      "symbol": "getdir",
+      "kind": "call-or-declaration",
+      "purpose": "Request a direction for an ordinary action.",
+      "signature": [";", "else", "#", "endif", "{", "TTY_REQUEST", "(", "TTY_DIRECTION", ",", "0", ")"],
+      "guards": ["ifdef OVL1"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0427",
+      "file": "src/cmd.c",
+      "symbol": "getdir",
+      "kind": "call-or-declaration",
+      "purpose": "Clear the direction request after the prompt.",
+      "signature": ["0", ",", "'\\0'", ")", ";", "TTY_REQUEST", "(", "TTY_KEY", ",", "0", ")"],
+      "guards": ["ifdef OVL1"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0428",
+      "file": "src/cmd.c",
+      "symbol": "parse",
+      "kind": "call-or-declaration",
+      "purpose": "Report the current numeric prefix before reading a command.",
+      "signature": ["(", ";", ";", ")", "{", "TTY_REQUEST", "(", "TTY_COMMAND", ",", "multi", ")"],
+      "guards": ["ifdef OVL0"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0429",
+      "file": "src/cmd.c",
+      "symbol": "parse",
+      "kind": "call-or-declaration",
+      "purpose": "Clear the request after reading a command or its direction.",
+      "signature": ["=", "readchar", "(", ")", ";", "TTY_REQUEST", "(", "TTY_KEY", ",", "0", ")"],
+      "guards": ["ifdef OVL0"],
+      "count": 2,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0430",
+      "file": "src/cmd.c",
+      "symbol": "parse",
+      "kind": "call-or-declaration",
+      "purpose": "Pass the movement prefix while waiting for its direction.",
+      "signature": ["'-'", ")", ")", ")", "{", "TTY_REQUEST", "(", "TTY_DIRECTION", ",", "foo", ")"],
+      "guards": ["ifdef OVL0"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0431",
+      "file": "src/do_name.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Include the public terminal input request definitions.",
+      "signature": ["#", "include", "\"chaos_tty_input.h\""],
+      "guards": [],
+      "count": 1,
+      "chaos0": "The header defines an inert request macro."
+    },
+    {
+      "id": "hook-0432",
+      "file": "src/do_name.c",
+      "symbol": "getpos",
+      "kind": "call-or-declaration",
+      "purpose": "Distinguish cursor targeting from ordinary movement.",
+      "signature": [",", "cy", ")", ";", "}", "TTY_REQUEST", "(", "TTY_TARGET", ",", "0", ")"],
+      "guards": ["ifdef OVLB"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0433",
+      "file": "src/do_name.c",
+      "symbol": "getpos",
+      "kind": "call-or-declaration",
+      "purpose": "Clear the target request after each cursor key.",
+      "signature": [",", "&", "sidx", ")", ";", "TTY_REQUEST", "(", "TTY_KEY", ",", "0", ")"],
+      "guards": ["ifdef OVLB"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0434",
+      "file": "win/tty/getline.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Include the public terminal input request definitions.",
+      "signature": ["#", "include", "\"chaos_tty_input.h\""],
+      "guards": [],
+      "count": 1,
+      "chaos0": "The header defines an inert request macro."
+    },
+    {
+      "id": "hook-0435",
+      "file": "win/tty/getline.c",
+      "symbol": "hooked_tty_getlin",
+      "kind": "call-or-declaration",
+      "purpose": "Report the type of line and number of entered characters.",
+      "signature": ["toplines", ",", "obufp", ")", ";", "TTY_REQUEST", "(", "hook", "?", "TTY_EXTENDED", ":", "TTY_LINE", ",", "(", "int", ")", "(", "bufp", "-", "obufp", ")", ")"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef OVL1"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0436",
+      "file": "win/tty/getline.c",
+      "symbol": "hooked_tty_getlin",
+      "kind": "call-or-declaration",
+      "purpose": "Clear line entry when the prompt closes.",
+      "signature": [">", "toplin", "=", "2", ";", "TTY_REQUEST", "(", "TTY_KEY", ",", "0", ")"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef OVL1"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0437",
+      "file": "win/tty/topl.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Include the public terminal input request definitions.",
+      "signature": ["#", "include", "\"chaos_tty_input.h\""],
+      "guards": [],
+      "count": 1,
+      "chaos0": "The header defines an inert request macro."
+    },
+    {
+      "id": "hook-0438",
+      "file": "win/tty/topl.c",
+      "symbol": "tty_yn_function",
+      "kind": "directive",
+      "purpose": "Guard access to the current input request.",
+      "signature": ["#", "ifdef", "CHAOS"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef OVL2"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0439",
+      "file": "win/tty/topl.c",
+      "symbol": "tty_yn_function",
+      "kind": "identifier",
+      "purpose": "Preserve a direction request through the generic question handler.",
+      "signature": ["#", "ifdef", "CHAOS", "if", "(", "tty_request_kind", "!", "=", "TTY_DIRECTION", ")", "TTY_REQUEST"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef OVL2", "ifdef CHAOS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0440",
+      "file": "win/tty/topl.c",
+      "symbol": "tty_yn_function",
+      "kind": "call-or-declaration",
+      "purpose": "Mark an unrestricted key question.",
+      "signature": ["tty_request_kind", "!", "=", "TTY_DIRECTION", ")", "TTY_REQUEST", "(", "TTY_QUESTION", ",", "0", ")"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef OVL2", "ifdef CHAOS"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0441",
+      "file": "win/tty/topl.c",
+      "symbol": "tty_yn_function",
+      "kind": "call-or-declaration",
+      "purpose": "Report the displayed default answer on a restricted question.",
+      "signature": ["clean_up", ";", "}", "do", "{", "TTY_REQUEST", "(", "TTY_QUESTION", ",", "(", "unsigned", "char", ")", "def", ")"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef OVL2"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0442",
+      "file": "win/tty/topl.c",
+      "symbol": "tty_yn_function",
+      "kind": "call-or-declaration",
+      "purpose": "Clear the request on exit from the question handler.",
+      "signature": [")", ";", "}", "clean_up", ":", "TTY_REQUEST", "(", "TTY_KEY", ",", "0", ")"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef OVL2"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0443",
+      "file": "win/tty/wintty.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Include the public terminal input request definitions.",
+      "signature": ["#", "include", "\"chaos_tty_input.h\""],
+      "guards": [],
+      "count": 1,
+      "chaos0": "The header defines an inert request macro."
+    },
+    {
+      "id": "hook-0444",
+      "file": "win/tty/wintty.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Guard storage of terminal request metadata.",
+      "signature": ["#", "ifdef", "CHAOS"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef USE_TILES"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0445",
+      "file": "win/tty/wintty.c",
+      "symbol": "<file>",
+      "kind": "identifier",
+      "purpose": "Store the current request kind for the tile stream.",
+      "signature": [";", "#", "ifdef", "CHAOS", "int", "tty_request_kind", ",", "tty_request_arg", ";", "#", "define"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef USE_TILES", "ifdef CHAOS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0446",
+      "file": "win/tty/wintty.c",
+      "symbol": "<file>",
+      "kind": "identifier",
+      "purpose": "Store the current request argument for the tile stream.",
+      "signature": ["ifdef", "CHAOS", "int", "tty_request_kind", ",", "tty_request_arg", ";", "#", "define", "AVTC_ITEM", "6"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef USE_TILES", "ifdef CHAOS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0447",
+      "file": "win/tty/wintty.c",
+      "symbol": "dmore",
+      "kind": "call-or-declaration",
+      "purpose": "Report the selection mode before waiting at a page boundary.",
+      "signature": [")", "standoutend", "(", ")", ";", "TTY_REQUEST", "(", "TTY_PAGE", "+", "cw", "-", ">", "how", ",", "0", ")"],
+      "guards": ["ifdef TTY_GRAPHICS"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0448",
+      "file": "win/tty/wintty.c",
+      "symbol": "dmore",
+      "kind": "call-or-declaration",
+      "purpose": "Clear the request after the page key.",
+      "signature": ["xwaitforspace", "(", "s", ")", ";", "TTY_REQUEST", "(", "TTY_KEY", ",", "0", ")"],
+      "guards": ["ifdef TTY_GRAPHICS"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0449",
+      "file": "win/tty/wintty.c",
+      "symbol": "process_menu_window",
+      "kind": "call-or-declaration",
+      "purpose": "Report the selection mode when revisiting a menu page.",
+      "signature": ["2", ",", "page_lines", ")", ";", "TTY_REQUEST", "(", "TTY_PAGE", "+", "cw", "-", ">", "how", ",", "0", ")"],
+      "guards": ["ifdef TTY_GRAPHICS"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0450",
+      "file": "win/tty/wintty.c",
+      "symbol": "process_menu_window",
+      "kind": "call-or-declaration",
+      "purpose": "Clear the request before handling the menu key.",
+      "signature": ["xwaitforspace", "(", "resp", ")", ";", "TTY_REQUEST", "(", "TTY_KEY", ",", "0", ")"],
+      "guards": ["ifdef TTY_GRAPHICS"],
+      "count": 1,
+      "chaos0": "No-op macro."
+    },
+    {
+      "id": "hook-0451",
+      "file": "win/tty/wintty.c",
+      "symbol": "tty_nhgetch",
+      "kind": "directive",
+      "purpose": "Guard the extra input marker before the existing inline sync.",
+      "signature": ["#", "ifdef", "CHAOS"],
+      "guards": ["ifdef TTY_GRAPHICS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0452",
+      "file": "win/tty/wintty.c",
+      "symbol": "tty_nhgetch",
+      "kind": "identifier",
+      "purpose": "Emit the input marker with an interrupting message taking precedence.",
+      "signature": ["(", "\"\\033[4;%d;%dz\"", ",", "more", "?", "TTY_MORE", ":", "tty_request_kind", ",", "more", "?"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef CHAOS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0453",
+      "file": "win/tty/wintty.c",
+      "symbol": "tty_nhgetch",
+      "kind": "identifier",
+      "purpose": "Use the pending request kind outside message paging.",
+      "signature": [",", "more", "?", "TTY_MORE", ":", "tty_request_kind", ",", "more", "?", "(", "unsigned"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef CHAOS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0454",
+      "file": "win/tty/wintty.c",
+      "symbol": "tty_nhgetch",
+      "kind": "identifier",
+      "purpose": "Report the message dismissal key or the pending request argument.",
+      "signature": ["ttyDisplay", "-", ">", "dismiss_more", ":", "tty_request_arg", ")", ";", "}", "#", "endif"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef CHAOS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0455",
+      "file": "src/sounds.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Include the echo hound chat hook.",
+      "signature": ["#", "include", "\"chaos_haunt.h\""],
+      "guards": [],
+      "count": 1,
+      "chaos0": "The header supplies a constant fallback for chat."
+    },
+    {
+      "id": "hook-0456",
+      "file": "src/sounds.c",
+      "symbol": "dochat",
+      "kind": "call-or-declaration",
+      "purpose": "Offer a pact with the visible echo hound when the player talks to themselves.",
+      "signature": ["0", ")", "{", "bindresult", "=", "chaos_haunt_parley", "(", "(", "struct", "monst", "*", ")", "0", ")"],
+      "guards": ["ifdef OVLB"],
+      "count": 1,
+      "chaos0": "The macro returns -1 and the ordinary self-chat message follows."
+    },
+    {
+      "id": "hook-0457",
+      "file": "src/sounds.c",
+      "symbol": "dochat",
+      "kind": "call-or-declaration",
+      "purpose": "Offer a pact when the player chats directly with the adjacent echo hound.",
+      "signature": ["mtmp", ")", "{", "bindresult", "=", "chaos_haunt_parley", "(", "mtmp", ")", ";", "if"],
+      "guards": ["ifdef OVLB"],
+      "count": 1,
+      "chaos0": "The macro returns -1 without evaluating the target and ordinary chat continues."
+    },
+    {
+      "id": "hook-0458",
+      "file": "win/tty/wintty.c",
+      "symbol": "tty_nhgetch",
+      "kind": "identifier",
+      "purpose": "Limit the hound cue to command input outside message paging.",
+      "signature": ["(", "!", "more", "&", "&", "tty_request_kind", "=", "=", "TTY_COMMAND", ")", "chaos_haunt_view"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef CHAOS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0459",
+      "file": "win/tty/wintty.c",
+      "symbol": "tty_nhgetch",
+      "kind": "call-or-declaration",
+      "purpose": "Report the visible hound and pact cost before the terminal input marker.",
+      "signature": ["tty_request_kind", "=", "=", "TTY_COMMAND", ")", "chaos_haunt_view", "(", ")", ";", "printf", "("],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef CHAOS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0460",
+      "file": "src/pager.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Use empty menu lines, not raw newlines, around an encyclopedia entry so tile clients keep the map clean.",
+      "signature": ["#", "ifdef", "CHAOS"],
+      "guards": [],
+      "count": 2,
+      "chaos0": "The #else branch keeps the stock newline lines."
+    },
+    {
+      "id": "hook-0461",
+      "file": "src/weapon.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Browser build only: optional compact #enhance rows with practice and slot costs.",
+      "signature": ["#", "if", "defined", "(", "CHAOS", ")", "&", "&", "defined", "(", "__EMSCRIPTEN__", ")"],
+      "guards": ["ifdef OVL1"],
+      "count": 3,
+      "chaos0": "Omitted; native CHAOS=1 builds omit it too."
+    },
+    {
+      "id": "hook-0462",
+      "file": "win/share/tilemap.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Generate appearance_tiles, one tile per visible description, for map and item menus.",
+      "signature": ["#", "ifdef", "CHAOS"],
+      "guards": ["ifdef TILETEXT | else"],
+      "count": 2,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0463",
+      "file": "win/tty/getline.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Accept #improve as an alias for #enhance.",
+      "signature": ["#", "ifdef", "CHAOS"],
+      "guards": ["ifdef TTY_GRAPHICS", "ifdef OVL2"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0464",
+      "file": "win/tty/wintty.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "Browser build only: keep legacy tile numbers for an interrupted game's old frames.",
+      "signature": ["#", "if", "defined", "(", "CHAOS", ")", "&", "&", "defined", "(", "__EMSCRIPTEN__", ")"],
+      "guards": ["ifdef TTY_GRAPHICS"],
+      "count": 1,
+      "chaos0": "Omitted; native CHAOS=1 builds omit it too."
+    },
+    {
+      "id": "hook-0465",
+      "file": "win/tty/wintty.c",
+      "symbol": "process_menu_window",
+      "kind": "directive",
+      "purpose": "Tag an object menu selector with its visible appearance tile.",
+      "signature": ["#", "ifdef", "CHAOS"],
+      "guards": ["ifdef TTY_GRAPHICS"],
+      "count": 1,
+      "chaos0": "Omitted by the CHAOS guard."
     }
   ],
   "build_blocks": [
@@ -13371,7 +13871,7 @@
     ],
     [
       "ifeq ($(CHAOS),1)",
-      "SRCOBJ += chaos_protocol.o chaos_io.o chaos_engine.o chaos_presentation.o chaos_lua.o chaos_next_use.o chaos_next_use_admission.o chaos_next_use_runtime.o chaos_next_use_journal.o chaos_next_use_io.o chaos_next_use_safe.o chaos_shadow.o chaos_haunt.o chaos_curio.o chaos_reveal.o chaos_reveal_game.o",
+      "SRCOBJ += chaos_protocol.o chaos_io.o chaos_engine.o chaos_market.o chaos_presentation.o chaos_lua.o chaos_next_use.o chaos_next_use_admission.o chaos_next_use_runtime.o chaos_next_use_journal.o chaos_next_use_io.o chaos_next_use_safe.o chaos_shadow.o chaos_haunt.o chaos_curio.o chaos_reveal.o chaos_reveal_game.o",
       "chaos_next_use.o: src/chaos_next_use.c include/chaos_next_use.h",
       "chaos_next_use_admission.o: src/chaos_next_use_admission.c include/chaos_next_use_admission.h",
       "chaos_next_use_runtime.o: src/chaos_next_use_runtime.c include/chaos_next_use_runtime.h",

@@ -24,8 +24,10 @@ import unittest
 from gameplay_support import Game, ROOT
 from artifact_hygiene import RetainOnFailure
 from haunt_explorer import DELTA, KEYS, Player
+from sweep_screen import Screen
 
 TELEGRAPH = "Something has learned the rhythm of your footsteps."
+BARGAIN = "Echo hound! While you see it, #chat with yourself to bargain."
 PACK = ROOT / "chaos/packs/footsteps.lua"
 
 
@@ -111,8 +113,11 @@ class OrdinaryHauntTests(RetainOnFailure):
         ][0]
         self.assertEqual((accepted["spent"], accepted["sanity"]), (2, 100))
 
-        # 3. The telegraph is on screen, before any hound step.
-        self.assertIn(TELEGRAPH, player.screen.line(0))
+        # 3. Player.step pages through the warning to the visible hound's hint.
+        warning = Screen()
+        warning.feed(bytes(game.raw).rsplit(b"--More--", 1)[0])
+        self.assertIn(TELEGRAPH, warning.line(0))
+        self.assertEqual(player.screen.line(0).rstrip(), BARGAIN)
         self.assertEqual(self.count(game, "haunt_step"), 0)
 
         # 4. The hound is on the map: the player's own ';' look names it.

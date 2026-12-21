@@ -98,7 +98,7 @@ SRCOBJ = allmain.o alloc.o apply.o artifact.o astar.o attrib.o ball.o bones.o	\
          were.o wield.o windows.o wizard.o worm.o worn.o write.o 	\
          xhity.o xhityhelpers.o zap.o 
 ifeq ($(CHAOS),1)
-SRCOBJ += chaos_protocol.o chaos_io.o chaos_engine.o chaos_presentation.o chaos_lua.o chaos_next_use.o chaos_next_use_admission.o chaos_next_use_runtime.o chaos_next_use_journal.o chaos_next_use_io.o chaos_next_use_safe.o chaos_shadow.o chaos_haunt.o chaos_curio.o chaos_reveal.o chaos_reveal_game.o
+SRCOBJ += chaos_protocol.o chaos_io.o chaos_engine.o chaos_market.o chaos_presentation.o chaos_lua.o chaos_next_use.o chaos_next_use_admission.o chaos_next_use_runtime.o chaos_next_use_journal.o chaos_next_use_io.o chaos_next_use_safe.o chaos_shadow.o chaos_haunt.o chaos_curio.o chaos_reveal.o chaos_reveal_game.o
 chaos_next_use.o: src/chaos_next_use.c include/chaos_next_use.h
 chaos_next_use_admission.o: src/chaos_next_use_admission.c include/chaos_next_use_admission.h
 chaos_next_use_runtime.o: src/chaos_next_use_runtime.c include/chaos_next_use_runtime.h
@@ -158,7 +158,7 @@ $(CURIO_VALIDATOR): $(CURIO_VALIDATOR_C) $(wildcard include/chaos*.h)
 AUTO_BIN += $(CURIO_VALIDATOR)
 endif
 
-TILEMAP_O = win/share/tilemap.o
+TILEMAP_O = win/share/tilemap.o $(if $(filter 1,$(CHAOS)),src/objects.o)
 util/tilemap: $(TILEMAP_O)
 	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
 AUTO_BIN += util/tilemap

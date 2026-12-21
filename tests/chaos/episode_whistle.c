@@ -34,7 +34,7 @@ static void state_record(FILE *f, const struct you *player)
             "\"reserved\":%d,\"last_id\":%d,\"seq\":%ld,\"safe\":%ld,\"effects\":[",
             s->version, chaos_budget(s, player->usanity), s->spent, s->reserved,
             s->last_id, s->seq, s->safe);
-    for (i = 0; i < CHAOS_KINDS; ++i)
+    for (i = 0; i < CHAOS_EFFECT_SLOTS; ++i)
         fprintf(f, "%s{\"value\":%d,\"cost\":%d,\"expires\":%ld}",
                 i ? "," : "", s->effects[i].value,
                 s->effects[i].cost, s->effects[i].expires);
