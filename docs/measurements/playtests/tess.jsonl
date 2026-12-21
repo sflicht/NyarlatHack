@@ -1,0 +1,4 @@
+{"turn":2293,"stage":"practice","input":7,"heading":"Current skills:  (1 slot available)","line":"bare handed combat [Unskilled / Expert] 19/20 1 slot"}
+{"turn":2444,"stage":"ready","input":8,"heading":"Pick a skill to advance:  (1 slot available)","line":"a - bare handed combat [Unskilled / Expert] 20/20 1 slot"}
+{"turn":2444,"stage":"advanced","input":1,"key":"a","message":"You are now more skilled in bare handed combat."}
+{"turn":2444,"stage":"restored","input":7,"heading":"Current skills:  (0 slots available)","line":"bare handed combat [Basic / Expert] 20/80 Need 1 slot"}

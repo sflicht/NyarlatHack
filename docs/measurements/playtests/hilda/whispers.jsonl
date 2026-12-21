@@ -1,0 +1,12 @@
+{"v":1,"policy":2,"turn":1,"safe":1,"id":1,"status":"admitted","mutation":"ambient","value":1,"duration":0,"telegraph":1,"at":1,"cost":0,"cosmetic_cost":1,"expires":0}
+{"v":1,"policy":2,"turn":231,"safe":3,"id":2,"status":"admitted","mutation":"night_market","value":6,"duration":0,"telegraph":12,"at":3,"cost":2,"cosmetic_cost":0,"expires":0}
+{"v":1,"policy":2,"turn":1133,"safe":6,"id":3,"status":"admitted","mutation":"night_market","value":5,"duration":0,"telegraph":12,"at":6,"cost":2,"cosmetic_cost":0,"expires":0}
+{"v":1,"policy":2,"turn":1509,"safe":9,"id":4,"status":"admitted","mutation":"door_reluctance","value":50,"duration":150,"telegraph":4,"at":9,"cost":1,"cosmetic_cost":0,"expires":1659}
+{"v":1,"policy":2,"turn":2154,"safe":14,"id":5,"status":"admitted","mutation":"door_reluctance","value":50,"duration":150,"telegraph":4,"at":14,"cost":1,"cosmetic_cost":0,"expires":2304}
+{"v":1,"policy":2,"turn":3244,"safe":20,"id":6,"status":"admitted","mutation":"night_market","value":1,"duration":0,"telegraph":12,"at":20,"cost":2,"cosmetic_cost":0,"expires":0}
+{"v":1,"policy":2,"turn":4880,"safe":26,"id":7,"status":"admitted","mutation":"door_reluctance","value":50,"duration":150,"telegraph":4,"at":26,"cost":1,"cosmetic_cost":0,"expires":5030}
+{"v":1,"policy":2,"turn":5141,"safe":29,"id":8,"status":"admitted","mutation":"night_market","value":5,"duration":0,"telegraph":12,"at":29,"cost":2,"cosmetic_cost":0,"expires":0}
+{"v":1,"policy":2,"turn":6227,"safe":33,"id":9,"status":"admitted","mutation":"night_market","value":7,"duration":0,"telegraph":12,"at":33,"cost":2,"cosmetic_cost":0,"expires":0}
+{"v":1,"policy":2,"turn":7105,"safe":36,"id":10,"status":"admitted","mutation":"night_market","value":6,"duration":0,"telegraph":12,"at":36,"cost":2,"cosmetic_cost":0,"expires":0}
+{"v":1,"policy":2,"turn":7545,"safe":41,"id":11,"status":"admitted","mutation":"night_market","value":5,"duration":0,"telegraph":12,"at":41,"cost":2,"cosmetic_cost":0,"expires":0}
+{"v":1,"policy":2,"turn":7758,"safe":44,"id":12,"status":"admitted","mutation":"door_reluctance","value":50,"duration":150,"telegraph":4,"at":44,"cost":1,"cosmetic_cost":0,"expires":7908}

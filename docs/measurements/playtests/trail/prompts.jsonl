@@ -1,0 +1,13 @@
+{"prompt":23,"key":"n","input":1,"message":"Tame it for 2 Sanity? Step away and back to pay nothing. [yn] (n) n","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:5"}
+{"prompt":24,"key":"k","input":1,"message":"","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:6"}
+{"prompt":25,"key":"j","input":1,"message":"The jackal bites!","status":"Dlvl:1  $:0  HP:11(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:7"}
+{"prompt":26,"key":"#","input":4,"message":"#","status":"Dlvl:1  $:0  HP:11(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:7"}
+{"prompt":27,"key":"c","input":4,"message":"# c","status":"Dlvl:1  $:0  HP:11(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:7"}
+{"prompt":28,"key":"h","input":4,"message":"# chat","status":"Dlvl:1  $:0  HP:11(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:7"}
+{"prompt":29,"key":"a","input":4,"message":"# chat","status":"Dlvl:1  $:0  HP:11(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:7"}
+{"prompt":30,"key":"t","input":4,"message":"# chat","status":"Dlvl:1  $:0  HP:11(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:7"}
+{"prompt":31,"key":"\r","input":2,"message":"Talk to whom? (in what direction)","status":"Dlvl:1  $:0  HP:11(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:7"}
+{"prompt":32,"key":".","input":6,"message":"Two tracks fit one print. Take the echo hound as a pet for free? [yn] (n)","status":"Dlvl:1  $:0  HP:11(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:7"}
+{"prompt":33,"key":"y","input":10,"message":"The echo hound falls in beside you. For a moment you cast no shadow.--More--","status":"Dlvl:1  $:0  HP:11(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:7"}
+{"prompt":34,"key":" ","input":10,"message":"Echo hound misses the jackal.  The jackal misses echo hound.--More--","status":"Dlvl:1  $:0  HP:11(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:7"}
+{"prompt":35,"key":" ","input":1,"message":"The jackal misses echo hound.  The jackal misses echo hound.","status":"Dlvl:1  $:0  HP:11(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:8"}

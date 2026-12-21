@@ -75,6 +75,16 @@ tests and protocol docs changed together; the C harness and the browser
 selector test fail if the old refund or limit returns. Double-edged boons
 remain a possible follow-up after Sam has played.
 
+**Correction, 2026-12-21.** That net cost leaves out the game's own recovery,
+which this review missed. Stock dNetHack restores 1 Sanity every 100 turns up
+to a limit set mostly by Wisdom and role. In [Hilda's recovered
+game](../measurements/playtests/README.md) the limit was 96: her first purchase
+stuck, and the next three were repaid within 400 turns with no help from the
+child. A human Troubadour's limit is usually 57 to 75 at the start and at most
+84 without equipment or effects, so from full Sanity the price is real there.
+The refund cut stands. Whether the price needs more is a question for after Sam
+has played.
+
 ### 2. Host-prescribed content, against the October direction
 
 Sam, 2026-10-04: host-prescribed effects are "yet another nethack variant";
@@ -95,6 +105,11 @@ each stall's scene line and question from the public history, ahead of the
 offer because answers take minutes; truthfulness checks reject a wrong
 price or effect; the fixed text is the fallback with no model or a failed
 check.
+
+Hilda's game adds a constraint. The final stall settled only 34 to 398 turns
+before each of her seven offers, and under 100 turns before three of them. A
+scene requested once the stall is certain may arrive too late, so the slice
+should compare writing scenes for likely stalls earlier.
 
 ### 3. Two products in one branch
 
@@ -214,7 +229,11 @@ native suite was not certified.
 
 ## What Astra's data would settle
 
-If the agent playtest data can be recovered, the useful parts are:
+Recovered so far, on 2026-12-21: [one long game and two short
+clips](../measurements/playtests/README.md). They give the Sanity and offer
+timeline of item 2 for Hilda's first seven offers, without depth. Ines's game
+and items 1, 3 and 4 are still missing, so `choices.csv` still can't be
+recomputed. The useful parts are:
 
 1. **Event streams and run directories** behind `choices.csv`,
    `histories.csv` and the "Which stall" table, to recompute every proposal.
