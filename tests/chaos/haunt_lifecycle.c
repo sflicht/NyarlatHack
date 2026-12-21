@@ -115,11 +115,18 @@ static int admission(const char *which, int prefixed) {
  u.haunt.dnum=1;u.haunt.dlevel=1;
  for(x=0;x<4;++x){u.haunt.history[x].x=10;u.haunt.history[x].y=10;}
  dir=open(getenv("NYARLATHACK_RUN_DIR"),O_RDONLY|O_DIRECTORY);assert(dir>=0);
+ /* The player is mid-travel, as after a tap-and-hold in the browser. */
+ flags.mv=1;flags.run=8;flags.travel=iflags.travel1=1;multi=20;
  before=u.chaos;test_rng_reset();chaos_haunt_tick(dir);
  count=reseed_count;next=rn2(100000);
  reach=ismode("valid")||ismode("hooks")||ismode("spawnfail")||ismode("finalfail");
  success=reach&&!ismode("spawnfail");
  assert(spawns==reach && warnings==reach);
+#ifndef HAUNT_BASELINE
+ /* The warning stops them where they can see the hound; nothing else does. */
+ assert(multi==(reach?0:20) && flags.run==(reach?0:8));
+ assert(flags.mv==!reach && flags.travel==!reach && iflags.travel1==!reach);
+#endif
  assert(trials==!(ismode("budget")||ismode("invalid")||ismode("source")||ismode("absent")||ismode("usedfail")||ismode("usedwrite")));
 #ifndef HAUNT_BASELINE
  assert(spends==reach);

@@ -434,6 +434,9 @@ void chaos_haunt_tick(int dir) {
   if(!chaos_event_checked("haunting","result","pre_admitted"))return;
   charged=u.chaos;
   if(chaos_spend_non_effect(&charged,u.usanity,CHAOS_SPEND_HAUNT)!=CHAOS_OK)return;
+  /* Travel and runs would otherwise carry on past the warning, and the hound
+   * could come and go before the player's next look at the map. */
+  nomul(0,NULL);
   pline("Something has learned the rhythm of your footsteps.");
   m=spawn_hound(where.x,where.y);
   /* Native spawn may emit events; never restore the whole staged state.

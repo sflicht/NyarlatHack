@@ -1,0 +1,420 @@
+{"route": "room", "seed": 1, "build": "old", "events": "1ed6cd3cc91fec0a", "hound": true, "ran_on": 3, "in_view": true}
+{"route": "room", "seed": 1, "build": "new", "events": "22e8ab020a4b6a74", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 1, "build": "repeat", "events": "22e8ab020a4b6a74", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 2, "build": "old", "events": "8de2b1c84ab9358f", "hound": true, "ran_on": 3, "in_view": true}
+{"route": "room", "seed": 2, "build": "new", "events": "33b3d7de3fc8d9bd", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 2, "build": "repeat", "events": "33b3d7de3fc8d9bd", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 3, "build": "old", "events": "11f0acd0d5806df4", "hound": true, "ran_on": 6, "in_view": true}
+{"route": "room", "seed": 3, "build": "new", "events": "29ddb6aae3a6f763", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 3, "build": "repeat", "events": "29ddb6aae3a6f763", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 4, "build": "old", "events": "97f4ed566ceabc3a", "hound": false}
+{"route": "room", "seed": 4, "build": "new", "events": "97f4ed566ceabc3a", "hound": false}
+{"route": "room", "seed": 4, "build": "repeat", "events": "97f4ed566ceabc3a", "hound": false}
+{"route": "room", "seed": 5, "build": "old", "events": "5069145d4bcfad40", "hound": false}
+{"route": "room", "seed": 5, "build": "new", "events": "5069145d4bcfad40", "hound": false}
+{"route": "room", "seed": 5, "build": "repeat", "events": "5069145d4bcfad40", "hound": false}
+{"route": "room", "seed": 6, "build": "old", "events": "7124ca4be915303d", "hound": false}
+{"route": "room", "seed": 6, "build": "new", "events": "7124ca4be915303d", "hound": false}
+{"route": "room", "seed": 6, "build": "repeat", "events": "7124ca4be915303d", "hound": false}
+{"route": "room", "seed": 7, "build": "old", "events": "d6d8fea0602b92a2", "hound": false}
+{"route": "room", "seed": 7, "build": "new", "events": "d6d8fea0602b92a2", "hound": false}
+{"route": "room", "seed": 7, "build": "repeat", "events": "d6d8fea0602b92a2", "hound": false}
+{"route": "room", "seed": 8, "build": "old", "events": "e4a3e0ed6be81c17", "hound": true, "ran_on": 3, "in_view": true}
+{"route": "room", "seed": 8, "build": "new", "events": "eca41005968651bc", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 8, "build": "repeat", "events": "eca41005968651bc", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 9, "build": "old", "events": "d3bbaf8264cd022c", "hound": true, "ran_on": 3, "in_view": true}
+{"route": "room", "seed": 9, "build": "new", "events": "f948ef5548c46295", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 9, "build": "repeat", "events": "f948ef5548c46295", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 10, "build": "old", "events": "d17a8c793bd71856", "hound": false}
+{"route": "room", "seed": 10, "build": "new", "events": "d17a8c793bd71856", "hound": false}
+{"route": "room", "seed": 10, "build": "repeat", "events": "d17a8c793bd71856", "hound": false}
+{"route": "room", "seed": 11, "build": "old", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 11, "build": "new", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 11, "build": "repeat", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 12, "build": "old", "events": "1e64813b2892fae2", "hound": true, "ran_on": 2, "in_view": true}
+{"route": "room", "seed": 12, "build": "new", "events": "10d0deca1da97e0e", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 12, "build": "repeat", "events": "10d0deca1da97e0e", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 13, "build": "old", "events": "d17a8c793bd71856", "hound": false}
+{"route": "room", "seed": 13, "build": "new", "events": "d17a8c793bd71856", "hound": false}
+{"route": "room", "seed": 13, "build": "repeat", "events": "d17a8c793bd71856", "hound": false}
+{"route": "room", "seed": 14, "build": "old", "events": "6bc7049530f531e8", "hound": true, "ran_on": 4, "in_view": true}
+{"route": "room", "seed": 14, "build": "new", "events": "2ae992d7ed8db8ef", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 14, "build": "repeat", "events": "2ae992d7ed8db8ef", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 15, "build": "old", "events": "d7e3c25f2fbd13fb", "hound": false}
+{"route": "room", "seed": 15, "build": "new", "events": "d7e3c25f2fbd13fb", "hound": false}
+{"route": "room", "seed": 15, "build": "repeat", "events": "d7e3c25f2fbd13fb", "hound": false}
+{"route": "room", "seed": 16, "build": "old", "events": "50ee21cdd983cc42", "hound": false}
+{"route": "room", "seed": 16, "build": "new", "events": "50ee21cdd983cc42", "hound": false}
+{"route": "room", "seed": 16, "build": "repeat", "events": "50ee21cdd983cc42", "hound": false}
+{"route": "room", "seed": 17, "build": "old", "events": "1e4a5dbf999dfa4e", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 17, "build": "new", "events": "1e4a5dbf999dfa4e", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 17, "build": "repeat", "events": "1e4a5dbf999dfa4e", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 18, "build": "old", "events": "a62488446f8f2fd9", "hound": true, "ran_on": 3, "in_view": true}
+{"route": "room", "seed": 18, "build": "new", "events": "e03389701e78b1f7", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 18, "build": "repeat", "events": "e03389701e78b1f7", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 19, "build": "old", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 19, "build": "new", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 19, "build": "repeat", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 20, "build": "old", "events": "556bfd3dac2b99fe", "hound": false}
+{"route": "room", "seed": 20, "build": "new", "events": "556bfd3dac2b99fe", "hound": false}
+{"route": "room", "seed": 20, "build": "repeat", "events": "556bfd3dac2b99fe", "hound": false}
+{"route": "room", "seed": 21, "build": "old", "events": "a62488446f8f2fd9", "hound": true, "ran_on": 3, "in_view": true}
+{"route": "room", "seed": 21, "build": "new", "events": "e03389701e78b1f7", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 21, "build": "repeat", "events": "e03389701e78b1f7", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 22, "build": "old", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 22, "build": "new", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 22, "build": "repeat", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 23, "build": "old", "events": "ec791e3dda20997f", "hound": false}
+{"route": "room", "seed": 23, "build": "new", "events": "ec791e3dda20997f", "hound": false}
+{"route": "room", "seed": 23, "build": "repeat", "events": "ec791e3dda20997f", "hound": false}
+{"route": "room", "seed": 24, "build": "old", "events": "d17a8c793bd71856", "hound": false}
+{"route": "room", "seed": 24, "build": "new", "events": "d17a8c793bd71856", "hound": false}
+{"route": "room", "seed": 24, "build": "repeat", "events": "d17a8c793bd71856", "hound": false}
+{"route": "room", "seed": 25, "build": "old", "events": "ea5b49c1d3c9da66", "hound": true, "ran_on": 3, "in_view": true}
+{"route": "room", "seed": 25, "build": "new", "events": "ea5b49c1d3c9da66", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 25, "build": "repeat", "events": "ea5b49c1d3c9da66", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 26, "build": "old", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 26, "build": "new", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 26, "build": "repeat", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 27, "build": "old", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 27, "build": "new", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 27, "build": "repeat", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 28, "build": "old", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 28, "build": "new", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 28, "build": "repeat", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 29, "build": "old", "events": "679c24940338630d", "hound": true, "ran_on": 5, "in_view": true}
+{"route": "room", "seed": 29, "build": "new", "events": "f698b8e89f2a7d9b", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 29, "build": "repeat", "events": "f698b8e89f2a7d9b", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 30, "build": "old", "events": "54192dc496d9f927", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 30, "build": "new", "events": "54192dc496d9f927", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 30, "build": "repeat", "events": "54192dc496d9f927", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 31, "build": "old", "events": "1a42a67567b0b614", "hound": false}
+{"route": "room", "seed": 31, "build": "new", "events": "1a42a67567b0b614", "hound": false}
+{"route": "room", "seed": 31, "build": "repeat", "events": "1a42a67567b0b614", "hound": false}
+{"route": "room", "seed": 32, "build": "old", "events": "e5b3d2f6382ff91a", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 32, "build": "new", "events": "e5b3d2f6382ff91a", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 32, "build": "repeat", "events": "e5b3d2f6382ff91a", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 33, "build": "old", "events": "9a0b688549e4ed16", "hound": true, "ran_on": 2, "in_view": true}
+{"route": "room", "seed": 33, "build": "new", "events": "9a0b688549e4ed16", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 33, "build": "repeat", "events": "9a0b688549e4ed16", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 34, "build": "old", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 34, "build": "new", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 34, "build": "repeat", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 35, "build": "old", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 35, "build": "new", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 35, "build": "repeat", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 36, "build": "old", "events": "efb5236fd9b3dadc", "hound": false}
+{"route": "room", "seed": 36, "build": "new", "events": "efb5236fd9b3dadc", "hound": false}
+{"route": "room", "seed": 36, "build": "repeat", "events": "efb5236fd9b3dadc", "hound": false}
+{"route": "room", "seed": 37, "build": "old", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 37, "build": "new", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 37, "build": "repeat", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "room", "seed": 38, "build": "old", "events": "7f948fc365bad676", "hound": true, "ran_on": 7, "in_view": true}
+{"route": "room", "seed": 38, "build": "new", "events": "2ba7a5c2eb70ec2f", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 38, "build": "repeat", "events": "2ba7a5c2eb70ec2f", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 39, "build": "old", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 39, "build": "new", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 39, "build": "repeat", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "room", "seed": 40, "build": "old", "events": "22e8ab020a4b6a74", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 40, "build": "new", "events": "22e8ab020a4b6a74", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "room", "seed": 40, "build": "repeat", "events": "22e8ab020a4b6a74", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 1, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 1, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 1, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 2, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 2, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 2, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 3, "build": "old", "events": "d17a8c793bd71856", "hound": false}
+{"route": "door", "seed": 3, "build": "new", "events": "d17a8c793bd71856", "hound": false}
+{"route": "door", "seed": 3, "build": "repeat", "events": "d17a8c793bd71856", "hound": false}
+{"route": "door", "seed": 4, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 4, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 4, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 5, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 5, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 5, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 6, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 6, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 6, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 7, "build": "old", "events": "24ad6bc1a9234b66", "hound": true, "ran_on": 9, "in_view": true}
+{"route": "door", "seed": 7, "build": "new", "events": "f70f4b574e0637f8", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 7, "build": "repeat", "events": "f70f4b574e0637f8", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 8, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 8, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 8, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 9, "build": "old", "events": "fa101bbb58aeb116", "hound": true, "ran_on": 12, "in_view": false}
+{"route": "door", "seed": 9, "build": "new", "events": "0adfbaaabd082149", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 9, "build": "repeat", "events": "0adfbaaabd082149", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 10, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 10, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 10, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 11, "build": "old", "events": "f9a8796df63eaa7a", "hound": true, "ran_on": 7, "in_view": true}
+{"route": "door", "seed": 11, "build": "new", "events": "865e003b90355085", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 11, "build": "repeat", "events": "865e003b90355085", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 12, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 12, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 12, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 13, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 13, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 13, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 14, "build": "old", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "door", "seed": 14, "build": "new", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "door", "seed": 14, "build": "repeat", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "door", "seed": 15, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 15, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 15, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 16, "build": "old", "events": "8c7ada62e1464772", "hound": true, "ran_on": 22, "in_view": false}
+{"route": "door", "seed": 16, "build": "new", "events": "2b020b7918e174ec", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 16, "build": "repeat", "events": "2b020b7918e174ec", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 17, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 17, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 17, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 18, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 18, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 18, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 19, "build": "old", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 19, "build": "new", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 19, "build": "repeat", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 20, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 20, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 20, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 21, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 21, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 21, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 22, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 22, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 22, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 23, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 23, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 23, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 24, "build": "old", "events": "e02e2f06d15264c8", "hound": true, "ran_on": 3, "in_view": true}
+{"route": "door", "seed": 24, "build": "new", "events": "2e32a59ed14aa9b2", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 24, "build": "repeat", "events": "2e32a59ed14aa9b2", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 25, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 25, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 25, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 26, "build": "old", "events": "ca539d25c2a8b216", "hound": true, "ran_on": 2, "in_view": true}
+{"route": "door", "seed": 26, "build": "new", "events": "cf4b6ec6eb7a2d8d", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 26, "build": "repeat", "events": "cf4b6ec6eb7a2d8d", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 27, "build": "old", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 27, "build": "new", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 27, "build": "repeat", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 28, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 28, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 28, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 29, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 29, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 29, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 30, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 30, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 30, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 31, "build": "old", "events": "7f45038ff88257f2", "hound": true, "ran_on": 30, "in_view": false}
+{"route": "door", "seed": 31, "build": "new", "events": "8a4de2089c1a9058", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 31, "build": "repeat", "events": "8a4de2089c1a9058", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 32, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 32, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 32, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 33, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 33, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 33, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 34, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 34, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 34, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 35, "build": "old", "events": "4221cd6182751e55", "hound": false}
+{"route": "door", "seed": 35, "build": "new", "events": "4221cd6182751e55", "hound": false}
+{"route": "door", "seed": 35, "build": "repeat", "events": "4221cd6182751e55", "hound": false}
+{"route": "door", "seed": 36, "build": "old", "events": "e919a3ea5ea8c1af", "hound": true, "ran_on": 4, "in_view": true}
+{"route": "door", "seed": 36, "build": "new", "events": "6cebcf264daad47c", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 36, "build": "repeat", "events": "6cebcf264daad47c", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 37, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 37, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 37, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 38, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 38, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 38, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 39, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 39, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 39, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 40, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 40, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 40, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 41, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 41, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 41, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 42, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 42, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 42, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 43, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 43, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 43, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 44, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 44, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 44, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 45, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 45, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 45, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 46, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 46, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 46, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 47, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 47, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 47, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 48, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 48, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 48, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 49, "build": "old", "events": "f5f6622801e8f7ee", "hound": true, "ran_on": 0, "in_view": true}
+{"route": "door", "seed": 49, "build": "new", "events": "f5f6622801e8f7ee", "hound": true, "ran_on": 0, "in_view": true}
+{"route": "door", "seed": 49, "build": "repeat", "events": "f5f6622801e8f7ee", "hound": true, "ran_on": 0, "in_view": true}
+{"route": "door", "seed": 50, "build": "old", "events": "a1b6652416c27ce5", "hound": true, "ran_on": 3, "in_view": true}
+{"route": "door", "seed": 50, "build": "new", "events": "26c2fdaccac83673", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 50, "build": "repeat", "events": "26c2fdaccac83673", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 51, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 51, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 51, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 52, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 52, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 52, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 53, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 53, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 53, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 54, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 54, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 54, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 55, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 55, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 55, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 56, "build": "old", "events": "09bc632b1054af42", "hound": false}
+{"route": "door", "seed": 56, "build": "new", "events": "09bc632b1054af42", "hound": false}
+{"route": "door", "seed": 56, "build": "repeat", "events": "09bc632b1054af42", "hound": false}
+{"route": "door", "seed": 57, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 57, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 57, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 58, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 58, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 58, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 59, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 59, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 59, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 60, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 60, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 60, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 61, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 61, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 61, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 62, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 62, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 62, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 63, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 63, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 63, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 64, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 64, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 64, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 65, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 65, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 65, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 66, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 66, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 66, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 67, "build": "old", "events": "d17a8c793bd71856", "hound": false}
+{"route": "door", "seed": 67, "build": "new", "events": "d17a8c793bd71856", "hound": false}
+{"route": "door", "seed": 67, "build": "repeat", "events": "d17a8c793bd71856", "hound": false}
+{"route": "door", "seed": 68, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 68, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 68, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 69, "build": "old", "events": "4d1187191d1c1c24", "hound": false}
+{"route": "door", "seed": 69, "build": "new", "events": "4d1187191d1c1c24", "hound": false}
+{"route": "door", "seed": 69, "build": "repeat", "events": "4d1187191d1c1c24", "hound": false}
+{"route": "door", "seed": 70, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 70, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 70, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 71, "build": "old", "events": "174c233694b8bb46", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 71, "build": "new", "events": "174c233694b8bb46", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 71, "build": "repeat", "events": "174c233694b8bb46", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 72, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 72, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 72, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 73, "build": "old", "events": "6bcb7fbff8a85e7c", "hound": true, "ran_on": 4, "in_view": true}
+{"route": "door", "seed": 73, "build": "new", "events": "ebc45a8df595fb94", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 73, "build": "repeat", "events": "ebc45a8df595fb94", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 74, "build": "old", "events": "9197fb1126c2954d", "hound": true, "ran_on": 16, "in_view": false}
+{"route": "door", "seed": 74, "build": "new", "events": "9197fb1126c2954d", "hound": true, "ran_on": 16, "in_view": false}
+{"route": "door", "seed": 74, "build": "repeat", "events": "9197fb1126c2954d", "hound": true, "ran_on": 16, "in_view": false}
+{"route": "door", "seed": 75, "build": "old", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "door", "seed": 75, "build": "new", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "door", "seed": 75, "build": "repeat", "events": "8a6a21e8fa0e3192", "hound": false}
+{"route": "door", "seed": 76, "build": "old", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 76, "build": "new", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 76, "build": "repeat", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 77, "build": "old", "skipped": "player not on screen:"}
+{"route": "door", "seed": 77, "build": "new", "skipped": "player not on screen:"}
+{"route": "door", "seed": 77, "build": "repeat", "skipped": "player not on screen:"}
+{"route": "door", "seed": 78, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 78, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 78, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 79, "build": "old", "events": "890bb67010882c37", "hound": true, "ran_on": 31, "in_view": false}
+{"route": "door", "seed": 79, "build": "new", "events": "624b568d5515bae6", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 79, "build": "repeat", "events": "624b568d5515bae6", "hound": true, "ran_on": 1, "in_view": true}
+{"route": "door", "seed": 80, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 80, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 80, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 81, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 81, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 81, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 82, "build": "old", "events": "a4e72b0a055fd22f", "hound": false}
+{"route": "door", "seed": 82, "build": "new", "events": "a4e72b0a055fd22f", "hound": false}
+{"route": "door", "seed": 82, "build": "repeat", "events": "a4e72b0a055fd22f", "hound": false}
+{"route": "door", "seed": 83, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 83, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 83, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 84, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 84, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 84, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 85, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 85, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 85, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 86, "build": "old", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 86, "build": "new", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 86, "build": "repeat", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 87, "build": "old", "events": "47f6371dc45a0177", "hound": false}
+{"route": "door", "seed": 87, "build": "new", "events": "47f6371dc45a0177", "hound": false}
+{"route": "door", "seed": 87, "build": "repeat", "events": "47f6371dc45a0177", "hound": false}
+{"route": "door", "seed": 88, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 88, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 88, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 89, "build": "old", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 89, "build": "new", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 89, "build": "repeat", "events": "85f95ac8bbdaf23e", "hound": false}
+{"route": "door", "seed": 90, "build": "old", "events": "f7fe8e33dbfb71d7", "hound": false}
+{"route": "door", "seed": 90, "build": "new", "events": "f7fe8e33dbfb71d7", "hound": false}
+{"route": "door", "seed": 90, "build": "repeat", "events": "f7fe8e33dbfb71d7", "hound": false}
+{"route": "door", "seed": 91, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 91, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 91, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 92, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 92, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 92, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 93, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 93, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 93, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 94, "build": "old", "events": "d17a8c793bd71856", "hound": false}
+{"route": "door", "seed": 94, "build": "new", "events": "d17a8c793bd71856", "hound": false}
+{"route": "door", "seed": 94, "build": "repeat", "events": "d17a8c793bd71856", "hound": false}
+{"route": "door", "seed": 95, "build": "old", "events": "d17a8c793bd71856", "hound": false}
+{"route": "door", "seed": 95, "build": "new", "events": "d17a8c793bd71856", "hound": false}
+{"route": "door", "seed": 95, "build": "repeat", "events": "d17a8c793bd71856", "hound": false}
+{"route": "door", "seed": 96, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 96, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 96, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 97, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 97, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 97, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 98, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 98, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 98, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 99, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 99, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 99, "build": "repeat", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 100, "build": "old", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 100, "build": "new", "skipped": "nowhere new to go:"}
+{"route": "door", "seed": 100, "build": "repeat", "skipped": "nowhere new to go:"}

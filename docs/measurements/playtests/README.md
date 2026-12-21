@@ -2,10 +2,13 @@
 
 Start with [Hilda's market visits](hilda/market.csv) for the Night Market,
 [Pip's opening](common.jsonl) for the echo hound or [Tess's menu](tess.jsonl)
-for skill advancement. All three characters were played by software.
+for skill advancement. All were played by software.
 These captures can test mechanics. They tell us little about human preferences.
 
-Recovered on `browser-tiles` in `05a72f6bb`. That branch also has the
+[samurai/](samurai/) is a later agent game on the native build, reviewed in
+[Playing it before Sam does](../../proposals/playtest-review-2026-12-21.md).
+
+The rest was recovered on `browser-tiles` in `05a72f6bb`. That branch also has the
 standalone edition's selector check, the exact-input replay of Pip's two
 branches and its input log. They need files `main` doesn't carry, so they stay
 there.

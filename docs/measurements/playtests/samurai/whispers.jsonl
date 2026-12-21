@@ -1,0 +1,5 @@
+{"v":1,"policy":2,"turn":1,"safe":1,"id":1,"status":"admitted","mutation":"ambient","value":1,"duration":0,"telegraph":1,"at":1,"cost":0,"cosmetic_cost":1,"expires":0}
+{"v":1,"policy":2,"turn":384,"safe":4,"id":2,"status":"admitted","mutation":"night_market","value":5,"duration":0,"telegraph":12,"at":4,"cost":2,"cosmetic_cost":0,"expires":0}
+{"v":1,"policy":2,"turn":654,"safe":7,"id":3,"status":"admitted","mutation":"night_market","value":6,"duration":0,"telegraph":12,"at":7,"cost":2,"cosmetic_cost":0,"expires":0}
+{"v":1,"policy":2,"turn":931,"safe":12,"id":4,"status":"admitted","mutation":"door_reluctance","value":50,"duration":150,"telegraph":4,"at":12,"cost":1,"cosmetic_cost":0,"expires":1081}
+{"v":1,"policy":2,"turn":1088,"safe":19,"id":5,"status":"admitted","mutation":"night_market","value":5,"duration":0,"telegraph":12,"at":19,"cost":2,"cosmetic_cost":0,"expires":0}
