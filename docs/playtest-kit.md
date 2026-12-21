@@ -4,7 +4,7 @@
 your habits?** Jot down the turn and your guess before seeing the answer.
 If nothing stood out, that is useful too.
 
-For offline harnesses, use the [recorded browser playtests](measurements/playtests/README.md).
+For offline tests, use the [recorded browser playtests](measurements/playtests/README.md).
 
 ## Start
 

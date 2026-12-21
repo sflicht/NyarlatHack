@@ -54,8 +54,9 @@ PY
 
 ## Which stall gets heard?
 
-[Replay Hilda’s first seven visits](../playtests/README.md) from the recovered
-checkpoint. The table below covers one additional visit.
+[Recompute Hilda’s first seven visits](../playtests/README.md) from the
+recovered checkpoint. The table below covers one additional visit. Its revised
+column carries the projection's own previous stall forward.
 
 Ines heard five offers from two sellers. Her log contains 220 backtracks,
 164 kill events and just four attempts to read. The old rule favored the
