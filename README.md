@@ -71,8 +71,9 @@ market. The child has your voice.
 
 Going deeper gives the Chaos more chances to intervene, starting at
 depth 10. Returning to the same floor buys it nothing. Whistles, fountains,
-hunger, wards and doors can still change. At game over, answer yes to
-**what watched you** or download the browser chronicle to see what happened.
+hunger, wards and doors can still change. The browser's
+last screen tells you **what watched you**, and which of your own habits drew
+it. In a terminal, answer yes when the game asks.
 
 At low Sanity, or while a rule is active, what you hear may slip. If you
 doubt what you just read, **Text** shows the original screen. You can turn

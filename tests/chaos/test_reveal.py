@@ -5,6 +5,7 @@ The run directories are written by the real chaos_io.c transport
 produce (expiry, curio, haunting) use the engine's exact event format.
 """
 
+import gzip
 import json
 import os
 import pathlib
@@ -12,6 +13,8 @@ import re
 import subprocess
 import tempfile
 import unittest
+
+from chaos.reasons import open_offer
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CC = ["cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic"]
@@ -30,6 +33,36 @@ def event_row(seq, turn, event, detail):
         '"vitals":{"hp":10,"hp_max":10,"power":2,"power_max":2},'
         '"cosmetic":{"seen":0,"last_turn":0}}\n'
     )
+
+
+def market_game(stall, vitals, deeds):
+    """A minimal log: some deeds, one admitted offer, one refusal."""
+    rows = {
+        "door": ("observation", "", dict(operation="door_open", stage="notice")),
+        "whistle": ("observation", "", dict(operation="whistling", stage="notice")),
+        "pact": ("haunting", "bound_trail", None),
+        "lost": ("haunting", "expired", None),
+        "pray": ("pray", "confirmed", None),
+        "read": ("read", "", None),
+        "kill": ("kill", "", None),
+        "back": ("backtrack", "", None),
+    }
+    out = [dict(turn=1, event="session", phase="result", detail="new")]
+    for name in deeds:
+        event, detail, seen = rows[name]
+        row = dict(turn=5, event=event, phase="result", detail=detail)
+        out.append(row | (dict(observation=seen) if seen else {}))
+    market = dict(id=1, mutation="night_market", value=stall, duration=0, cost=2)
+    out.append(
+        dict(turn=9, safe=2, event="ack", detail="ok", status="accepted", sanity=90)
+        | market
+        | dict(vitals=vitals)
+    )
+    out.append(dict(turn=9, event="apply", phase="result", detail="market:declined"))
+    journal = dict(turn=9, safe=2, id=1, status="admitted", mutation="night_market")
+    lines = [json.dumps(r, separators=(",", ":")) for r in out]
+    journal_line = json.dumps(journal, separators=(",", ":"))
+    return "\n".join(lines) + "\n", journal_line + "\n"
 
 
 # enum chaos_next_use_slot_w / _f values (mirrored in include/chaos_reveal.h).
@@ -265,6 +298,72 @@ class RevealTests(unittest.TestCase):
         self.assertIn("Night Market: cobbler", section)
         self.assertIn("You traded. Sanity -4", section)
         self.assertIn("chaos_delivered=1", xlog)
+
+    def test_child_returns_what_the_engine_gives_back(self):
+        # chaos_market.c returns 4 since 2026-12-15; the ending said 8.
+        self.transport(dict(REQUEST, mutation="night_market", value=7, telegraph=12))
+        self.append(event_row(6, 10, "apply", "market:collected"))
+        self.assertIn("You traded. Sanity +4", self.reveal_of()[0])
+
+    def test_market_reason_matches_the_live_banner(self):
+        # One real game, every stall, and every fallback. The browser's banner
+        # (chaos/reasons.py) and the ending must name the same deed.
+        saved = ROOT / "docs/measurements/playtests/samurai"
+        events = gzip.decompress((saved / "events.jsonl.gz").read_bytes()).decode()
+        journal = (saved / "whispers.jsonl").read_text()
+        reasons = self.market_reasons(events, journal)
+        self.assertEqual(
+            reasons,
+            [
+                "you killed 9 creatures",
+                "you doubled back 5 times",
+                "you killed 3 creatures",
+            ],
+        )
+        hurt = dict(hp=9, hp_max=40, power=1, power_max=30)
+        fit = dict(hp=40, hp_max=40, power=30, power_max=30)
+        cases = [
+            (1, fit, ["door"], "you opened a door"),
+            (1, fit, ["door"] * 3, "you opened a door 3 times"),
+            (2, fit, ["whistle"] * 2, "you whistled 2 times"),
+            (2, fit, ["pact"], "the hound came to your heel"),
+            (3, hurt, ["pray"], "you were down to 9 of 40 health"),
+            (3, fit, ["pray"], "you prayed"),
+            (4, hurt, ["read"], "you were down to 1 of 30 power"),
+            (4, fit, ["read"] * 2, "you read 2 times"),
+            (5, fit, ["kill"], "you killed something"),
+            (5, fit, ["kill"] * 4, "you killed 4 creatures"),
+            (6, fit, ["back"], "you doubled back"),
+            (6, fit, ["lost"], "a hound lost your trail"),
+            (7, fit, [], "you had paid it twice"),
+            (5, fit, ["back"], None),  # never claim a deed that isn't there
+        ]
+        for stall, vitals, deeds, expected in cases:
+            with self.subTest(stall=stall, deeds=deeds):
+                events, journal = market_game(stall, vitals, deeds)
+                self.assertEqual(self.market_reasons(events, journal), [expected])
+
+    def market_reasons(self, events, journal):
+        run = pathlib.Path(tempfile.mkdtemp(dir=self.path))
+        for name, text in (("events.jsonl", events), ("whispers.jsonl", journal)):
+            (run / name).write_text(text)
+            (run / name).chmod(0o600)
+        section, _ = self.reveal_of(path=run)
+        ended = []
+        for block in section.split("    Night Market: ")[1:]:
+            found = re.search(r"It came because (.*)\.", block.split("\n  Turn")[0])
+            ended.append(found and found[1])
+        live, rows = [], events.splitlines()
+        for at, row in enumerate(rows, 1):
+            if '"mutation":"night_market"' in row and '"status":"accepted"' in row:
+                offer = open_offer(rows[:at])
+                live.append(offer["reason"])
+                answered = next(
+                    i for i in range(at, len(rows)) if '"detail":"market:' in rows[i]
+                )
+                self.assertIsNone(open_offer(rows[: answered + 1]))
+        self.assertEqual(live, ended)
+        return live
 
     def test_ambient_is_delivered_with_its_telegraph(self):
         self.transport(REQUEST)

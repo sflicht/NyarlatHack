@@ -72,16 +72,33 @@ export function finish(frame, container) {
   const hint = document.createElement('p');
   hint.textContent = saved ? 'Use the command printed in your terminal to resume.' : 'You can close this tab.';
   container.replaceChildren(title, hint);
+  if (frame.chronicle) {
+    // Nobody should have to ask or download to learn what watched them.
+    const heading = document.createElement('h2');
+    heading.textContent = 'What watched you';
+    const story = document.createElement('ol');
+    story.className = 'story';
+    for (const [what, details] of frame.chronicle.entries) {
+      const item = document.createElement('li');
+      const strong = document.createElement('strong');
+      strong.textContent = what;
+      item.append(strong);
+      for (const line of details) {
+        const detail = document.createElement('div');
+        detail.textContent = line;
+        item.append(detail);
+      }
+      story.append(item);
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([frame.chronicle.page], {type:'text/html'}));
+    link.download = 'NyarlatHack.html';
+    link.textContent = 'Download chronicle';
+    container.append(heading, story, link);
+  }
   if (!saved && output) {
     const results = document.createElement('pre');
     results.textContent = output;
     container.append(results);
-  }
-  if (frame.chronicle) {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([frame.chronicle], {type:'text/html'}));
-    link.download = 'NyarlatHack.html';
-    link.textContent = 'Download chronicle';
-    container.append(link);
   }
 }

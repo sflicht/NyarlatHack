@@ -70,6 +70,12 @@ struct chaos_reveal_entry {
     int placement;
     long placed_turn;
     int program;                 /* next-use: 0 live host.nu, k host.prior[k-1] */
+    char because[80];            /* market: the player's own act it answered */
+};
+
+/* What the player did since the director last spent anything. */
+struct chaos_reveal_deeds {
+    int kills, returns, reads, prayers, doors, whistles, pacts, lost_hunts;
 };
 
 /* Values copied verbatim from the engine's next-use runtime snapshot. */
@@ -114,6 +120,7 @@ struct chaos_reveal {
     struct chaos_reveal_host host;
     /* parser scratch */
     char last_why[24];
+    struct chaos_reveal_deeds deeds;
     int journal_count;
     struct { int id, mutation; long turn, safe; } journal[CHAOS_REVEAL_JOURNAL];
     /* Engine observation roots ("started" rows): most recent kept. */

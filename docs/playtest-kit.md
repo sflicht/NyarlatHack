@@ -46,8 +46,8 @@ It remembers the author settings. A fresh start refuses to overwrite a save.
 
 ## After playing
 
-At game over, **Download chronicle** keeps the game's account of what
-was allowed and what you experienced. A save is a pause, so it has no
+At game over, the browser shows the game's account of what was allowed and
+what you experienced. **Download chronicle** keeps a copy. A save is a pause, so it has no
 chronicle. You can also recreate the page with
 `python3 -m chaos chronicle /path/to/run --out game.html`.
 
