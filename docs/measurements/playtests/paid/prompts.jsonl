@@ -1,0 +1,4 @@
+{"prompt":23,"key":"y","input":10,"message":"The echo hound falls in beside you. For a moment you cast no shadow.--More--","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:5"}
+{"prompt":24,"key":" ","input":10,"message":"Sanity: 100 to 98.  Echo hound misses the jackal.--More--","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:5"}
+{"prompt":25,"key":" ","input":10,"message":"The jackal misses echo hound.  The jackal bites echo hound!--More--","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:5"}
+{"prompt":26,"key":" ","input":1,"message":"Echo hound is killed!","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:6"}

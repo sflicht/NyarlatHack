@@ -1,0 +1,22 @@
+{"prompt":1,"input":0,"message":"","status":""}
+{"prompt":2,"key":"n","input":8,"message":"Pick a role for your character","status":"(1 of 2)"}
+{"prompt":3,"key":"T","input":8,"message":"Choosing Race                                 Pick the race of your Troubadour","status":""}
+{"prompt":4,"key":"h","input":8,"message":"Choosing Gender                       Pick the gender of your human Troubadour","status":""}
+{"prompt":5,"key":"m","input":8,"message":"Choosing Alignment            Pick the alignment of your male human Troubadour","status":""}
+{"prompt":6,"key":"n","input":8,"message":"Pick the inheritance of your male human Troubadour","status":""}
+{"prompt":7,"key":"n","input":10,"message":"Hello Pip, welcome to dNetHack!  You are a neutral male human Troubadour.","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:1 AC:8  DR:2  Exp:1 T:1"}
+{"prompt":8,"key":" ","input":10,"message":"Press Ctrl^W or type #ward to engrave a warding sign.--More--","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:1 AC:8  DR:2  Exp:1 T:1"}
+{"prompt":9,"key":" ","input":10,"message":"A distant whisper brushes against your thoughts.--More--","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:1 AC:8  DR:2  Exp:1 T:1"}
+{"prompt":10,"key":" ","input":1,"message":"The shadows lean closer.  Something is listening for footsteps.","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:1 AC:8  DR:2  Exp:1 T:1"}
+{"prompt":11,"key":"k","input":1,"message":"","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:2 AC:8  DR:2  Exp:1 T:2"}
+{"prompt":12,"key":"j","input":1,"message":"","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:3"}
+{"prompt":13,"key":"k","input":1,"message":"","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:4"}
+{"prompt":14,"key":"j","input":10,"message":"Something has learned the rhythm of your footsteps.--More--","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:4"}
+{"prompt":15,"key":" ","input":1,"message":"Echo hound! While you see it, #chat with yourself to bargain.","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:5"}
+{"prompt":16,"key":"#","input":4,"message":"#","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:5"}
+{"prompt":17,"key":"c","input":4,"message":"# c","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:5"}
+{"prompt":18,"key":"h","input":4,"message":"# chat","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:5"}
+{"prompt":19,"key":"a","input":4,"message":"# chat","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:5"}
+{"prompt":20,"key":"t","input":4,"message":"# chat","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:5"}
+{"prompt":21,"key":"\r","input":2,"message":"Talk to whom? (in what direction)","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:5"}
+{"prompt":22,"key":".","input":6,"message":"Tame it for 2 Sanity? Step away and back to pay nothing. [yn] (n)","status":"Dlvl:1  $:0  HP:13(13) Pw:9(9) Br:3 AC:8  DR:2  Exp:1 T:5"}

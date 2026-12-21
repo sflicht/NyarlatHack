@@ -1,0 +1,12 @@
+turn,prefix,recorded,sanity,result,after,first,pre_safe
+231,35,night_market:6,100,declined,100,night_market:5,night_market:5
+1133,133,night_market:5,100,declined,100,night_market:5,night_market:1
+1509,207,door_reluctance:50,100,,,door_reluctance:50,door_reluctance:50
+2154,279,door_reluctance:50,100,,,door_reluctance:50,door_reluctance:50
+3244,413,night_market:1,100,accepted,96,night_market:4,night_market:4
+4880,626,door_reluctance:50,96,,,door_reluctance:50,door_reluctance:50
+5141,702,night_market:5,96,accepted,92,night_market:5,night_market:5
+6227,775,night_market:7,89,collected,97,night_market:7,night_market:7
+7105,876,night_market:6,96,accepted,92,night_market:6,night_market:4
+7545,962,night_market:5,96,accepted,92,night_market:4,night_market:4
+7758,1011,door_reluctance:50,94,,,door_reluctance:50,door_reluctance:50
