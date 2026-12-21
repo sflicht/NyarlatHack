@@ -1,0 +1,10 @@
+room: seeds 40, skipped 0
+  exact repeat 40 of 40
+  no hound, same events old and new 23 of 23
+  old: hounds 17, in view at the next look 17, turns run on [1, 1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 5, 6, 7]
+  new: hounds 17, in view at the next look 17, turns run on [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+door: seeds 100, skipped 69
+  exact repeat 31 of 31
+  no hound, same events old and new 17 of 17
+  old: hounds 14, in view at the next look 9, turns run on [0, 1, 2, 3, 3, 4, 4, 7, 9, 12, 16, 22, 30, 31]
+  new: hounds 14, in view at the next look 13, turns run on [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 16]
