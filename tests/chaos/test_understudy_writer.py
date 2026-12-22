@@ -2,13 +2,15 @@
 provider, no Hermes, no game."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
 
-from chaos import director, understudy, witness, xai
+from chaos import director, lives, understudy, witness, xai
 from chaos.author_config import resolve
 
 from test_curio_director import FakeClock
@@ -51,6 +53,8 @@ went:hungry; stood:general store; read:scroll labeled ZELGO MER;
 drank:swirly potion; ate:newt:corpse"""
 ROWS = [row.strip() for row in ROWS.split(";")]
 DEEDS = {n["did"]: n for n in seen("reached:2:The Dungeons of Doom", *ROWS).notes}
+DEEDS["past"] = dict(DEEDS["bled"], who="Archeologist")
+DEEDS["lost_face"] = dict(DEEDS["bled"], who="Priestess")
 DEEDS["prayed"] = dict(did="prayed", it="", how="low", text="prayed, close to death")
 KNOWN = {n["text"] for n in DEEDS.values()}
 
@@ -228,6 +232,107 @@ class Seeing(unittest.TestCase):
         self.assertEqual(w.now, dict(turn=9, health="2 of 16"))
 
 
+class EarlierLives(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def run_of(self, name, *details, end="died", role="Priestess"):
+        run = self.root / name
+        run.mkdir(mode=0o700)
+        rows = [f"began:{role}:human", "reached:1:The Dungeons of Doom", *details]
+        rows = [dict(event="witnessed", detail=d, turn=i) for i, d in enumerate(rows)]
+        rows.append(dict(event="death", detail=end, turn=700))
+        (run / "events.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        return run
+
+    def test_a_death_is_remembered_and_told_to_the_next_game_only(self):
+        lives.tell(self.root, self.root)
+        self.assertIsNone(lives.told(self.root))  # a first game
+        deeds = [f"killed:newt {c}:mace" for c in "abcdef"]
+        deeds += ["reached:2:The Dungeons of Doom", "left:kitten", "died:jackal"]
+        lives.remember(self.root, self.run_of("one", *deeds))
+        for name, end in (("quit", "quit"), ("won", "ascended")):
+            lives.remember(self.root, self.run_of(name, "died", end=end, role="Bard"))
+        kept = (self.root / lives.FILE).read_text().splitlines()
+        self.assertEqual(len(kept), 1)
+        self.assertEqual((self.root / lives.FILE).stat().st_mode & 0o777, 0o600)
+        new = self.root / "new"
+        new.mkdir()
+        lives.tell(self.root, new)
+        life = lives.told(new)
+        self.assertEqual((life["hero"], life["turns"]), ("human Priestess", 700))
+        self.assertEqual(
+            [d["text"] for d in life["deeds"]][:2],
+            [
+                "died fighting a jackal on the second floor",
+                "left a kitten behind on the first floor",
+            ],
+        )
+        self.assertEqual(len(life["deeds"]), lives.DEEDS)
+        # A later death does not change what a saved game was told.
+        lives.remember(self.root, self.run_of("two", "starved", role="Wizard"))
+        self.assertEqual(lives.told(new), life)
+
+    def test_the_launcher_keeps_a_life_and_tells_the_next_game(self):
+        # A stand-in game: it writes the opening, dies and leaves.
+        rows = OPENING.splitlines(keepends=True)
+        end = json.loads(rows[-1])
+        for event, detail in (("witnessed", "died:jackal"), ("death", "died")):
+            end.update(seq=end["seq"] + 1, event=event, detail=detail)
+            rows.append(json.dumps(end, separators=(",", ":")).encode() + b"\n")
+        (self.root / "rows").write_bytes(b"".join(rows))
+        game = self.root / "game"
+        game.mkdir()
+        (game / "dnethack").write_text(
+            "#!/bin/sh\numask 077\n"
+            f'cp "{self.root}/rows" "$NYARLATHACK_RUN_DIR/events.jsonl"\nsleep .3\n'
+        )
+        (game / "dnethack").chmod(0o700)
+
+        def play(name, *options):
+            run = self.root / name
+            subprocess.run(
+                [sys.executable, "-m", "chaos", "play", "--ordinary", "--run-dir"]
+                + [str(run), "--game-root", str(game), *options],
+                cwd=ROOT,
+                env=dict(os.environ, PYTHONPATH=str(ROOT), HOME=str(self.root)),
+                check=True,
+                capture_output=True,
+                timeout=30,
+            )
+            return lives.told(run)
+
+        self.assertIsNone(play("silent", "--no-memory"))
+        self.assertFalse((game / lives.FILE).exists())
+        self.assertIsNone(play("first"))
+        life = play("second")
+        self.assertEqual(life["hero"], "human Priestess")
+        self.assertEqual(
+            life["deeds"][0]["text"], "died fighting a jackal on the first floor"
+        )
+        self.assertIsNone(play("third", "--no-memory"))
+        self.assertEqual(len((game / lives.FILE).read_text().splitlines()), 2)
+
+    def test_it_forgets_the_oldest_and_anything_damaged(self):
+        run = self.run_of("one", "starved")
+        path = self.root / lives.FILE
+        for _ in range(lives.KEEP + 3):
+            lives.remember(self.root, run)
+        lines = path.read_text().splitlines()
+        self.assertEqual(len(lines), lives.KEEP)
+        bad = json.loads(lines[0])
+        bad["deeds"][0]["text"] = "said \x1b[2J"
+        path.write_text(json.dumps(bad) + "\nnonsense\n" + lines[1] + "\n")
+        lives.remember(self.root, run)
+        self.assertEqual(len(path.read_text().splitlines()), 2)
+        path.unlink()
+        path.symlink_to(self.root / "elsewhere")
+        with self.assertRaises(OSError):
+            lives.tell(self.root, self.root)
+
+
 class WriterTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -332,6 +437,61 @@ class WriterTests(unittest.TestCase):
         w.poll(safe=2)
         self.assertNotIn(first["about"], {s["about"] for s in offered[1]})
 
+    def remembered(self, killer):
+        note = witness.Witness()
+        for detail in ("reached:3:The Dungeons of Doom", "died:" + killer):
+            note.note(dict(event="witnessed", detail=detail, turn=800))
+        life = dict(v=1, hero="gnomish Priestess", turns=800, deeds=note.notes[1:])
+        (self.root / lives.TOLD).write_text(json.dumps(life))
+
+    def test_the_first_visit_wears_the_last_face_it_took(self):
+        self.log(self.rows)
+        self.remembered("double")
+        w = self.writer()
+        w.poll(safe=1)
+        script = w.written[1]
+        self.assertEqual(
+            script["about"],
+            "died fighting the double on the third floor, in another life",
+        )
+        self.assertEqual(
+            script["says"]["call"],
+            "I was a Priestess for a while, after you. Thank you.",
+        )
+        # One act of the three. The others are about this hero.
+        w.note(dict(event="understudy", detail="beaten:1", turn=600))
+        w.choose = lambda fits: self.assertNotIn("another life", str(fits)) or fits[0]
+        w.poll(safe=2)
+        self.assertIn(2, w.written)
+
+    def test_any_other_death_is_one_thing_it_may_bring_up(self):
+        self.log(self.rows)
+        self.remembered("jackal")
+        w = self.writer(self.model())
+        w.poll(safe=1)
+        w.lanes[1].wait(5)
+        w.poll(safe=2)
+        prompt = json.loads(self.client.calls[0]["messages"][1]["content"])
+        history = prompt["public_history"]
+        self.assertEqual(
+            history["last_life"], dict(hero="gnomish Priestess", turns=800)
+        )
+        self.assertEqual(
+            history["seen"][-1]["did"],
+            "died fighting a jackal on the third floor, in another life",
+        )
+        offered = []
+        w.choose = lambda fits: offered.extend(fits) or fits[0]
+        w.offline(2)
+        self.assertEqual(sum(s["about"].endswith("another life") for s in offered), 1)
+        self.assertGreater(len(offered), 1)
+
+    def test_a_deed_too_long_for_a_page_is_never_offered(self):
+        story = understudy.Story()
+        story.note(dict(event="witnessed", detail="killed:newt:mace", turn=1))
+        story.note(dict(event="witnessed", detail="ran:" + "x" * 80, turn=2))
+        self.assertEqual([n["it"] for n in story.tellable()], ["newt"])
+
     def test_nothing_is_written_until_there_is_something_to_say(self):
         early = [r for r in self.rows if json.loads(r)["turn"] < 40]
         self.log(early)
@@ -423,9 +583,13 @@ class WriterTests(unittest.TestCase):
                 w.poll(safe=3)
                 self.assertEqual(len(w.written), 1)
 
+    def let_go(self, release, writer):
+        """The request thread writes its evidence before its directory goes."""
+        release.set()
+        writer.lanes[1].wait(10)
+
     def test_a_slow_answer_is_void_and_the_show_goes_on(self):
         release = threading.Event()
-        self.addCleanup(release.set)
 
         def slow(**_):
             release.wait(10)
@@ -433,6 +597,7 @@ class WriterTests(unittest.TestCase):
 
         self.log(self.rows)
         w = self.writer(self.model(create=slow))
+        self.addCleanup(self.let_go, release, w)
         w.poll(safe=1)
         self.clock.now += understudy.DEADLINE_S + 1
         w.poll(safe=2)
@@ -441,10 +606,10 @@ class WriterTests(unittest.TestCase):
 
     def test_a_restore_never_asks_twice(self):
         release = threading.Event()
-        self.addCleanup(release.set)
         self.log(self.rows)
         model = self.model(create=lambda **_: release.wait(10))
         w = self.writer(model)
+        self.addCleanup(self.let_go, release, w)
         w.poll(safe=1)
         self.assertEqual(w.lanes[1].state, "requested")
         self.client.chat.completions.create = lambda **_: self.fail("asked again")

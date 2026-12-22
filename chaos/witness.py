@@ -11,7 +11,7 @@ import re
 ORDINALS = "first second third fourth fifth sixth seventh eighth ninth tenth".split()
 # How much it says about someone. Zero is told but never what an act is about.
 WEIGHT = dict(
-    betrayed=9, lost=8, left=8, bled=8, murdered=7, ran=7, prayed=6, caught=5,
+    died=10, starved=9, betrayed=9, lost=8, left=8, bled=8, murdered=7, ran=7, prayed=6, caught=5,
     went=5, read=4, drank=4, zapped=4, stood=3, ate=3, used=2, killed=2, reached=0,
 )  # fmt: skip
 PLACES = dict(fountain="at", sink="at", throne="before", altar="before", grave="on")
@@ -41,6 +41,10 @@ def sentence(did, it, how=""):
         return "killed " + _killed("a peaceful " + it, how)
     if did == "bled":
         return "nearly died fighting " + a(it) if it else "nearly died"
+    if did == "died":
+        return "died fighting " + a(it) if it else "died"
+    if did == "starved":
+        return "starved to death"
     if did == "ran":
         return "fled from " + a(it) + ", badly hurt"
     if did == "left":

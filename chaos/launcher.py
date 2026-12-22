@@ -61,6 +61,12 @@ def add_parser(sub):
         "The Chaos will use it too",
     )
     p.add_argument(
+        "--no-memory",
+        action="store_true",
+        help="keep nothing about this hero for the next game, and tell this "
+        "game nothing about the last one",
+    )
+    p.add_argument(
         "--backend",
         choices=("pack", "random"),
         help="default pack, or an adaptive director for fresh ordinary play",
@@ -1046,6 +1052,16 @@ def _writer(directory, backend, authoring, *, fresh):
     return Writer(directory, backend, model)
 
 
+def _with_earlier_lives(what, root, directory):
+    """Never worth losing a game over."""
+    from . import lives
+
+    try:
+        getattr(lives, what)(root, directory)
+    except (OSError, ValueError):
+        print("chaos: could not " + what + " an earlier life", file=sys.stderr)
+
+
 def play(args):
     tiled = getattr(args, "browser", False)
     if tiled:
@@ -1140,6 +1156,9 @@ def play(args):
             args.hound_lane = _hound_lane(
                 directory, authoring, fresh=args.reuse_run_dir is None
             )
+            remembers = isinstance(backend, AdaptiveBackend) and not args.no_memory
+            if remembers and args.reuse_run_dir is None:
+                _with_earlier_lives("tell", root, directory)
             args.writer = _writer(
                 directory, backend, authoring, fresh=args.reuse_run_dir is None
             )
@@ -1219,6 +1238,8 @@ def play(args):
                         game.wait()
                 if director is not None:
                     _stop_director(director)
+                if remembers and game is not None:
+                    _with_earlier_lives("remember", root, directory)
                 if browser is not None:
                     browser.close()
                     name = _ordinary_name(env, [])

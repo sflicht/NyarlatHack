@@ -17,6 +17,7 @@ void chaos_witness_tick(void);
 void chaos_witness_killed(struct monst *);
 void chaos_witness_died(struct monst *);
 void chaos_witness_leaving(void);
+void chaos_witness_ended(int by_double);
 void chaos_saw(const char *did, const struct obj *);
 #else
 #define chaos_saw(did, obj) ((void)0)

@@ -47,7 +47,9 @@ hero did in plain words for it. With `--author-provider xai` or `xai-oauth`, a
 model writes each act in one request, with no retry. A refused or late answer,
 or no model, takes a hand-written act from
 [`packs/understudy.json`](packs/understudy.json) and fills in the deed. The
-model never sees the hero's name. A restored M1 run keeps its
+model never sees the hero's name. [`lives.py`](lives.py) keeps a few lines
+about each hero who dies and tells the next game about the last one.
+`--no-memory` turns both off. A restored M1 run keeps its
 original policy. Replay follows the entire recorded schedule unless capped.
 
 Native state version 5 emits ordinary events v3 and optional observations v4.

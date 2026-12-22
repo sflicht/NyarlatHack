@@ -9,6 +9,8 @@
 
 struct you u;
 struct monst youmonst;
+const char *killer;
+int name_to_mon(const char *s) { return !strcmp(s, "jackal") ? PM_JACKAL : NON_PM; }
 boolean dmgtype(struct permonst *p, int a) { return FALSE; }
 struct flag flags;
 struct sinfo program_state;
@@ -159,6 +161,15 @@ int main(void)
     u.uhs = HUNGRY; chaos_witness_tick(); QUIET_NOW();
     u.uhs = NOT_HUNGRY; chaos_witness_tick(); u.uhs = HUNGRY; chaos_witness_tick();
     assert(noted("went:hungry"));
+    QUIET_NOW();
+
+    /* How it ended, for their next life. Even now no typed name gets out. */
+    program_state.gameover = 1;
+    killer = "jackal called Rex, while praying"; chaos_witness_ended(0); assert(noted("died:jackal"));
+    killer = "priestess called Runa"; chaos_witness_ended(1); assert(noted("died:double"));
+    killer = "starvation"; chaos_witness_ended(0); assert(noted("starved"));
+    killer = "kicking Rex's grave"; chaos_witness_ended(0); assert(noted("died"));
+    killer = 0; chaos_witness_ended(0); assert(noted("died"));
     QUIET_NOW();
 
     assert(chaos_witness_valid(W));

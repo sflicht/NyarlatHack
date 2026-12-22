@@ -22,7 +22,7 @@ import random
 import re
 import time
 
-from . import curio, curio_store as store, lane, witness
+from . import curio, curio_store as store, lane, lives, witness
 from .history import snapshot_history
 
 SURFACE = "understudy"
@@ -34,7 +34,8 @@ COMES = ("at_once", "arrive", "kill", "rest", "door", "speak")
 MANNERS = ("duel", "stalk", "ambush", "chorus")
 SAYS = ("call", "enter", "right", "wrong", "beaten", "wins")
 MAX_LINE = 90
-MAX_NOTES = 30
+MAX_NOTES = 35  # at most five of them from an earlier life
+BEFORE = ", in another life"
 MAX_RESPONSE = 4096
 DEADLINE_S = lane.DEADLINE_S
 PACK = Path(__file__).with_name("packs") / "understudy.json"
@@ -120,7 +121,8 @@ def engine_file(act, script):
 
 def pack():
     """Hand-written acts. Those `about` a kind of deed have {it}, {a} or {how}
-    to fill: "jackal", "a jackal", "long sword"."""
+    to fill: "jackal", "a jackal", "long sword". Those about `past`, an earlier
+    life, or `lost_face`, one the double itself ended, have {who}."""
     scripts = json.loads(PACK.read_text(encoding="utf-8"))
     return {act: scripts[str(act)] for act in ACTS}
 
@@ -137,6 +139,11 @@ def fill(script, note=None):
                 return None
             line = line.replace("{a}", witness.a(note["it"]))
             line = line.replace("{it}", note["it"]).replace("{how}", note["how"])
+            who = note.get("who", "")
+            line = line.replace(
+                "{a_who}", ("an " if who[:1] in "AEIOU" else "a ") + who
+            )
+            line = line.replace("{who}", who)
             script["says"][key] = line
     try:
         return check(script)
@@ -163,7 +170,8 @@ def build_backend(config, *, ledger, run_id, client_factory=None):
 class Story:
     """What the Understudy has done so far, from the engine's own events."""
 
-    def __init__(self):
+    def __init__(self, life=None):
+        self.life = life  # the last one, when there was one (chaos/lives.py)
         self.act = 1
         self.tallies = {}
         self.learned = []
@@ -192,6 +200,18 @@ class Story:
                 self.rows.append(dict(act=self.act, it=what))
             if what in ("beaten", "unmasked"):
                 self.act += 1
+
+    def before(self):
+        """The last life's deeds, told apart from this one's."""
+        if self.life is None:
+            return []
+        who = self.life["hero"].split(" ", 1)[-1]
+        return [dict(d, text=d["text"] + BEFORE, who=who) for d in self.life["deeds"]]
+
+    def tellable(self):
+        """What an act may be about: short enough for a page in their hand."""
+        notes = self.witness.best(MAX_NOTES - lives.DEEDS) + self.before()
+        return [n for n in notes if _speech(n["text"], own=True)]
 
     def ripe(self):
         """Enough has happened for this act to be about this player. The first
@@ -223,9 +243,11 @@ def compose(events_dir, story, written, *, game_seed):
     seen = [
         dict(id=i, turn=n["turn"], did=n["text"])
         | (dict(times=n["times"]) if n["times"] > 1 else {})
-        for i, n in enumerate(story.witness.best(MAX_NOTES), 1)
+        for i, n in enumerate(story.tellable(), 1)
     ]
     history = dict(hero=story.witness.hero, now=story.witness.now, seen=seen)
+    if story.life is not None:
+        history["last_life"] = dict(hero=story.life["hero"], turns=story.life["turns"])
     layer = curio.seeded_layer(game_seed)
     system = instructions()
     prompt = json.dumps(
@@ -323,7 +345,7 @@ class Writer:
     ):
         self.directory = Path(directory)
         self.director = director
-        self.story = Story()
+        self.story = Story(lives.told(directory))
         events = self.directory / "events.jsonl"
         if events.exists():  # a restored game: hear what it already told
             for line in events.read_bytes().splitlines(keepends=True):
@@ -384,18 +406,23 @@ class Writer:
         """A hand-written act about one of the three deeds that say most, or,
         for a hero nothing has happened to, one that suits their habits."""
         told = [s["about"] for s in self.written.values()]
-        scripts = pack()[act]
         fits = []
+        if not any(text.endswith(BEFORE) for text in told):
+            for deed in self.story.before()[:1]:  # what it remembers best
+                if (deed["did"], deed["it"]) == ("died", "double"):
+                    mine = self._made(act, "lost_face", deed)
+                    if mine:  # it would not forget a face it has worn
+                        return mine[0]
+                fits = self._made(act, "past", deed)
         notes = [n for n in self.story.witness.best() if n["text"] not in told]
         notes.sort(key=lambda n: (witness.WEIGHT[n["did"]], n["last"]), reverse=True)
         for note in notes:
-            made = [fill(s, note) for s in scripts if note["did"] in s.get("about", ())]
-            fits += [s for s in made if s]
+            fits += self._made(act, note["did"], note)
             if len(fits) >= 3:
                 break
         if fits:
             return self.choose(fits)
-        plain = [fill(s) for s in scripts if "about" not in s]
+        plain = [fill(s) for s in pack()[act] if "about" not in s]
         suits = [
             s
             for s in plain
@@ -403,6 +430,10 @@ class Writer:
             and s["seek"][0] not in self.story.learned
         ]
         return self.choose(suits or plain)
+
+    def _made(self, act, kind, note):
+        scripts = [s for s in pack()[act] if kind in s.get("about", ())]
+        return [made for made in (fill(s, note) for s in scripts) if made]
 
     def _publish(self, act, script):
         """Whole for the director first: a crash between the two leaves an act
