@@ -39,7 +39,7 @@ static const struct part {
     { "breath", "your patience", "It will take longer to wear down.",
       "someone stands very still.  You know that stillness.",
       "I waited.  You taught me how.", 10, 40 },
-    { "voice", "your voice", "Magic will not bite it.",
+    { "voice", "your voice", "Magic will serve it, and will not bite it.",
       "someone mouths the last words you said aloud.",
       "I said your prayers for you.", 1, 2 },
     { "retreat", "your way out", "Stairs will not lose it.",
@@ -412,7 +412,9 @@ static struct monst *dress(int x, int y, int peaceful)
         /* The first visit is a lesson, the second is meant, the third is it. */
         m->encouraged = (knows(CHAOS_BLOW) ? 0 : -4) - (S->act == 0 ? 4 : S->act == 1);
         if (knows(CHAOS_BREATH) && S->act == 2) give_mintrinsic(m, REGENERATION);
+        /* Priests, healers and wizards cast. It does only with their voice. */
         if (knows(CHAOS_VOICE)) give_mintrinsic(m, ANTIMAGIC);
+        else set_mcan(m, TRUE);
         if (knows(CHAOS_BLOW) && uwep
             && (uwep->oclass == WEAPON_CLASS || is_weptool(uwep))
             && (copy = mksobj(uwep->otyp, MKOBJ_NOINIT))) {
@@ -494,6 +496,7 @@ static int echo_of(struct monst *m)
     echo->m_lev = 0;
     echo->encouraged = -10;
     echo->mspeed = echo->permspeed = m->mspeed;
+    set_mcan(echo, TRUE);
     return 1;
 }
 
@@ -577,13 +580,13 @@ void chaos_understudy_died(struct monst *m)
     }
     if (!is_double(m)) return;
     if (S->scene == CHAOS_GLIMPSED) { offstage(20L); return; }
-    ++S->act;
-    if (S->unforeseen < CHAOS_UNFORESEEN_MAX) ++S->unforeseen;
-    if (canseemon(m)) {
+    if (canseemon(m)) {  /* named while it is still in play */
         pline("%s comes apart like a costume.  There is no one inside.", Monnam(m));
-        if (S->script.act == S->act && *S->script.about)
+        if (act_now() && *S->script.about)
             pline("There is a page, in your own hand: \"I %s.\"", S->script.about);
     }
+    ++S->act;
+    if (S->unforeseen < CHAOS_UNFORESEEN_MAX) ++S->unforeseen;
     if (S->script.act == S->act) pline("\"%s\"", S->script.line[CHAOS_SAYS_BEATEN]);
     if (S->act == CHAOS_ACTS) {
         S->part = S->known = 0;

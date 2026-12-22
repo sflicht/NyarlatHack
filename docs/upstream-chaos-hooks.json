@@ -72,6 +72,11 @@
         "symbol": "xattacky",
         "start": ["xattacky", "(", "struct", "monst", "*", "magr", ",", "struct", "monst", "*", "mdef", ",", "int", "tarx", ",", "int", "tary", ",", "long", "modifier_flags", ")", "{"],
         "end": ["wildmiss", "(", "magr", ",", "attk", ",", "otmp", ",", "ranged", ")", "struct"]
+      },
+      {
+        "symbol": "xpassivey",
+        "start": ["xpassivey", "(", "magr", ",", "mdef", ",", "attk", ",", "weapon", ",", "vis", ",", "result", ",", "pd", ",", "endofchain", ")", "struct"],
+        "end": ["xpassivehity", "(", "magr", ",", "mdef", ",", "passive", ",", "attk", ",", "weapon", ",", "vis", ",", "result", ",", "pd", ",", "endofchain", ")", "struct"]
       }
     ],
     "src/dogmove.c": [
@@ -6361,6 +6366,46 @@
       ],
       "guards": [
         "ifdef STEED",
+        "ifdef CHAOS"
+      ],
+      "count": 1,
+      "chaos0": "Compiled out: the enclosing #ifdef CHAOS is false, so the line is absent."
+    },
+    {
+      "id": "hook-0480",
+      "file": "src/xhity.c",
+      "symbol": "xpassivey",
+      "kind": "directive",
+      "purpose": "xpassivey: guard the Understudy's exception",
+      "signature": [
+        "#",
+        "ifdef",
+        "CHAOS"
+      ],
+      "guards": [],
+      "count": 1,
+      "chaos0": "Directive only; CHAOS undefined drops the guarded line."
+    },
+    {
+      "id": "hook-0481",
+      "file": "src/xhity.c",
+      "symbol": "xpassivey",
+      "kind": "call-or-declaration",
+      "purpose": "xpassivey: hitting the Understudy never brings down what its role's monster would (upstream's priest answers every blow with magic missiles); a hero has no such thing",
+      "signature": [
+        "#",
+        "ifdef",
+        "CHAOS",
+        "if",
+        "(",
+        "chaos_understudy_is",
+        "(",
+        "mdef",
+        ")",
+        ")",
+        "continue"
+      ],
+      "guards": [
         "ifdef CHAOS"
       ],
       "count": 1,

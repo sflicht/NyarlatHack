@@ -75,7 +75,8 @@ int mpickobj(struct monst *m, struct obj *o) { return 0; }
 int weight(struct obj *o) { return 1; }
 char *xname(struct obj *o) { return "spear"; }
 const char *singular(struct obj *o, char *(*f)(OBJ_P)) { return "spear"; }
-char *Monnam(struct monst *m) { return "Runa"; }
+char *Monnam(struct monst *m) { return chaos_understudy_is(m) ? "Runa" : "The summoned Runa"; }
+void set_mcan(struct monst *m, boolean b) { m->mcan = b; }
 struct monst *christen_monst(struct monst *m, const char *n) { assert(!strcmp(n, "Runa")); return m; }
 struct obj *mksobj(int t, int f) { static struct obj o; o.otyp = t; return &o; }
 /* At most two: the double, and the empty one a chorus brings. */
@@ -268,7 +269,7 @@ int main(void)
     u.ulevel = 5;
     summon_it();
     assert(sanity == -3 && !fmon->mpeaceful && fmon->mhpmax == 18 && fmon->m_lev == 3
-           && fmon->encouraged == -4);
+           && fmon->encouraged == -4 && fmon->mcan);
     assert(logged("understudy glimpsed:2") && logged("understudy called:2"));
     assert(strstr(heard, "steps into view, wearing your face.  It has your blow and your stride."));
     assert(!chaos_understudy_ready(CHAOS_BREATH) && !chaos_understudy_newest());
@@ -280,7 +281,8 @@ int main(void)
     assert(S->scene != CHAOS_CALLED && S->scene != CHAOS_ONSTAGE);
     chaos_understudy_teach(CHAOS_VOICE);
     summon_it();
-    assert(fmon->mhpmax == 26 && fmon->m_lev == 4 && fmon->mspeed == MSLOW && fmon->encouraged == -1);
+    assert(fmon->mhpmax == 26 && fmon->m_lev == 4 && fmon->mspeed == MSLOW && fmon->encouraged == -1
+           && !fmon->mcan);  /* it casts with your voice, and only then */
     beat_it();
     assert(S->act == 2 && S->known == 1 && chaos_understudy_need() == 4);
     for (i = CHAOS_STRIDE; i <= CHAOS_VOICE; ++i) chaos_understudy_teach(i);
@@ -290,7 +292,9 @@ int main(void)
     u.ulevel = 8;
     summon_it();
     assert(fmon->mhpmax == 40 && fmon->m_lev == 8 && fmon->mspeed == MFAST);
+    heard[0] = 0;
     beat_it();
+    assert(strstr(heard, "Runa comes apart") && !strstr(heard, "summoned"));  /* to the last */
     assert(S->act == 3 && !S->known && levels == 1 && S->unforeseen == CHAOS_UNFORESEEN_MAX);
     assert(logged("understudy unmasked:3") && chaos_understudy_valid(S));
     events[0] = 0;

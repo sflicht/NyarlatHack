@@ -80,7 +80,7 @@ You have 120 steps to decide who you are.
 | your stride | turning back on your own path | keeps up with you |
 | your blow | killing up close with one weapon | carries that weapon and hits properly |
 | your patience | waiting and searching | takes longer to wear down |
-| your voice | reading, praying and zapping | shrugs off magic |
+| your voice | reading, praying and zapping | shrugs off magic, and casts if your role does |
 | your way out | going back up | follows you between floors |
 
 With two habits it comes for you. Beat it and it forgets half, then returns
