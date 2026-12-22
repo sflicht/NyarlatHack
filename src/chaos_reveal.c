@@ -1,6 +1,7 @@
 /* NetHack General Public License. Post-mortem reveal core: bounded reads of
  * engine-owned records, no RNG, no game state. See include/chaos_reveal.h. */
 #define _POSIX_C_SOURCE 200809L
+#include "chaos_script.h"
 #include "chaos_reveal.h"
 #include "chaos_protocol.h"
 #include <errno.h>
@@ -371,7 +372,7 @@ static const struct { const char *key, *does, *part; } habits[] = {
 };
 #define HABITS ((int)(sizeof habits / sizeof *habits))
 enum { STORY_OPEN, STORY_RIGHT, STORY_WRONG, STORY_BEATEN, STORY_UNMASKED,
-       STORY_ESCAPED, STORY_REPLACED, STORY_SPARED };
+       STORY_ESCAPED, STORY_REPLACED, STORY_SPARED, STORY_PLANNED };
 
 static void story_row(struct chaos_reveal *r, long turn, int part, int n, int end)
 {
@@ -382,6 +383,7 @@ static void story_row(struct chaos_reveal *r, long turn, int part, int n, int en
     s->part = part;
     s->n = n;
     s->end = end;
+    s->about[0] = 0;
 }
 
 /* The outcome belongs to the last row of its sort that is still open. */
@@ -389,7 +391,7 @@ static void story_end(struct chaos_reveal *r, int part, int end)
 {
     int i;
     for (i = r->story_count - 1; i >= 0; --i)
-        if (!r->story[i].part == !part && r->story[i].end != STORY_SPARED) {
+        if (!r->story[i].part == !part && r->story[i].end < STORY_SPARED) {
             if (!r->story[i].end && r->story[i].part == part) r->story[i].end = end;
             return;
         }
@@ -412,7 +414,7 @@ static void expectation(struct chaos_reveal *r, const char *line, long turn)
 
 static void understudy(struct chaos_reveal *r, const char *line, long turn)
 {
-    char detail[64], *count;
+    char detail[64 + CHAOS_SCRIPT_LINE], *count;
     if (!get_str(line, "detail", detail, sizeof detail) || !(count = strchr(detail, ':'))) return;
     *count++ = 0;
     /* It can lose the hero and come again: that is still one entrance. */
@@ -422,6 +424,17 @@ static void understudy(struct chaos_reveal *r, const char *line, long turn)
     else if (!strcmp(detail, "escaped")) story_end(r, 0, STORY_ESCAPED);
     else if (!strcmp(detail, "replaced")) story_end(r, 0, STORY_REPLACED);
     else if (!strcmp(detail, "unforeseen")) story_row(r, turn, 0, 0, STORY_SPARED);
+    else if (!strcmp(detail, "script")) {
+        /* "script:<act>:<cue>:<manner>:<hash>:<about>" */
+        int act, cue, manner, at = 0;
+        if (sscanf(count, "%d:%d:%d:%*8[0-9a-f]:%n", &act, &cue, &manner, &at) == 3 && at
+            && cue >= 0 && cue < CHAOS_CUES && manner >= 0 && manner < CHAOS_MANNERS) {
+            int before = r->story_count;
+            story_row(r, turn, 0, cue * 10 + manner, STORY_PLANNED);
+            if (r->story_count > before)
+                snprintf(r->story[before].about, sizeof r->story[before].about, "%.90s", count + at);
+        }
+    }
 }
 
 void chaos_reveal_event_line(struct chaos_reveal *r, const char *line)
@@ -446,7 +459,8 @@ void chaos_reveal_event_line(struct chaos_reveal *r, const char *line)
         understudy(r, line, turn);
     } else if (is_str(line, "event", CHAOS_EVENT_ACK)) {
         /* Its expectations tell their own story and spend nothing. */
-        if (is_str(line, "mutation", chaos_name(CHAOS_EXPECTATION))) return;
+        if (is_str(line, "mutation", chaos_name(CHAOS_EXPECTATION))
+            || is_str(line, "mutation", chaos_name(CHAOS_SCRIPT))) return;
         ack(r, line, turn);
         because(r, line, turn);
     } else if (is_str(line, "event", CHAOS_EVENT_APPLY)
@@ -1000,7 +1014,20 @@ static void next_use_motifs(const struct chaos_reveal *r, chaos_reveal_emit emit
 
 static void story_entry(const struct chaos_reveal_story *s, chaos_reveal_emit emit, void *arg)
 {
-    if (s->end == STORY_SPARED) {
+    if (s->end == STORY_PLANNED) {
+        static const char *const cues[CHAOS_CUES] = {
+            "as soon as it could", "when you reached a new floor", "when you killed something",
+            "when you stopped to rest", "when you opened a door",
+            "when you read, prayed or zapped",
+        };
+        static const char *const manners[CHAOS_MANNERS] = {
+            "straight at you", "copying you from a distance first",
+            "already at your side", "as two of you, one of them empty",
+        };
+        out(emit, arg, "  Turn %ld: it planned how it would come for you.", s->turn);
+        out(emit, arg, "    It meant to come %s, %s.", cues[s->n / 10], manners[s->n % 10]);
+        if (*s->about) out(emit, arg, "    It was thinking of the time you %s.", s->about);
+    } else if (s->end == STORY_SPARED) {
         out(emit, arg, "  Turn %ld: death came close, and it had not foreseen you.", s->turn);
         out(emit, arg, "    The world stood still for four of your moves.");
     } else if (s->part) {

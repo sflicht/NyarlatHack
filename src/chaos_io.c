@@ -132,6 +132,7 @@ void chaos_io_safe(struct chaos_io *io, struct chaos_state *s, const struct chao
     result=chaos_admit(&next,&r,c->turn,c->sanity,c->eligible);
     /* Engine facts the pure protocol cannot know. A refusal costs nothing. */
     if(result == CHAOS_OK && ((r.kind == CHAOS_EXPECTATION && !(c->ready & (1 << r.value))) ||
+       (r.kind == CHAOS_SCRIPT && c->script != r.value) ||
        (r.kind == CHAOS_DOOR && c->doorless))) result=CHAOS_INELIGIBLE;
     if(result == CHAOS_FUTURE) goto out;
     if(result != CHAOS_OK) { s->last_id=next.last_id; ack(io,s,c,&r,result); goto out; }

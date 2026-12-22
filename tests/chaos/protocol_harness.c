@@ -280,7 +280,7 @@ static void door_tests(void)
     /* 4 = door extension (#1); 5, 6 = Arc 1 recurrence lines, 7, 8 =
      * broad next-use lines (C) and 9-11 = ring lines, which no mutation
      * references, so no director request can select them. */
-    assert(CHAOS_SIGNAL_COUNT == 13 && CHAOS_DURATION_CAP == 300);
+    assert(CHAOS_SIGNAL_COUNT == 14 && CHAOS_DURATION_CAP == 300);
     assert(CHAOS_TURN_HEADROOM == 50 && CHAOS_DURATION_HEADROOM == 300);
     chaos_state_init(&s); s.safe = 1;
     /* Full Sanity qualifies: no gate. Budget base 2 at Sanity 100. */

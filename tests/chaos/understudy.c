@@ -2,6 +2,10 @@
  * expects, how it is proved right or wrong, when it dares to come and what it
  * forgets. The stubs record calls. Placement and fighting are the game's own
  * and are played in test_understudy.py. */
+#define chaos_script_read real_script_read  /* the file is tested in script.c */
+#include "../../src/chaos_script.c"
+#undef chaos_script_read
+int chaos_script_read(int, int, struct chaos_script *, unsigned long *);
 #include "../../src/chaos_understudy.c"
 #include <assert.h>
 #include <stdarg.h>
@@ -24,21 +28,29 @@ int doorindex = 2;
 boolean forcesight;
 boolean sense_by_scent(struct monst *m) { return FALSE; }
 
-static struct monst body;
-static char said[8192], events[8192];
+static struct monst body, body2;
+static struct chaos_script staged;
+static char about[CHAOS_SCRIPT_LINE];
+static char heard[8192], events[8192];
 static int danger, sanity, levels, lulls, stopped, placeable = 1;
 static int deep = 2;
 static char *grid[ROWNO], cells[ROWNO][COLNO];
 
-static void say(const char *f, va_list ap) { char b[512]; vsnprintf(b, sizeof b, f, ap); strcat(said, b); strcat(said, "\n"); }
+static void say(const char *f, va_list ap) { char b[512]; vsnprintf(b, sizeof b, f, ap); strcat(heard, b); strcat(heard, "\n"); }
 void pline(const char *f, ...) { va_list ap; va_start(ap, f); say(f, ap); va_end(ap); }
-void You(const char *f, ...) { va_list ap; va_start(ap, f); strcat(said, "You "); say(f, ap); va_end(ap); }
-void You_feel(const char *f, ...) { va_list ap; va_start(ap, f); strcat(said, "You feel "); say(f, ap); va_end(ap); }
+void You(const char *f, ...) { va_list ap; va_start(ap, f); strcat(heard, "You "); say(f, ap); va_end(ap); }
+void You_feel(const char *f, ...) { va_list ap; va_start(ap, f); strcat(heard, "You feel "); say(f, ap); va_end(ap); }
 void verbalize(const char *f, ...) { va_list ap; va_start(ap, f); say(f, ap); va_end(ap); }
 void chaos_event(const char *n, const char *p, const char *d) { assert(!strcmp(p, "result")); strcat(events, n); strcat(events, " "); strcat(events, d); strcat(events, "\n"); }
 void chaos_safe(const char *why) { assert(!strcmp(why, "lull")); ++lulls; }
 int chaos_shadow_active(void) { return 0; }
 int rn2(int x) { assert(x > 0); return 0; }
+/* What it sees is tested in witness.c. */
+int chaos_witness_valid(const struct chaos_witness_state *w) { return 1; }
+void chaos_witness_tick(void) {}
+void chaos_witness_killed(struct monst *m) {}
+void chaos_witness_died(struct monst *m) {}
+void chaos_witness_leaving(void) {}
 int sgn(int n) { return n < 0 ? -1 : n > 0; }
 int distmin(int a, int b, int c, int d) { int x = abs(a - c), y = abs(b - d); return x > y ? x : y; }
 int dist2(int a, int b, int c, int d) { return (a - c) * (a - c) + (b - d) * (b - d); }
@@ -65,13 +77,26 @@ const char *singular(struct obj *o, char *(*f)(OBJ_P)) { return "spear"; }
 char *Monnam(struct monst *m) { return "Runa"; }
 struct monst *christen_monst(struct monst *m, const char *n) { assert(!strcmp(n, "Runa")); return m; }
 struct obj *mksobj(int t, int f) { static struct obj o; o.otyp = t; return &o; }
-void mongone(struct monst *m) { assert(m == fmon); fmon = 0; }
+/* At most two: the double, and the empty one a chorus brings. */
+void mongone(struct monst *m)
+{
+    assert(m == fmon || m == fmon->nmon);
+    if (m == fmon) fmon = m->nmon; else fmon->nmon = 0;
+}
 struct monst *makemon(struct permonst *p, int x, int y, int f)
 {
-    assert(p == &mons[u.umonster] && !fmon);
-    memset(&body, 0, sizeof body);
-    body.m_id = 77; body.mx = x; body.my = y; body.data = p; body.mhp = 1;
-    return fmon = &body;
+    struct monst *m = fmon ? &body2 : &body;
+    assert(p == &mons[u.umonster] && !(fmon && fmon->nmon));
+    memset(m, 0, sizeof *m);
+    m->m_id = fmon ? 78 : 77; m->mx = x; m->my = y; m->data = p; m->mhp = 1;
+    if (fmon) fmon->nmon = m; else fmon = m;
+    return m;
+}
+int chaos_script_read(int dir, int act, struct chaos_script *out, unsigned long *hash)
+{
+    if (dir != 5 || staged.act != act) return 0;
+    *out = staged; *hash = 0xbeefUL;
+    return 1;
 }
 boolean attacktype(struct permonst *p, int a) { return FALSE; }
 boolean dmgtype(struct permonst *p, int a) { return FALSE; }
@@ -90,7 +115,7 @@ static void begin(int enabled)
     youmonst.data = &mons[1];
     fmon = 0; uwep = 0;
     u.umonster = u.umonnum = 1; u.ux = 40; u.uy = 10; u.uhp = u.uhpmax = 40; u.ulevel = 5; u.uz.dnum = 1; u.uz.dlevel = 2;
-    said[0] = events[0] = 0;
+    heard[0] = events[0] = 0;
     danger = sanity = levels = lulls = stopped = 0; placeable = 1; moves = 1; doorindex = 2; deep = 2;
     chaos_understudy_start(enabled);
 }
@@ -110,6 +135,18 @@ static void summon_it(void)
     for (i = 0; i < 120 && S->scene != CHAOS_ONSTAGE; ++i) turn(1);
     assert(S->scene == CHAOS_ONSTAGE && fmon && chaos_understudy_is(fmon));
 }
+static void take_up(int cue, int manner)
+{
+    memset(&staged, 0, sizeof staged);
+    staged.act = S->act + 1; staged.cue = cue; staged.manner = manner;
+    strcpy(staged.line[CHAOS_SAYS_CALL], "I am nearly you."); strcpy(staged.line[CHAOS_SAYS_ENTER], "Hold still.");
+    strcpy(staged.line[CHAOS_SAYS_RIGHT], "Of course."); strcpy(staged.line[CHAOS_SAYS_WRONG], "Who was that?");
+    strcpy(staged.line[CHAOS_SAYS_BEATEN], "Again."); strcpy(staged.line[CHAOS_SAYS_WINS], "Mine now.");
+    strcpy(staged.about, about);
+    assert(chaos_script_valid(&staged) && chaos_understudy_script_waiting(5) == staged.act);
+    chaos_understudy_script(staged.act);
+    assert(act_now() && chaos_understudy_valid(S) && !chaos_understudy_script_waiting(5));
+}
 static void beat_it(void) { struct monst *m = fmon; m->mhp = 0; chaos_understudy_died(m); fmon = 0; }
 
 int main(void)
@@ -121,7 +158,7 @@ int main(void)
     begin(0);
     for (i = 1; i <= CHAOS_PARTS; ++i) { chaos_understudy_deed(i); assert(!chaos_understudy_ready(i)); }
     turns(200, 1);
-    assert(!said[0] && !events[0] && !lulls && !chaos_understudy_wants(1));
+    assert(!heard[0] && !events[0] && !lulls && !chaos_understudy_wants(1));
 
     /* It only expects what it has seen, on a floor where it could happen. */
     begin(1);
@@ -140,7 +177,7 @@ int main(void)
     for (i = 0; i < 9; ++i) chaos_understudy_deed(CHAOS_BREATH);
     chaos_understudy_expect(CHAOS_BREATH);
     assert(S->need == 10 && S->left == STEPS && logged("expectation breath:expects:10"));
-    assert(strstr(said, "\"You will stand and wait for 10 turns.\""));
+    assert(strstr(heard, "\"You will stand and wait for 10 turns.\""));
     assert(!chaos_understudy_ready(CHAOS_BREATH) && !chaos_understudy_ready(CHAOS_HAND));
     /* Standing still is never a way to run out its patience. */
     turns(400, 0);
@@ -149,7 +186,7 @@ int main(void)
     assert(S->part && S->seen == 9 && !S->known);
     chaos_understudy_deed(CHAOS_BREATH);
     assert(!S->part && S->known == 1 && S->right == 1 && logged("breath:right:1"));
-    assert(strstr(said, "It has learned your patience."));
+    assert(strstr(heard, "It has learned your patience."));
 
     /* Defied for long enough, it is wrong, and the hero keeps a moment. */
     begin(1);
@@ -199,7 +236,7 @@ int main(void)
         prey.mx = u.ux + 1; prey.my = u.uy;
         chaos_understudy_killed(&prey);
         chaos_understudy_expect(CHAOS_BLOW);
-        assert(S->need == 2 && strstr(said, "\"You will kill twice more with your spear.\""));
+        assert(S->need == 2 && strstr(heard, "\"You will kill twice more with your spear.\""));
         prey.mx = u.ux + 2;
         chaos_understudy_killed(&prey);
         assert(!S->seen);
@@ -209,7 +246,7 @@ int main(void)
         assert(!S->seen);
         uwep = &spear;
         chaos_understudy_killed(&prey);
-        assert(S->seen == 1 && strstr(said, "\"1 of 2.\""));
+        assert(S->seen == 1 && strstr(heard, "\"1 of 2.\""));
         chaos_understudy_killed(&prey);
         assert(!S->part && S->known == 1);
     }
@@ -232,11 +269,11 @@ int main(void)
     assert(sanity == -3 && !fmon->mpeaceful && fmon->mhpmax == 14 && fmon->m_lev == 3
            && fmon->encouraged == -3);
     assert(logged("understudy glimpsed:2") && logged("understudy called:2"));
-    assert(strstr(said, "steps into view, wearing your face.  It has your blow and your stride."));
+    assert(strstr(heard, "steps into view, wearing your face.  It has your blow and your stride."));
     assert(!chaos_understudy_ready(CHAOS_BREATH) && !chaos_understudy_newest());
     beat_it();
     assert(S->act == 1 && S->known == 1 && S->order[0] == CHAOS_BLOW && S->unforeseen == 1);
-    assert(strstr(said, "You take back your stride.") && chaos_understudy_need() == 3);
+    assert(strstr(heard, "You take back your stride.") && chaos_understudy_need() == 3);
     chaos_understudy_teach(CHAOS_HAND);
     turns(200, 1);
     assert(S->scene != CHAOS_CALLED && S->scene != CHAOS_ONSTAGE);
@@ -268,7 +305,7 @@ int main(void)
     for (i = 0; i < 100 && S->scene != CHAOS_CALLED; ++i) turn(1);
     u.uhp = 19;
     turns(100, 1);
-    assert(S->scene == CHAOS_CALLED && S->held && !fmon && strstr(said, "Get well first."));
+    assert(S->scene == CHAOS_CALLED && S->held && !fmon && strstr(heard, "Get well first."));
     u.uhp = 20;
     turns(6, 1);
     assert(S->scene == CHAOS_ONSTAGE && !S->held);
@@ -285,7 +322,7 @@ int main(void)
     chaos_understudy_event("level_leave", "");
     assert(!fmon && S->scene == CHAOS_CALLED && S->hp == 5);
     summon_it();
-    assert(fmon->mhp == 5 && S->entrances == 1 && strstr(said, "has followed you."));
+    assert(fmon->mhp == 5 && S->entrances == 1 && strstr(heard, "has followed you."));
 
     /* Out of reach and out of sight for too long, it finds another way in. */
     fmon->mx = u.ux + 20;
@@ -316,6 +353,121 @@ int main(void)
     chaos_understudy_event("death", "");
     assert(!fmon && !logged("replaced"));
 
+    /* --- An act written for it: when it steps out ... */
+    begin(1);
+    assert(!chaos_understudy_script_waiting(-1) && !chaos_understudy_script_waiting(4));
+    take_up(CHAOS_CUE_KILL, CHAOS_DUEL);
+    assert(logged("understudy script:1:2:0:0000beef:\n"));
+    learn_two();
+    turns(150, 1);
+    assert(S->scene == CHAOS_OFFSTAGE && S->since && !S->cued);
+    chaos_understudy_deed(CHAOS_BREATH);
+    turn(1); assert(S->scene == CHAOS_OFFSTAGE);   /* the wrong cue */
+    chaos_understudy_deed(CHAOS_BLOW);
+    turn(1); assert(S->scene == CHAOS_CALLED && strstr(heard, "\"I am nearly you.\""));
+    summon_it();
+    assert(strstr(heard, "Hold still.") && !strstr(heard, "They fit."));
+    beat_it();
+    assert(strstr(heard, "\"Again.\"") && !act_now());   /* one act, one script */
+    assert(!strstr(heard, "in your own hand"));
+    begin(1);                                      /* and it says what it was about */
+    strcpy(about, "left a kitten behind on the first floor");
+    take_up(CHAOS_CUE_NONE, CHAOS_DUEL);
+    assert(logged("understudy script:1:0:0:0000beef:left a kitten behind on the first floor\n"));
+    learn_two();
+    summon_it();
+    beat_it();
+    assert(strstr(heard, "There is a page, in your own hand: \"I left a kitten behind on the first floor.\""));
+    about[0] = 0;
+    begin(1);                                      /* without its cue it comes late */
+    take_up(CHAOS_CUE_ARRIVE, CHAOS_DUEL);
+    learn_two();
+    while (!S->since) turn(1);
+    turns(WAITS - 1, 1); assert(S->scene == CHAOS_OFFSTAGE);
+    turn(1); assert(S->scene == CHAOS_CALLED);
+    begin(1);
+    take_up(CHAOS_CUE_ARRIVE, CHAOS_DUEL);
+    learn_two();
+    while (!S->since) turn(1);
+    chaos_understudy_event("level_enter", "");
+    turn(0); assert(S->scene == CHAOS_CALLED);
+
+    /* ... what it says when it is right or wrong ... */
+    begin(1);
+    turns(30, 1);
+    take_up(CHAOS_CUE_NONE, CHAOS_DUEL);
+    chaos_understudy_deed(CHAOS_VOICE);
+    chaos_understudy_expect(CHAOS_VOICE);
+    chaos_understudy_deed(CHAOS_VOICE);
+    assert(strstr(heard, "\"Of course.\"  It has learned your voice."));
+
+    /* ... and how it plays the scene. */
+    begin(1);
+    take_up(CHAOS_CUE_NONE, CHAOS_STALK);
+    learn_two();
+    summon_it();
+    assert(S->phase == CHAOS_SHADOWING);
+    {
+        struct nhcoord poss[2];
+        poss[0].x = u.ux + 4; poss[0].y = u.uy; poss[1].x = u.ux + 2; poss[1].y = u.uy;
+        fmon->mx = u.ux + 3; fmon->my = u.uy; S->dx = 1; S->dy = 0;
+        assert(chaos_understudy_pick(fmon, poss, 2) == 0);   /* it copies a step */
+        S->dx = 0;
+        assert(chaos_understudy_pick(fmon, poss, 2) == -1);  /* and a pause */
+        poss[0].x = u.ux + 3; poss[1].x = u.ux + 1; fmon->mx = u.ux + 2;
+        assert(chaos_understudy_pick(fmon, poss, 2) == 0);   /* too close: it backs off */
+        poss[0].x = u.ux + 8; poss[1].x = u.ux + 6; fmon->mx = u.ux + 7;
+        assert(chaos_understudy_pick(fmon, poss, 2) == 1);   /* too far: it closes */
+        fmon->mx = u.ux + 4;
+        turns(SHADOWS - 1, 0); assert(S->phase == CHAOS_SHADOWING);
+        turn(0); assert(S->phase == CHAOS_PLAIN && strstr(heard, "stops copying you."));
+        assert(chaos_understudy_pick(fmon, poss, 2) == -2);  /* now it hunts */
+    }
+    begin(1);
+    take_up(CHAOS_CUE_NONE, CHAOS_STALK);
+    learn_two();
+    summon_it();
+    turn(0);
+    --fmon->mhp;
+    turn(0); assert(S->phase == CHAOS_PLAIN);                /* a wound ends the game */
+
+    begin(1);
+    take_up(CHAOS_CUE_NONE, CHAOS_AMBUSH);
+    learn_two();
+    summon_it();
+    assert(fmon->mhpmax == 10 && distmin(fmon->mx, fmon->my, u.ux, u.uy) <= 2);
+
+    begin(1);
+    take_up(CHAOS_CUE_NONE, CHAOS_CHORUS);
+    learn_two();
+    summon_it();
+    assert(S->phase == CHAOS_DOUBLED && fmon->nmon && fmon->nmon->mhp == 1 && fmon->mhp == 14);
+    assert(is_double(fmon) && !is_double(fmon->nmon) && chaos_understudy_is(fmon->nmon));
+    assert(strstr(heard, "Runa and Runa step into view"));
+    i = S->act;
+    { struct monst *e = fmon->nmon; e->mhp = 0; chaos_understudy_died(e); fmon->nmon = 0; }
+    assert(S->act == i && S->phase == CHAOS_PLAIN && strstr(heard, "That one was empty."));
+    beat_it();
+    assert(S->act == 1);
+    begin(1);                                      /* beating the real one ends both */
+    take_up(CHAOS_CUE_NONE, CHAOS_CHORUS);
+    learn_two();
+    summon_it();
+    { struct monst *m = fmon; m->mhp = 0; fmon = m->nmon; chaos_understudy_died(m); }
+    assert(!fmon && S->act == 1 && !S->echo);
+    begin(1);                                      /* and neither follows or stays */
+    take_up(CHAOS_CUE_NONE, CHAOS_CHORUS);
+    learn_two();
+    summon_it();
+    chaos_understudy_event("level_leave", "");
+    assert(!fmon && !S->echo && S->phase == CHAOS_PLAIN);
+    begin(1);
+    take_up(CHAOS_CUE_NONE, CHAOS_CHORUS);
+    learn_two();
+    summon_it();
+    chaos_understudy_event("death", "");
+    assert(!fmon && strstr(heard, "\"Mine now.\""));
+
     /* A damaged save is refused. */
     begin(1);
     learn_two();
@@ -324,7 +476,8 @@ int main(void)
     REFUSE(enabled = 2); REFUSE(known = 7); REFUSE(order[1] = CHAOS_BLOW); REFUSE(order[0] = 0);
     REFUSE(part = 7); REFUSE(part = 1); REFUSE(unforeseen = 4); REFUSE(act = 4);
     REFUSE(scene = CHAOS_SCENES); REFUSE(deeds[2] = -1); REFUSE(hp = -1); REFUSE(held = 2);
-    REFUSE(weapon = NUM_OBJECTS); REFUSE(owed = -1);
+    REFUSE(weapon = NUM_OBJECTS); REFUSE(owed = -1); REFUSE(phase = CHAOS_PHASES);
+    REFUSE(script.act = 4); REFUSE(script.act = 1); REFUSE(cued = 2);
     puts("ok");
     return 0;
 }

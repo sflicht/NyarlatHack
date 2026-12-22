@@ -35,6 +35,7 @@ class CosmeticContract(unittest.TestCase):
                 ("door_reluctance", 1, 0),
                 ("night_market", 2, 0),
                 ("expectation", 0, 0),
+                ("script", 0, 0),
             ],
         )
         self.assertEqual(d["legacy"]["versions"], dict(request=1, event=1, state=1))
