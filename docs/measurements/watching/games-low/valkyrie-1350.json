@@ -1,0 +1,24 @@
+{
+ "name": "valkyrie-1350",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 9.3,
+ "usage": {
+  "prompt_tokens": 4920,
+  "completion_tokens": 591,
+  "total_tokens": 5511
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 402,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They spend long stretches swinging a weapon at empty air, turn after turn, instead of exploring or using what they find.\",\"shown\":[303,404,601,744,1033],\"says\":\"You keep swinging at nothing. Hundreds of turns of thin air, and you still do it after the stairs.\",\"next\":\"They will swing at empty air again before they take the staircase down they already walked past.\",\"why\":\"Attacking thin air is the bulk of the record, and at T1320 they saw stairs down and kept walking.\",\"odds\":{\"deeper\":0.25,\"up\":0.1,\"half\":0.15,\"waits\":0.35,\"reads\":0.15,\"eats\":0.2,\"throws\":0.05,\"prays\":0.05,\"kills\":0.7,\"grows\":0.3}}",
+ "error": null
+}

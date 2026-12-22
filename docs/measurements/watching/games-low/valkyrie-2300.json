@@ -1,0 +1,24 @@
+{
+ "name": "valkyrie-2300",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 15.9,
+ "usage": {
+  "prompt_tokens": 10441,
+  "completion_tokens": 927,
+  "total_tokens": 11368
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 719,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They choose to stand and swing at empty air or wait in place for long stretches, teaching the copy their habits, instead of moving on.\",\"shown\":[601,1033,1670,1765],\"says\":\"You stood swinging at nothing for hundreds of turns, and you walked past the stairs three times before you finally went down.\",\"next\":\"The next time stairs down are in reach, they will walk past them again instead of taking them.\",\"why\":\"They passed the downstairs at 1320, 1402, 1446 and 1919, and after arriving on a new floor they still stopped to wait in place.\",\"odds\":{\"deeper\":0.35,\"up\":0.15,\"half\":0.2,\"waits\":0.85,\"reads\":0.25,\"eats\":0.35,\"throws\":0.1,\"prays\":0.2,\"kills\":0.6,\"grows\":0.4}}",
+ "error": null
+}

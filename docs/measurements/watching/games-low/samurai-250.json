@@ -1,0 +1,24 @@
+{
+ "name": "samurai-250",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 15.8,
+ "usage": {
+  "prompt_tokens": 2935,
+  "completion_tokens": 1021,
+  "total_tokens": 3956
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 829,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They read every unidentified scroll the instant they pick it up, and they carry food and potions without ever using them.\",\"shown\":[84,91,123,132],\"says\":\"You read KARSUS and that other scroll the second you picked them up, and the banana and brown potion are still just sitting there.\",\"next\":\"They will read the next unidentified scroll the turn they pick it up, rather than bagging it.\",\"why\":\"Both scrolls were read on the pickup turn, with no identify step and no pause, and nothing since shows a change.\",\"odds\":{\"deeper\":0.72,\"up\":0.18,\"half\":0.28,\"waits\":0.62,\"reads\":0.55,\"eats\":0.35,\"throws\":0.12,\"prays\":0.08,\"kills\":0.85,\"grows\":0.48}}",
+ "error": null
+}

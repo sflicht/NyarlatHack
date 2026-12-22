@@ -1,0 +1,24 @@
+{
+ "name": "wizard-21-act2",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 42.6,
+ "usage": {
+  "prompt_tokens": 2608,
+  "completion_tokens": 2836,
+  "total_tokens": 5444
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 2734,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"about\":4,\"seek\":[\"blow\",\"stride\"],\"comes\":\"arrive\",\"manner\":\"stalk\",\"says\":{\"call\":\"You left the kitten. I sat with it after you were gone.\",\"enter\":\"I said you would come back for it.\",\"right\":\"That was yours.\",\"wrong\":\"I went ahead of you.\",\"beaten\":\"You can leave me too. I already stayed.\",\"wins\":\"The kitten will think you came back.\"}}",
+ "error": null
+}

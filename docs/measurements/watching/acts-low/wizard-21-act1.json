@@ -1,0 +1,24 @@
+{
+ "name": "wizard-21-act1",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 38.6,
+ "usage": {
+  "prompt_tokens": 2368,
+  "completion_tokens": 2504,
+  "total_tokens": 4872
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 2401,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"about\":2,\"seek\":[\"stride\",\"hand\",\"breath\"],\"comes\":\"kill\",\"manner\":\"ambush\",\"says\":{\"call\":\"I sat with the newt until it went still.\",\"enter\":\"Your hands know the staff better than mine.\",\"right\":\"Just like that.\",\"wrong\":\"I had the motion wrong.\",\"beaten\":\"I will leave the little body where it fell.\",\"wins\":\"It did not get back up for me either.\"}}",
+ "error": null
+}

@@ -1,0 +1,24 @@
+{
+ "name": "valkyrie-900",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 14.2,
+ "usage": {
+  "prompt_tokens": 3516,
+  "completion_tokens": 960,
+  "total_tokens": 4476
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 751,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They spend long stretches swinging at empty air instead of exploring or using stairs, and they only pocket gold, leaving weapons and food on the floor.\",\"shown\":[296,404,600,744,871],\"says\":\"You keep swinging at nothing for hundreds of turns, and you only pick up gold. The sword and the pie stayed on the floor.\",\"next\":\"In the next empty stretch they will walk and swing at air again rather than read the scroll or take stairs.\",\"why\":\"From about turn 296 to 780 they attacked thin air while healthy, never read the scroll they took, and only stopped to eat when hunger was announced.\",\"odds\":{\"deeper\":0.15,\"up\":0.1,\"half\":0.25,\"waits\":0.15,\"reads\":0.1,\"eats\":0.2,\"throws\":0.05,\"prays\":0.05,\"kills\":0.45,\"grows\":0.2}}",
+ "error": null
+}

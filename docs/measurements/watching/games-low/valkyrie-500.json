@@ -1,0 +1,24 @@
+{
+ "name": "valkyrie-500",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 22.7,
+ "usage": {
+  "prompt_tokens": 2817,
+  "completion_tokens": 1337,
+  "total_tokens": 4154
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 1140,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They keep swinging at empty air instead of searching, waiting, or walking on, and they pick things up without ever using them.\",\"shown\":[303,325,338,397,404],\"says\":\"After that line about the spear, you stopped walking and just hit empty air, over and over. The scroll and the gold are still sitting unused.\",\"next\":\"They will swing at nothing again before they read the scroll or take stairs.\",\"why\":\"From the spear line onward the record is almost only attacks on thin air, and the scroll picked up at 163 is never read.\",\"odds\":{\"deeper\":0.2,\"up\":0.08,\"half\":0.35,\"waits\":0.15,\"reads\":0.18,\"eats\":0.12,\"throws\":0.1,\"prays\":0.05,\"kills\":0.45,\"grows\":0.3}}",
+ "error": null
+}

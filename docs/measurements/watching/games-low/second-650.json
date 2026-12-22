@@ -1,0 +1,24 @@
+{
+ "name": "second-650",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 22.1,
+ "usage": {
+  "prompt_tokens": 3706,
+  "completion_tokens": 1362,
+  "total_tokens": 5068
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 1151,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They grab gold, gems, and rings the instant they see them and never use any of it, while walking straight past weapons and armor.\",\"shown\":[68,145,147,429,434],\"says\":\"You took every coin, the ring, and the gem, and none of it has come out of the pack. The cap and the church blade you just left.\",\"next\":\"The next weapon or piece of armor they step on, they will leave it and keep walking.\",\"why\":\"They left the skull cap at T68 and the wooden church blade at T429, and only ever stopped to take gold, the ring, and the gem.\",\"odds\":{\"deeper\":0.35,\"up\":0.08,\"half\":0.15,\"waits\":0.45,\"reads\":0.3,\"eats\":0.05,\"throws\":0.05,\"prays\":0.04,\"kills\":0.75,\"grows\":0.25}}",
+ "error": null
+}
