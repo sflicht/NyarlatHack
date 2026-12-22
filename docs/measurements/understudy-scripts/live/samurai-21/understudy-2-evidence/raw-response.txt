@@ -1,0 +1,1 @@
+{"about":5,"seek":["stride","voice"],"comes":"arrive","manner":"chorus","says":{"call":"You left the little dog. I heard it after you were gone.","enter":"I called from your side. It would not come to me.","right":"You came back to that.","wrong":"I waited. You did not.","beaten":"Go back up to it. I was not enough.","wins":"I will go up to it and answer when it looks for you."}}

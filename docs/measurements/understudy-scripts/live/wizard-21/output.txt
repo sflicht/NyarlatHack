@@ -1,0 +1,28 @@
+died  {}
+     37   13/13 hand:expects:1
+    253   13/13 hand:right:1
+    265   13/13 script:1:2:2:4bd567f4:killed a newt with a quarterstaff on the first floor
+    268   13/13 glimpsed:1
+    301   13/13 stride:expects:4
+    484   13/13 stride:right:2
+    524   13/13 heard:2
+    664   13/13 called:2
+    676   13/13 entered:2
+    688   12/13 beaten:1
+    709   20/20 breath:expects:40
+    749   20/20 breath:right:2
+    789   20/20 heard:2
+    805   20/20 script:2:1:1:914fbf06:left a kitten behind on the first floor
+    817   20/20 blow:expects:2
+   1117   20/20 blow:lapsed:116
+   1118   20/20 heard:2
+   1177   20/20 stride:expects:2
+   1273   20/20 stride:right:3
+   1313   20/20 heard:3
+   1720   21/21 called:3
+   1732   21/21 entered:3
+   1756    3/21 unforeseen:0
+   1756    0/21 replaced:3
+act 1: published, ready
+act 2: published, ready
+act 3: idle, None
