@@ -253,7 +253,14 @@ log.
 only what the player was shown, under the name the hero knows it by. An
 unidentified thing keeps its label. A name the player typed, something unseen
 and anything met while hallucinating are left out. They change nothing in the
-game.
+game. The last one, `died:jackal`, `died:double`, `starved` or plain `died`, is
+for the next game.
+
+`earlier-lives.jsonl` in the game directory keeps up to 20 finished lives: role
+and race, turns, and the five deeds that say most. A new adaptive game copies
+the last one to `earlier-life.json` in its run directory, and a restore reads
+that copy. Only the script writer reads it, so a replay needs just the script
+files. Neither file holds the hero's name.
 
 The Night Market costs the director two points even on refusal. A player
 who declines pays nothing. While the Understudy is learning, each of the first

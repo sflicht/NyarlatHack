@@ -113,6 +113,21 @@ void chaos_witness_leaving(void)
     if (watching() && share(2) && (who = enemy(2))) note("ran", who, 0);
 }
 
+/* How the hero died, if it was something with a name. For their next life. */
+void chaos_witness_ended(int by_double)
+{
+    char by[BUFSZ], *named;
+    int which = NON_PM;
+    if (!u.understudy.enabled || chaos_shadow_active()) return;
+    by[0] = 0;
+    if (killer) strncat(by, killer, sizeof by - 1);
+    if ((named = strstr(by, " called ")) != 0) *named = 0;
+    if (!strcmp(by, "starvation")) { note("starved", 0, 0); return; }
+    if (by[0] && !by_double) which = name_to_mon(by);
+    note("died", by_double ? "double" : which >= LOW_PM && which < NUMMONS
+         ? mons[which].mname : 0, 0);
+}
+
 static void place(int kind, const char *name)
 {
     if (W->places & kind) return;

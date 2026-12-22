@@ -671,6 +671,7 @@ void chaos_understudy_event(const char *name, const char *detail)
         struct monst *m = double_now();
         /* Whatever struck the blow. */
         int won = m && S->scene == CHAOS_ONSTAGE && !strcmp(detail, "died");
+        if (!strcmp(detail, "died")) chaos_witness_ended(won);
         if (won && act_now()) pline("\"%s\"", said(CHAOS_SAYS_WINS));
         /* It never waits in the bones for someone else's hero. */
         if (m) mongone(m);

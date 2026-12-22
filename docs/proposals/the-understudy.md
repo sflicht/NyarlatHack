@@ -41,6 +41,10 @@ wait but never to strike meets a different fight from one who did the reverse.
 - **Being wrong is a reward.** Without one, the best play would be to ignore it.
 - **It wants you at your best.** It won't come while you have less than half
   your health. That is fair, and it makes resting a decision.
+- **It outlives you.** Issue #170. When a hero dies, a few lines about them stay
+  beside the saves. The next game is told the last life once, and one act of the
+  three may be about it. If the double was the one who won, the first act always
+  is: "I was a Priestess for a while, after you. Thank you."
 - **It is between the two of you.** Your pet looks from one of you to the other
   and stays out of it, as it does with the hound. In the first game played by
   hand the dog had won the first act before it began.
@@ -92,9 +96,7 @@ often each part happens.
 
 ## What could follow
 
-1. **It remembers between games.** If it replaces you, the next hero could meet
-   someone they used to be.
-2. **It keeps other company.** It could turn up in a shop, by a pet or in the
+1. **It keeps other company.** It could turn up in a shop, by a pet or in the
    market queue before it ever fights.
-3. **The hound and the curios see as much as it does.** Their prompts still get
+2. **The hound and the curios see as much as it does.** Their prompts still get
    only counts.

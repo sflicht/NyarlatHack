@@ -1,6 +1,30 @@
 {
   "1": [
     {
+      "about": ["lost_face"], "seek": ["stride", "blow", "breath"],
+      "comes": "arrive", "manner": "stalk",
+      "says": {
+        "call": "I was {a_who} for a while, after you. Thank you.",
+        "enter": "It was a good face. Is this one as good?",
+        "right": "That is how I got the last one.",
+        "wrong": "The {who} never thought of that.",
+        "beaten": "I had got used to being the {who}.",
+        "wins": "Two, now. I am getting better at this."
+      }
+    },
+    {
+      "about": ["past"], "seek": ["stride", "breath", "blow"],
+      "comes": "arrive", "manner": "stalk",
+      "says": {
+        "call": "You were {a_who} the last time. I was there for the end of it.",
+        "enter": "You came back. I kept your place.",
+        "right": "You did that last time, too.",
+        "wrong": "You never did that before.",
+        "beaten": "Next time, then.",
+        "wins": "Go and find another face. I can wait."
+      }
+    },
+    {
       "about": ["killed", "murdered"], "seek": ["breath", "stride", "blow"],
       "comes": "rest", "manner": "stalk",
       "says": {
@@ -171,6 +195,30 @@
   ],
   "2": [
     {
+      "about": ["lost_face"], "seek": ["breath", "voice", "stride"],
+      "comes": "rest", "manner": "chorus",
+      "says": {
+        "call": "The {who} is still here. We take turns.",
+        "enter": "You remember the {who}. You should.",
+        "right": "The {who} did that at the end, too.",
+        "wrong": "The {who} is laughing at me.",
+        "beaten": "Leave us one of them. Please.",
+        "wins": "Three of us, now. It will be less quiet."
+      }
+    },
+    {
+      "about": ["past"], "seek": ["breath", "hand", "stride"],
+      "comes": "rest", "manner": "chorus",
+      "says": {
+        "call": "How many times have you come down here? I have lost count.",
+        "enter": "I still have the {who}. It is no trouble.",
+        "right": "The {who} always did that.",
+        "wrong": "The {who} never would have.",
+        "beaten": "Tell the next one I am sorry.",
+        "wins": "That makes two of you."
+      }
+    },
+    {
       "about": ["killed", "murdered"], "seek": ["hand", "breath", "stride"],
       "comes": "door", "manner": "ambush",
       "says": {
@@ -316,6 +364,30 @@
     }
   ],
   "3": [
+    {
+      "about": ["lost_face"], "seek": ["blow", "stride", "voice", "breath"],
+      "comes": "at_once", "manner": "duel",
+      "says": {
+        "call": "I was you before you were. Ask the {who}.",
+        "enter": "I took one life from you and lived it better.",
+        "right": "I have done this as you before.",
+        "wrong": "No {who} ever did that.",
+        "beaten": "Then I was only ever the one who killed you.",
+        "wins": "I will wear them both. No one will count."
+      }
+    },
+    {
+      "about": ["past"], "seek": ["stride", "breath", "blow", "hand"],
+      "comes": "arrive", "manner": "duel",
+      "says": {
+        "call": "I have been you longer than you have.",
+        "enter": "The {who} was mine as well. All of them are.",
+        "right": "I have seen you do this before.",
+        "wrong": "Not one of you ever did that.",
+        "beaten": "Then start again without me, if you can.",
+        "wins": "Come back down when you are ready. I will know you."
+      }
+    },
     {
       "about": ["prayed"], "seek": ["voice", "breath", "blow", "hand"],
       "comes": "speak", "manner": "chorus",

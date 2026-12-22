@@ -96,6 +96,10 @@ scene and what it says in your voice. If you
 [connect a model](docs/playtest-kit.md), the model writes the act from what it
 saw. Without one, it chooses from hand-written acts.
 
+It also remembers your last hero and how they died. If it was the one who
+killed them, expect to hear about it. `--no-memory` plays a game that remembers
+nothing and leaves nothing behind.
+
 ### Everything else
 
 The first omen is harmless. When the echo hound appears, keep it in

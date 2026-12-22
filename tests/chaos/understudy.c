@@ -51,6 +51,7 @@ void chaos_witness_tick(void) {}
 void chaos_witness_killed(struct monst *m) {}
 void chaos_witness_died(struct monst *m) {}
 void chaos_witness_leaving(void) {}
+void chaos_witness_ended(int by_double) { strcat(events, by_double ? "ended by it\n" : "ended\n"); }
 int sgn(int n) { return n < 0 ? -1 : n > 0; }
 int distmin(int a, int b, int c, int d) { int x = abs(a - c), y = abs(b - d); return x > y ? x : y; }
 int dist2(int a, int b, int c, int d) { return (a - c) * (a - c) + (b - d) * (b - d); }
@@ -344,7 +345,7 @@ int main(void)
     summon_it();
     fmon->mx = u.ux + 1; fmon->my = u.uy;
     chaos_understudy_event("death", "died");
-    assert(logged("understudy replaced:2") && !fmon); /* and it leaves no bones */
+    assert(logged("ended by it") && logged("understudy replaced:2") && !fmon); /* and it leaves no bones */
     begin(1);
     turns(30, 1);
     chaos_understudy_teach(CHAOS_BLOW);
@@ -370,7 +371,7 @@ int main(void)
     learn_two();
     summon_it();
     chaos_understudy_event("death", "quit");
-    assert(!fmon && !logged("replaced"));
+    assert(!fmon && !logged("replaced") && !logged("ended"));
 
     /* --- An act written for it: when it steps out ... */
     begin(1);
