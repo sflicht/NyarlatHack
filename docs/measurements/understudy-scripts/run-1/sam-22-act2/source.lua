@@ -1,0 +1,1 @@
+{"about":6,"comes":"rest","manner":"stalk","says":{"beaten":"The place was yours. I only borrowed it.","call":"I kept your place at the altar after you went.","enter":"I practiced until the standing fit.","right":"Yes. I have done that one too.","wins":"I will keep standing where you were.","wrong":"Not that one. I am still watching."},"seek":["stride","hand","voice"]}
