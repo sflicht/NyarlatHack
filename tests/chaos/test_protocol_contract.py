@@ -32,8 +32,10 @@ CURRENT_ROWS = (
     ("night_market", 1, 7, 0, 0, 12, 2, 100),
     # The Understudy: naming a habit is free; the engine judges the rest.
     ("expectation", 1, 6, 0, 0, 13, 0, 100),
+    # Taking up the script for one of its three acts, checked by the engine.
+    ("script", 1, 3, 0, 0, 14, 0, 100),
 )
-EVENTS = "eat read zap apply pray kill level_enter level_leave sanity insight death sleep session safe_point ack telegraph expiry haunting haunt_step backtrack curio habits expectation understudy".split()
+EVENTS = "eat read zap apply pray kill level_enter level_leave sanity insight death sleep session safe_point ack telegraph expiry haunting haunt_step backtrack curio habits expectation understudy witnessed".split()
 REASONS = (
     "ok schema oversize duplicate schedule budget active ineligible log_failure".split()
 )
@@ -439,7 +441,9 @@ class GenerationTests(unittest.TestCase):
                 (("mutations", 2, "duration"), [1, 51]),
                 (("mutations", 3, "duration"), [1, 301]),
                 # One past the last registered telegraph.
-                (("mutations", 3, "telegraph"), 14),
+                (("mutations", 3, "telegraph"), 15),
+                (("mutations", 6, "cost"), 1),
+                (("mutations", 6, "symbol"), "CHAOS_EXPECTATION"),
                 (("mutations", 5, "cost"), 1),
                 (("mutations", 5, "cosmetic_cost"), 1),
                 (("mutations", 5, "symbol"), "CHAOS_OTHER"),

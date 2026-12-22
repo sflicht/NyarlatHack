@@ -230,6 +230,27 @@
       "persistent": false,
       "rule": "none",
       "cosmetic_cost": 0
+    },
+    {
+      "symbol": "CHAOS_SCRIPT",
+      "id": 6,
+      "name": "script",
+      "cost": 0,
+      "value": [
+        1,
+        3
+      ],
+      "duration": [
+        0,
+        0
+      ],
+      "telegraph": 14,
+      "engine_sanity_max": null,
+      "director_sanity_max": 100,
+      "ordinary_food": false,
+      "persistent": false,
+      "rule": "none",
+      "cosmetic_cost": 0
     }
   ],
   "telegraphs": [
@@ -1115,12 +1136,17 @@
     {
       "id": 13,
       "text": "A voice like yours reads the next line aloud."
+    },
+    {
+      "id": 14,
+      "text": "Somewhere close, a page turns."
     }
   ],
   "event_extensions": [
     "habits",
     "expectation",
-    "understudy"
+    "understudy",
+    "witnessed"
   ],
   "mutation_limits": {
     "duration_cap": 300

@@ -2908,6 +2908,7 @@ doeat()		/* generic "eat" command funtion (see cmd.c) */
 		    if (res == 1) return MOVE_INSTANT;
 		}
 	}
+	chaos_saw("ate", otmp);
 	if (is_metallic(otmp) &&
 	    u.umonnum == PM_RUST_MONSTER && otmp->oerodeproof) {
 	    	otmp->rknown = TRUE;

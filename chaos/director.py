@@ -379,7 +379,7 @@ def eligible(state, ordinary_food=False, *, market=False):
         and e["sanity"] <= sanity
         and name not in state.active
         and (name != "night_market" or market)
-        and name != "expectation"  # only the adaptive director reads habits
+        and name not in ("expectation", "script")  # the adaptive director's own
         and (not MUTATIONS[name]["ordinary_food"] or ordinary_food)
         and (
             name != "ambient"
@@ -498,7 +498,8 @@ class AdaptiveBackend(OrdinaryBackend):
 
     Between offers it says what it expects next. The engine counts the hero's
     habits, sets the number, judges the outcome and refuses a habit that is
-    not ready. This only picks which habit to name.
+    not ready. This only picks which habit to name: first those the act's
+    script seeks (chaos/understudy.py), in its order, then the strongest left.
     """
 
     # Habit names in protocol order, and how often each is unremarkable.
@@ -523,6 +524,8 @@ class AdaptiveBackend(OrdinaryBackend):
         self.named = Counter()  # how often each habit was already expected
         self.expected = None
         self.rested = False  # the engine is open to a new expectation
+        self.act, self.played = 1, 0  # the act to come, the last script taken up
+        self.scripts = {}  # act: the habits its published script seeks
         self._clear_actions()
 
     def _clear_actions(self):
@@ -571,6 +574,10 @@ class AdaptiveBackend(OrdinaryBackend):
             if e["status"] != "accepted" and e["detail"] != "duplicate":
                 # Not here, not now: a floor without doors, or none to climb.
                 self.named[self.HABITS[e["value"] - 1]] += 1
+            return
+        if event == "ack" and e["mutation"] == "script":
+            if e["detail"] != "duplicate":  # an old request, read once more
+                self.rested = self.rested and e["status"] == "accepted"
             return
         if event in ("level_leave", "level_enter", "session", "death"):
             self.root = None
@@ -631,21 +638,34 @@ class AdaptiveBackend(OrdinaryBackend):
         elif detail.split(":")[0] not in ("glimpsed", "unforeseen"):
             self.rested = False
             name, what = detail.split(":")[:2]
-            if what == "expects":
+            if name == "script":
+                self.played, self.rested = int(what), True
+            elif name in ("beaten", "unmasked"):
+                self.act += 1
+                self.named.clear()
+            elif what == "expects":
                 self.expected = name
                 self.named[name] += 1
 
     def _expectation(self):
         """The habit it can be most sure of, that it has not worn out."""
-        if not self.rested:
-            return None
+        known = self.habits.get("known", 0)
+        if not self.rested or known.bit_count() > self.act:
+            return None  # with that many it is coming, and expects nothing new
         best = None
+        seeks = self.scripts.get(self.act, [])
         for i, (name, usual) in enumerate(zip(self.HABITS, self.ORDINARY)):
             count = self.habits.get(name, 0)
-            if not count or self.habits.get("known", 0) & (1 << i):
+            if not count or known & (1 << i):
                 continue
-            # A repeat of the last habit only when there is nothing else.
-            score = (name != self.expected, count / usual / (1 + self.named[name]))
+            # A repeat of the last habit only when there is nothing else, and
+            # one pass through what the script seeks before anything else.
+            sought = name in seeks and not self.named[name]
+            score = (
+                name != self.expected,
+                len(seeks) - seeks.index(name) if sought else 0,
+                count / usual / (1 + self.named[name]),
+            )
             if best is None or score > best[0]:
                 best = score, i + 1
         return best and best[1]
@@ -672,6 +692,8 @@ class AdaptiveBackend(OrdinaryBackend):
         offer = self._offer(state)
         if offer or state.ended or not state.latest or state.latest["v"] != 3:
             return offer
+        if self.rested and self.act in self.scripts and self.played < self.act:
+            return {"script": [self.act]}
         part = self._expectation()
         return {"expectation": [part]} if part else {}
 

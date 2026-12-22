@@ -2703,6 +2703,7 @@ dozap()
 	if(check_capacity((char *)0)) return MOVE_CANCELLED;
 	obj = getobj(zap_syms, "zap");
 	if(!obj) return MOVE_CANCELLED;
+	chaos_saw("zapped", obj);
 
 	if(on_level(&spire_level,&u.uz)){
 		pline1(nothing_happens);

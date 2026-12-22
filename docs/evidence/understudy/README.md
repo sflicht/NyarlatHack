@@ -9,8 +9,12 @@ game's RNG. [What it is and why](../../proposals/the-understudy.md) ·
 | The rules hold: numbers, refusals, three acts, forgetting, following, waiting, saved bounds | `tests/chaos/understudy.c`, compiled with the real `src/chaos_understudy.c` and a stub world |
 | Same keys and requests, same game | `test_understudy.py` plays to the first entrance twice on the shipped binary. The event files are identical byte for byte |
 | Keys and `whispers.jsonl` alone reproduce a live game | [`replay.py`](replay.py), below |
+| A script can only do what is on the menu, and no line can pass for the game's own voice | `script.c` against the real `src/chaos_script.c`: 28 refused files. `test_understudy_writer.py` sends every hand-written act through the same reader |
+| The engine takes up the bytes it checked, once, and keeps them in the save | `understudy.c`, and the bounds checked on restore |
+| It sees only what the player was shown | `witness.c`: the unseen, the hallucinated, unidentified things, typed names and the shadow trial |
+| A model gets one request an act, and a bad, late or missing answer costs nothing | `test_understudy_writer.py`, with a fake transport |
 | It survives a save | The same test saves after the call and restores. The strip reads the same and the double still comes |
-| Unasked, it changes nothing | The same keys with it on and off, no request: same events (apart from its own `habits` and `lull` rows), same screen |
+| Unasked, it changes nothing | The same keys with it on and off, no request: same events (apart from its own `habits`, `witnessed` and `lull` rows), same screen |
 | Off is stock | `CHAOS=0` builds without warnings and excludes the file. The [hook inventory](../../upstream-chaos-hooks.md) lists every upstream line |
 | A damaged save is refused | `test_restore_safety.py` and the bounds in the C test |
 | It leaves no bones | The C test: the double is gone when the hero dies |
@@ -18,8 +22,8 @@ game's RNG. [What it is and why](../../proposals/the-understudy.md) ·
 ## Replay from the whisper log
 
 A scripted hero plays with the live offline director. The same keys then go to
-a fresh game with no director, only the recorded whispers, each published ahead
-for its own safe point.
+a fresh game with no director, only the script files and the recorded whispers,
+each published ahead for its own safe point.
 
 ```text
 seed 1 Samurai: same, 238 events, turn 1001, 7 whispers, 10 expectation and 9 understudy events

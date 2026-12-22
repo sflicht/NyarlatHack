@@ -474,13 +474,14 @@ def validate(d):
                 and len(d["ambient_messages"]) == 3
             )
             or (
-                # Saying what it expects changes nothing yet, so it is free.
-                row["name"] == "expectation"
-                and row["symbol"] == "CHAOS_EXPECTATION"
+                # Saying what it expects, or planning a scene, changes nothing
+                # yet, so both are free.
+                (row["name"], row["symbol"])
+                in (("expectation", "CHAOS_EXPECTATION"), ("script", "CHAOS_SCRIPT"))
                 and row["cost"] == row["cosmetic_cost"] == 0
             )
             or (
-                row["name"] not in ("ambient", "expectation")
+                row["name"] not in ("ambient", "expectation", "script")
                 and 0 < row["cost"] <= budget["ceiling"]
                 and row["cosmetic_cost"] == 0
             ),
@@ -609,6 +610,8 @@ def render(d):
             constants["MARKET_SIGNAL"] = row["telegraph"]
         if row["symbol"] == "CHAOS_EXPECTATION":
             constants["EXPECTATION_SIGNAL"] = row["telegraph"]
+        if row["symbol"] == "CHAOS_SCRIPT":
+            constants["SCRIPT_SIGNAL"] = row["telegraph"]
     h += [f"#define CHAOS_{k} {v}" for k, v in constants.items()]
     h += [
         "enum chaos_kind { "

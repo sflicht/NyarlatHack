@@ -46,6 +46,8 @@ def replay(live, clock, root, options):
     game = Game(ROOT / "dnethackdir", clock, ordinary=True, root=root)
     shutil.copy(ROOT / "chaos/packs/footsteps.lua", game.run / "haunting.lua")
     (game.run / "haunting.lua").chmod(0o600)
+    for script in (live / "run").glob("understudy-?.txt"):
+        shutil.copy(script, game.run / script.name)  # keeps its private mode
 
     def publish():
         rows = game.events()

@@ -105,6 +105,7 @@ struct chaos_reveal_story {
     int part;                    /* the habit it expected; 0 when it came */
     int n;                       /* how many times; or habits it had */
     int end;                     /* index of the ending in STORY_ENDS, or 0 */
+    char about[91];              /* what a planned act was about, or empty */
 };
 
 /* Engine-state facts copied by the game host. */
