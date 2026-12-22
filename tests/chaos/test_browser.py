@@ -87,7 +87,10 @@ for _ in range(3):
         self.addCleanup(server.close)
         with redirect_stderr(io.StringIO()):
             child = server.start(
-                [sys.executable, "-c", peer], Path.cwd(), os.environ.copy()
+                [sys.executable, "-c", peer],
+                Path.cwd(),
+                os.environ.copy(),
+                "Runa",
             )
         self.addCleanup(child.wait, timeout=3)
         self.addCleanup(child.kill)
@@ -129,7 +132,10 @@ while True: time.sleep(.02)
         self.addCleanup(lambda: Path(marker).unlink(missing_ok=True))
         with redirect_stderr(io.StringIO()):
             child = server.start(
-                [sys.executable, "-c", peer, marker], Path.cwd(), os.environ.copy()
+                [sys.executable, "-c", peer, marker],
+                Path.cwd(),
+                os.environ.copy(),
+                "Runa",
             )
         self.addCleanup(child.wait, timeout=3)
         self.addCleanup(lambda: child.poll() is None and child.kill())
@@ -156,6 +162,8 @@ os.write(1, ask % 6)
 os.read(0, 1)
 os.write(1, ask % 1)
 os.read(0, 1)
+os.write(1, ask.replace(b'Pay 4 of your 100 Sanity', b'Teach it your blow') % 6)
+os.read(0, 1)
 """
         run = Path(self.enterContext(tempfile.TemporaryDirectory()))
         events = run / "events.jsonl"
@@ -165,7 +173,7 @@ os.read(0, 1)
         self.addCleanup(server.close)
         env = os.environ | {"NYARLATHACK_RUN_DIR": str(run)}
         with redirect_stderr(io.StringIO()):
-            child = server.start([sys.executable, "-c", peer], Path.cwd(), env)
+            child = server.start([sys.executable, "-c", peer], Path.cwd(), env, "Runa")
         self.addCleanup(child.wait, timeout=3)
         self.addCleanup(child.kill)
 
@@ -178,10 +186,11 @@ os.read(0, 1)
                 key = b""
             self.fail("PTY did not reach the next input boundary")
 
-        offer = dict(name="tailor", sanity=100, collect=False)
+        offer = dict(name="tailor", sanity=100, collect=False, habit=False)
         offer["reason"] = "you killed 9 creatures"
         self.assertEqual(frame()["market"], offer)
         self.assertIsNone(frame(b"n")["market"])  # a command, not the question
+        self.assertEqual(frame(b"n")["market"], offer | {"habit": True})
         events.write_bytes(b"".join(rows))
         record = (saved / "reveal.json").read_bytes()
         (run / "reveal.json").write_bytes(record)
@@ -209,7 +218,10 @@ for _ in range(2):
         self.addCleanup(server.close)
         with redirect_stderr(io.StringIO()):
             child = server.start(
-                [sys.executable, "-c", peer], Path.cwd(), os.environ.copy()
+                [sys.executable, "-c", peer],
+                Path.cwd(),
+                os.environ.copy(),
+                "Runa",
             )
         self.addCleanup(child.wait, timeout=3)
         self.addCleanup(child.kill)

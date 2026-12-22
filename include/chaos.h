@@ -1,6 +1,7 @@
 /* NetHack General Public License: small upstream-facing hook surface. */
 #ifndef CHAOS_H
 #define CHAOS_H
+#include "chaos_understudy.h"
 #include "chaos_protocol.h"
 #include "chaos_next_use_contract.h"
 #include "chaos_presentation.h"
@@ -83,6 +84,8 @@ int chaos_next_use_safe_attempted(void);
 int chaos_next_use_safe_restore_attempted(int attempted);
 int chaos_next_use_safe_restore_state(struct chaos_state *, int attempted);
 void chaos_refuse_old_save(void);
+/* A kill by the hero, with the monster still on its square. */
+#define chaos_kill(m) (chaos_understudy_killed(m), chaos_event("kill", "attempt", ""))
 /* #201: the admitted hound died (mondead, after life-saving). */
 void chaos_haunt_died(struct monst *);
 /* Post-mortem reveal (chaos_reveal_game.c): after final state, no RNG. */
@@ -96,6 +99,7 @@ void chaos_reveal_xlog(FILE *rfile);
 #define chaos_haunt_died(m) ((void)0)
 #define chaos_observe() ((void)0)
 #define chaos_event(a,b,c) ((void)0)
+#define chaos_kill(m) ((void)0)
 #define chaos_safe(a) ((void)0)
 #define chaos_ward_count(n) (n)
 #define chaos_food(n) (n)

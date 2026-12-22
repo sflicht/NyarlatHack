@@ -39,7 +39,8 @@
 #define CHAOS_SPEND_HAUNT 2
 #define CHAOS_COST_HAUNT 2
 #define CHAOS_MARKET_SIGNAL 12
-enum chaos_kind { CHAOS_AMBIENT = 0, CHAOS_WARD = 1, CHAOS_HUNGER = 2, CHAOS_DOOR = 3, CHAOS_MARKET = 4, CHAOS_KINDS = 5 };
+#define CHAOS_EXPECTATION_SIGNAL 13
+enum chaos_kind { CHAOS_AMBIENT = 0, CHAOS_WARD = 1, CHAOS_HUNGER = 2, CHAOS_DOOR = 3, CHAOS_MARKET = 4, CHAOS_EXPECTATION = 5, CHAOS_KINDS = 6 };
 enum chaos_result { CHAOS_OK = 0, CHAOS_SCHEMA = 1, CHAOS_OVERSIZE = 2, CHAOS_DUPLICATE = 3, CHAOS_SCHEDULE = 4, CHAOS_BUDGET = 5, CHAOS_ACTIVE = 6, CHAOS_INELIGIBLE = 7, CHAOS_LOG_FAILURE = 8, CHAOS_FUTURE = 9, CHAOS_COSMETIC_BUDGET = 10, CHAOS_COSMETIC_COOLDOWN = 11, CHAOS_COSMETIC_REPEAT = 12 };
 enum chaos_contract_rule { CHAOS_RULE_NONE, CHAOS_RULE_HALVE, CHAOS_RULE_DOUBLE };
 #define CHAOS_MUTATION_ROWS(X) \
@@ -47,7 +48,8 @@ enum chaos_contract_rule { CHAOS_RULE_NONE, CHAOS_RULE_HALVE, CHAOS_RULE_DOUBLE 
     X(CHAOS_WARD, "ward_efficacy", 3, 0, 50, 50, 1, 50, 2, 80, 0, 1, CHAOS_RULE_HALVE) \
     X(CHAOS_HUNGER, "hunger_rate", 3, 0, 2, 2, 1, 50, 3, 90, 1, 1, CHAOS_RULE_DOUBLE) \
     X(CHAOS_DOOR, "door_reluctance", 1, 0, 50, 50, 1, 300, 4, -1, 0, 1, CHAOS_RULE_HALVE) \
-    X(CHAOS_MARKET, "night_market", 2, 0, 1, 7, 0, 0, 12, -1, 0, 0, CHAOS_RULE_NONE)
+    X(CHAOS_MARKET, "night_market", 2, 0, 1, 7, 0, 0, 12, -1, 0, 0, CHAOS_RULE_NONE) \
+    X(CHAOS_EXPECTATION, "expectation", 0, 0, 1, 6, 0, 0, 13, -1, 0, 0, CHAOS_RULE_NONE)
 
 #define CHAOS_RESULT_ROWS(X) \
     X(CHAOS_OK, "ok", 1) \
@@ -76,9 +78,10 @@ enum chaos_contract_rule { CHAOS_RULE_NONE, CHAOS_RULE_HALVE, CHAOS_RULE_DOUBLE 
     X(9, "The next whistle may ring on after you stop.") \
     X(10, "Again, a whistle may ring on after you stop.") \
     X(11, "For a while, your whistles may ring on after you stop.") \
-    X(12, "You dream of a market under a black sun.")
+    X(12, "You dream of a market under a black sun.") \
+    X(13, "A voice like yours reads the next line aloud.")
 
-#define CHAOS_SIGNAL_COUNT 12
+#define CHAOS_SIGNAL_COUNT 13
 #define CHAOS_AMBIENT_MESSAGE_ROWS(X) \
     X(1, "The shadows lean closer.") \
     X(2, "Something beyond the walls listens.") \
@@ -127,6 +130,9 @@ enum chaos_contract_rule { CHAOS_RULE_NONE, CHAOS_RULE_HALVE, CHAOS_RULE_DOUBLE 
 #define CHAOS_EVENT_HAUNT_STEP "haunt_step"
 #define CHAOS_EVENT_BACKTRACK "backtrack"
 #define CHAOS_EVENT_CURIO "curio"
+#define CHAOS_EVENT_HABITS "habits"
+#define CHAOS_EVENT_EXPECTATION "expectation"
+#define CHAOS_EVENT_UNDERSTUDY "understudy"
 #define CHAOS_PHASE_ATTEMPT "attempt"
 #define CHAOS_PHASE_RESULT "result"
 #define CHAOS_STATUS_ACCEPTED "accepted"

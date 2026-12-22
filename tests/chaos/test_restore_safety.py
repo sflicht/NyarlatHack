@@ -105,13 +105,14 @@ static int closed, unlocked, exited, mode, restoring;
 static struct { int panicking, something_worth_saving; } program_state;
 static struct {
     struct chaos_state chaos;
-    int haunt, curio, chaos_next_use_attempted;
+    int haunt, curio, understudy, chaos_next_use_attempted;
     long chaos_game_token;
     struct { int dnum, dlevel; } uz;
 } u;
 static long moves;
 static int chaos_haunt_valid(int *v) { return !*v; }
 static int chaos_curio_valid(int *v) { return !*v; }
+static int chaos_understudy_valid(int *v) { return !*v; }
 static int next_use_restore_ok = 1, bound_calls, latch_calls, restored_latch;
 static long chaos_next_use_pack_level(int dnum, int dlevel) {
     return ((long)dnum + 1) * 100000L + dlevel;
@@ -175,7 +176,8 @@ int main(void) {
     u.chaos.cosmetic_seen = 1; u.chaos.version = 1; probe(1);
     chaos_state_init(&u.chaos); u.haunt = 1; probe(1);
     u.haunt = 0; u.curio = 1; probe(1);
-    u.curio = 0; probe(0);
+    u.curio = 0; u.understudy = 1; probe(1);
+    u.understudy = 0; probe(0);
     next_use_restore_ok = 0; probe(1);
     assert(bound_calls == 1 && !latch_calls);
     next_use_restore_ok = 1; probe(0);

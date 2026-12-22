@@ -918,6 +918,9 @@ class Player:
 
 def play(dnethackdir, clock, root, seed, start, policy, asset_pool):
     os.environ["NYARLATHACK_SWEEP_SEED"] = str(seed)
+    # The Understudy can be spoken to every few turns, so when it speaks
+    # depends on the director's wall clock. A sweep must repeat from its seed.
+    os.environ.setdefault("NYARLATHACK_UNDERSTUDY", "0")
     player = Player(
         dnethackdir, clock, Path(root), seed, start, policy, asset_pool
     ).play()

@@ -1718,6 +1718,7 @@ register int aflag;
 int
 dosearch()
 {
+    chaos_understudy_deed(CHAOS_BREATH);
 	return(dosearch0(0));
 }
 

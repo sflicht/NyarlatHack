@@ -6684,7 +6684,7 @@ xkilled(mtmp, dest)
 		change_luck(mtmp->mvar_lucksucker);
 	}
 	if (dest & 1) {
-        chaos_event("kill", "attempt", "");
+        chaos_kill(mtmp);
 		static boolean sflm_message = FALSE;
 	    const char *verb = (banish_kill_mon(mtmp) && !has_template(mtmp, SPARK_SKELETON)) ? "banish" : (mtmp->mflamemarked && !Infuture) ? "burn" : nonliving(mtmp->data) ? "destroy" : "kill";
 

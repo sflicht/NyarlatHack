@@ -218,13 +218,24 @@ static struct chaos_context context(void) {
     if (c.hp < 0) c.hp = 0;
     c.hp_max = Upolyd ? u.mhmax : u.uhpmax;
     c.power = u.uen; c.power_max = u.uenmax;
+    c.ready = c.doorless = 0;
     c.eligible = program_state.gameover || multi < 0 ? 0 : food_metabolism() ? 1 : 2;
     return c;
 }
+/* Small engine-only fixtures do not link the stage either. */
+#pragma weak doorindex
+#pragma weak chaos_understudy_deed
+#pragma weak chaos_understudy_event
+#pragma weak chaos_understudy_expect
+#pragma weak chaos_understudy_ready
+#pragma weak chaos_understudy_start
+#pragma weak chaos_understudy_tick
 /* A choice is presented only once the engine has acknowledged its offer.
  * Small engine-only fixtures do not link the dungeon or its market. */
 void chaos_market(int) __attribute__((weak));
-static int show(void *offer, int telegraph, int value) {
+struct offer { int stall, part; };
+static int show(void *arg, int telegraph, int value) {
+    struct offer *offer = (struct offer *)arg;
 #define MESSAGE(id, text) text,
     static const char *const signals[] = { "", CHAOS_SIGNAL_ROWS(MESSAGE) };
     static const char *const messages[] = { "", CHAOS_AMBIENT_MESSAGE_ROWS(MESSAGE) };
@@ -232,7 +243,11 @@ static int show(void *offer, int telegraph, int value) {
     int ambient = value;
     if (telegraph == CHAOS_MARKET_SIGNAL) {
         if (!offer || !chaos_market) return 0;
-        *(int *)offer = value;
+        offer->stall = value;
+        ambient = 0;
+    } else if (telegraph == CHAOS_EXPECTATION_SIGNAL) {
+        if (!offer || !chaos_understudy_expect) return 0;
+        offer->part = value;
         ambient = 0;
     }
     if (telegraph < 1 || telegraph > CHAOS_SIGNAL_COUNT || ambient < 0 || ambient > CHAOS_AMBIENT_MESSAGE_COUNT) return 0;
@@ -243,6 +258,7 @@ static int show(void *offer, int telegraph, int value) {
 }
 int chaos_event_checked(const char *name, const char *phase, const char *detail) {
     struct chaos_context c;
+    if (chaos_understudy_event) chaos_understudy_event(name, detail);
     /* Boundaries invalidate attribution even when their event is suppressed. */
     if (!strcmp(name, "session") || !strcmp(name, "level_enter")
         || !strcmp(name, "level_leave") || !strcmp(name, "death"))
@@ -263,7 +279,8 @@ void chaos_safe(const char *why) {
     struct chaos_context c;
     long before;
     static int busy;
-    int offer = 0;
+    struct offer offer = { 0, 0 };
+    int part;
     if (busy || chaos_shadow_active()) return;
     busy = 1;
     before = u.chaos.safe;
@@ -271,8 +288,12 @@ void chaos_safe(const char *why) {
         chaos_pacing_level(&u.chaos, deepest_lev_reached(FALSE));
     if (started) {
         c = context();
+        for (part = 1; chaos_understudy_ready && part <= CHAOS_PARTS; ++part)
+            if (chaos_understudy_ready(part)) c.ready |= 1 << part;
+        c.doorless = &doorindex && !doorindex;
         chaos_io_safe(&io, &u.chaos, &c, why, show, &offer);
-        if (offer && !io.failed) chaos_market(offer);
+        if (offer.stall && !io.failed) chaos_market(offer.stall);
+        if (offer.part && !io.failed) chaos_understudy_expect(offer.part);
     }
     /* Preserve the legacy index/ID/ACK schedule. Expiry needs no transport. */
     chaos_curio_safe(started && !io.failed && !io.busy
@@ -310,6 +331,10 @@ void chaos_start(void) {
          * game (saved). NYARLATHACK_PACING=0 opts a new game out. */
         flag = getenv("NYARLATHACK_PACING");
         u.chaos.pacing = !(flag && !strcmp(flag, "0"));
+        /* Likewise the Understudy: chosen by the launcher, then saved. */
+        flag = getenv("NYARLATHACK_UNDERSTUDY");
+        if (chaos_understudy_start)
+            chaos_understudy_start(flag && !strcmp(flag, "1"));
     }
     oldsanity = u.usanity; oldinsight = u.uinsight;
     started = 1;
@@ -348,6 +373,7 @@ void chaos_observe(void) {
     oldsanity = u.usanity; oldinsight = u.uinsight;
     if (threshold) chaos_safe("sanity_threshold");
     chaos_haunt_tick(io.failed ? -1 : io.dir);
+    if (chaos_understudy_tick) chaos_understudy_tick();
     chaos_next_use_candidate_tick(io.failed ? -1 : io.dir);
 }
 int chaos_ward_count(int count) {
@@ -457,6 +483,7 @@ int chaos_door(int threshold) {
  * is unchanged. Excluded from the next-use lookback and episode summary. */
 static long door_root;
 int chaos_door_attempt(int opened) {
+    if (opened && chaos_understudy_deed) chaos_understudy_deed(CHAOS_HAND);
     door_root = chaos_observation_begin(CHAOS_OBS_OP_DOOR_OPEN);
     if (door_root > 0)
         chaos_observation_arm(CHAOS_OBS_OP_DOOR_OPEN,

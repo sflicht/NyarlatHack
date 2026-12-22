@@ -111,7 +111,7 @@ function draw() {
   }
   const {tiles, cursor} = frame;
   const w = map.width = map.clientWidth, h = map.height = map.clientHeight;
-  const inset = $('echo').offsetHeight;
+  const inset = $('bands').offsetHeight;
   const height = h - $('message').offsetHeight - inset;
   const mid = inset + height / 2;
   const ctx = map.getContext('2d');
@@ -179,6 +179,11 @@ function draw() {
     }
     if (frame.echo?.[1]===y && frame.echo[0]===x && y>0) {
       ctx.strokeStyle='#f5a1c4'; ctx.lineWidth=u>16?3:1;
+      ctx.strokeRect(a+1,b+1,u-2,u-2);
+    }
+    // The Understudy wears the hero's own tile. Only the game says which is which.
+    if (frame.double && y>0 && frame.double[9]===y && frame.double[8]===x) {
+      ctx.strokeStyle=frame.double[7]===3?'#ff6d5e':'#c9b6ff'; ctx.lineWidth=u>16?3:1;
       ctx.strokeRect(a+1,b+1,u-2,u-2);
     }
     // The reflection is paint on the floor. It has no hitbox or target.
@@ -531,7 +536,53 @@ $('foresee').onclick=()=>{
 $('closeHistory').onclick=()=>historyDialog.close();
 historyDialog.onclose=()=>$('memories').blur();
 
+const PARTS=[
+  ['your hand',n=>'open '+(n===1?'a door':n+' doors')+' by hand'],
+  ['your stride',n=>'turn back on your own path '+times(n)],
+  ['your blow',n=>'kill '+times(n)+' up close, with the same weapon'],
+  ['your patience',n=>'wait or search for '+n+' turns'],
+  ['your voice',n=>'read, pray or zap '+times(n)],
+  ['your way out',()=>'go back up'],
+];
+const times=n=>n===1?'once':n===2?'twice':n+' times';
+const listed=names=>names.length<2?names.join(''):names.slice(0,-1).join(', ')+' and '+names[names.length-1];
+
+// What the Understudy expects, knows and is about to do, src/chaos_understudy.c.
+function understudy(waiting) {
+  const band=$('double');
+  if (!waiting && !frame.double) return;  // keep it while the game asks something
+  band.replaceChildren();
+  const [part,seen,need,left,habits,known,unforeseen,scene,,,level]=frame.double || [];
+  const line=(tag,text,cls)=>{
+    const item=document.createElement(tag);
+    item.textContent=text;
+    if (cls) item.className=cls;
+    band.append(item);
+    return item;
+  };
+  const has=PARTS.filter((_,i)=>known & (1<<i)).map(p=>p[0]);
+  const holds=!has.length ? '' : 'It has '+listed(has)+(has.length<habits ? ': '+has.length+' of the '+habits+' it needs. ' : '. ');
+  band.classList.toggle('near',scene>=2);
+  if (scene===3) line('strong','It is here, with '+listed(has)+'.');
+  else if (scene===4) line('strong','It is waiting for you to get well.');
+  else if (scene===2) line('strong','It is coming, with '+listed(has)+'.');
+  else if (part) {
+    const says=line('strong','“You will '+PARTS[part-1][1](need)+'.”');
+    if (need<=6 && need>1) {
+      const pips=document.createElement('span');
+      pips.className='pips';
+      for (let i=0; i<need; i++) pips.append(Object.assign(document.createElement('i'),{className:i<seen?'on':''}));
+      says.append(pips);
+    } else if (seen) says.append(' '+seen+' so far.');
+    line('span',left+(left===1?' step':' steps'),'steps');
+    line('small',holds+'Prove it right and it learns '+PARTS[part-1][0]+'.');
+  } else if (holds) line('small',holds+(has.length<habits ? '' : level ? 'It is waiting until you are worth being, at level '+level+'.' : 'That is enough.'));
+  if (unforeseen) line('span','Unforeseen ×'+unforeseen,'unforeseen').title='When you are close to death with an enemy beside you, time stops for four turns.';
+  band.hidden=!band.childNodes.length;
+}
+
 function echoNotice(input,arg,turn) {
+  understudy(input===COMMAND);
   const band=$('echo');
   band.replaceChildren();
   const [,y,fee,sanity,effects]=frame.echo || [];
@@ -544,11 +595,12 @@ function echoNotice(input,arg,turn) {
   const signs=['Whistles can confuse','Doors resist','Hunger quickens','Wards weaken']
     .filter((_,i)=>effects & (1<<i));
   if (frame.market) {
-    const {name,sanity,reason,trades,collect}=frame.market;
+    const {name,sanity,reason,trades,collect,habit}=frame.market;
     const details=document.createElement('div');
     const title=document.createElement('strong');
     title.textContent='Night Market';
-    details.append(title,' · The '+name+' · '+(collect?'4 to add to ':'4 of ')+sanity+' Sanity');
+    details.append(title,' · The '+name+' · '+(habit ? collect?'Gives a habit back':'Paid in habits'
+      : (collect?'4 to add to ':'4 of ')+sanity+' Sanity'));
     const hint=document.createElement('small');
     if (collect && trades) hint.textContent='You paid for '+trades+' bargains. Now you can buy back your voice.';
     else if (reason) hint.textContent='It came because '+reason+'.';
@@ -634,7 +686,7 @@ function responseControls(input,arg,all) {
       break;
     case QUESTION:
       if (frame.market) {
-        button(prompts,frame.market.collect?'Sound the alarm':'Pay 4 Sanity','y');
+        button(prompts,frame.market.collect?'Sound the alarm':frame.market.habit?'Teach it':'Pay 4 Sanity','y');
         button(prompts,'Walk away','n');
       } else { choices(all); cancel(); }
       break;

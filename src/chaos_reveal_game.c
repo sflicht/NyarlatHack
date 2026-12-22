@@ -170,7 +170,7 @@ void chaos_reveal_end(int how)
     char c;
     if (chaos_shadow_active()) return;
     compute();
-    if (!reveal.admitted) return;
+    if (!reveal.admitted && !reveal.story_count) return;
     write_record();
     if (iflags.window_inited && !program_state.stopprint && how != PANICKED
         && strcmp(flags.end_disclose, "none")) {

@@ -21,12 +21,15 @@ hound with no author configured. The second uses the existing Hermes
 login and can spend xAI quota. Open the printed link on the laptop.
 
 ```sh
-python3 -m chaos play --browser
+python3 -m chaos play --browser --name YourName
 ```
 
 ```sh
-python3 scripts/hermes_play.py play --browser --author-provider xai-oauth --author-model grok-4.7
+python3 scripts/hermes_play.py play --browser --name YourName --author-provider xai-oauth --author-model grok-4.7
 ```
+
+The [Understudy](../README.md#the-understudy) is on by default. To play the
+same build without it, put `NYARLATHACK_UNDERSTUDY=0` before the command.
 
 To try the hand-written variation offline, start a fresh game with
 `python3 -m chaos play --browser --haunt chaos/packs/retrace.lua`.

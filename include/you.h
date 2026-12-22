@@ -17,6 +17,7 @@
 #include "chaos_protocol.h"
 #include "chaos_haunt.h"
 #include "chaos_curio.h"
+#include "chaos_understudy.h"
 #endif
 
 /*** Substructures ***/
@@ -401,6 +402,7 @@ struct you {
     struct chaos_state chaos;
     struct chaos_haunt_state haunt;
     struct chaos_curio_state curio;
+    struct chaos_understudy_state understudy;
     long chaos_game_token; /* Host entropy, saved game identity; never gameplay RNG. */
     int chaos_next_use_attempted; /* Admission latch, also meaningful without a program. */
 #endif

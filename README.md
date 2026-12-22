@@ -1,9 +1,12 @@
 # NyarlatHack
 
-Double back in a dungeon and something may start walking your old route.
-Can you tell what gave you away? This is dNetHack with a director called
-the Crawling Chaos. It sees your public history. The game decides what can
-happen, warns you first and records what actually reached you.
+The Crawling Chaos is learning to be you. It says what you will do next.
+Each time it's right, it learns that habit. When it knows enough, it calls
+your name and comes for you, wearing your face. Prove it wrong and you keep
+something it can't predict.
+
+This is dNetHack with a director. The director sees only your public history.
+The game decides what can happen, warns you first and records what reached you.
 
 ## Play in a browser
 
@@ -18,10 +21,10 @@ make -j4 install CHAOS=1
 Then start a game.
 
 ```sh
-python3 -m chaos play --browser
+python3 -m chaos play --browser --name Runa
 ```
 
-Open the full link printed in the terminal. Keep that terminal running.
+Use your own name. The Chaos will. Open the full link printed in the terminal. Keep that terminal running.
 Stopping it with Ctrl-C, or losing the connection, saves your game.
 The server listens only on `127.0.0.1:8765`. The link controls your game.
 For remote play or an optional live model, see the [solo playtest guide](docs/playtest-kit.md).
@@ -60,14 +63,44 @@ by using a skill and gain levels to earn slots. Tap an eligible skill to advance
 
 ## What changed in the dungeon
 
+### The Understudy
+
+After a few dozen turns a voice like yours makes a prediction, such as *"You
+will kill twice more with your spear."* The strip above the map counts along.
+You have 120 steps to decide who you are.
+
+- **Prove it right** and it learns that habit.
+- **Prove it wrong** and you are **unforeseen**, up to three times over. When
+  you're close to death beside an enemy, that buys you four moves while the
+  world stands still.
+
+| It learns | from you | and then |
+| --- | --- | --- |
+| your hand | opening doors | arrives right beside you |
+| your stride | turning back on your own path | keeps up with you |
+| your blow | killing up close with one weapon | carries that weapon and hits properly |
+| your patience | waiting and searching | takes longer to wear down |
+| your voice | reading, praying and zapping | shrugs off magic |
+| your way out | going back up | follows you between floors |
+
+With two habits it comes for you. Beat it and it forgets half, then returns
+when it has three, then four. Beat it a third time and there is only one of
+you. It waits a while for a hero worth being: level 3, then 5, then 8. It
+calls your name before it comes, and it won't take you badly hurt. Resting
+buys time, but resting is a habit too.
+
+### Everything else
+
 The first omen is harmless. When the echo hound appears, keep it in
 sight and tap **Bargain** (or `#chat` and then `.`). You can decline for
 free. Try moving one square away and straight back before asking again.
 
-Keep doubling back and you may dream of a cobbler selling you the steps
-you took twice. He wants 4 Sanity for 40 turns of speed. Walking away
-is free. If you trade often enough, listen for a child in the empty
-market. The child has your voice.
+You may also dream of a **Night Market**. Its stalls sell real help, from a
+map of the floor to a full recovery, and they want to be paid in habits: the
+cobbler gives you speed if he may teach the Understudy your stride. Walking
+away is free. If you trade often enough, listen for a child in the empty
+market, holding something of yours. Once the Understudy is gone, the stalls
+settle for a little Sanity.
 
 Going deeper gives the Chaos more chances to intervene, starting at
 depth 10. Returning to the same floor buys it nothing. Whistles, fountains,

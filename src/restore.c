@@ -473,7 +473,8 @@ restgamestate(int fd, unsigned int *stuckid, unsigned int *steedid, unsigned int
 	mread(fd, (genericptr_t) &u, sizeof(struct you));
 #ifdef CHAOS
 	if (!chaos_state_valid(&u.chaos) || !chaos_haunt_valid(&u.haunt)
-            || !chaos_curio_valid(&u.curio)) return chaos_restore_reject(fd);
+            || !chaos_curio_valid(&u.curio)
+            || !chaos_understudy_valid(&u.understudy)) return chaos_restore_reject(fd);
 	if (!chaos_next_use_restore_bound(fd, u.chaos_game_token,
 	        chaos_next_use_pack_level(u.uz.dnum, u.uz.dlevel)))
 	    return chaos_restore_reject(fd);

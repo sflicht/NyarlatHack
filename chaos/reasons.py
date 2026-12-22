@@ -92,7 +92,7 @@ def open_offer(lines: Iterable[str]) -> dict | None:
         if row.get("event") == "session" and row.get("detail") == "new":
             deeds.clear()
         elif row.get("event") == "ack" and row.get("status") == "accepted":
-            if row.get("mutation") == "ambient":
+            if row.get("mutation") in ("ambient", "expectation"):
                 continue
             offer = None
             if row.get("mutation") == "night_market":

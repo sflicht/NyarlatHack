@@ -182,6 +182,11 @@ def all_telegraphs(d):
     return list(d["telegraphs"]) + list(d["telegraph_extensions"])
 
 
+def all_events(d):
+    """Frozen event names, then the additive extension names."""
+    return list(d["events"]) + list(d["event_extensions"])
+
+
 def duration_headroom(d):
     """The larger of the frozen admission headroom and the additive cap (#1)."""
     return max(
@@ -222,6 +227,16 @@ def validate_extensions(d):
         )
     texts = [r["text"] for r in all_telegraphs(d)]
     require(len(texts) == len(set(texts)), "unique telegraph text")
+    names = d["event_extensions"]
+    require(
+        type(names) is list
+        and all(type(s) is str and re.fullmatch("[a-z][a-z_]*", s) for s in names),
+        "event extension names",
+    )
+    require(
+        len(set(all_events(d))) == len(d["events"]) + len(names),
+        "unique event names",
+    )
     limits = d["mutation_limits"]
     require(
         type(limits) is dict and set(limits) == {"duration_cap"}, "mutation limit keys"
@@ -251,7 +266,7 @@ def validate(d):
     require(
         set(d)
         == set(
-            "format legacy cosmetic observations versions limits budget pacing non_effect_spenders request_fields mutations telegraphs ambient_messages results events phases ack_statuses journal_status event_numbers vitals ack_numbers ack_number_bounds reader_policy wire_order telegraph_extensions mutation_limits next_use_programs".split()
+            "format legacy cosmetic observations versions limits budget pacing non_effect_spenders request_fields mutations telegraphs ambient_messages results events phases ack_statuses journal_status event_numbers vitals ack_numbers ack_number_bounds reader_policy wire_order telegraph_extensions event_extensions mutation_limits next_use_programs".split()
         ),
         "contract keys",
     )
@@ -459,7 +474,13 @@ def validate(d):
                 and len(d["ambient_messages"]) == 3
             )
             or (
-                row["name"] != "ambient"
+                # Saying what it expects changes nothing yet, so it is free.
+                row["name"] == "expectation"
+                and row["symbol"] == "CHAOS_EXPECTATION"
+                and row["cost"] == row["cosmetic_cost"] == 0
+            )
+            or (
+                row["name"] not in ("ambient", "expectation")
                 and 0 < row["cost"] <= budget["ceiling"]
                 and row["cosmetic_cost"] == 0
             ),
@@ -586,6 +607,8 @@ def render(d):
     for row in d["mutations"]:
         if row["symbol"] == "CHAOS_MARKET":
             constants["MARKET_SIGNAL"] = row["telegraph"]
+        if row["symbol"] == "CHAOS_EXPECTATION":
+            constants["EXPECTATION_SIGNAL"] = row["telegraph"]
     h += [f"#define CHAOS_{k} {v}" for k, v in constants.items()]
     h += [
         "enum chaos_kind { "
@@ -673,12 +696,12 @@ def render(d):
             ],
         )
     ]
-    for key, prefix in (
-        ("events", "EVENT"),
-        ("phases", "PHASE"),
-        ("ack_statuses", "STATUS"),
+    for names, prefix in (
+        (all_events(d), "EVENT"),
+        (d["phases"], "PHASE"),
+        (d["ack_statuses"], "STATUS"),
     ):
-        h += [f"#define CHAOS_{prefix}_{s.upper()} {q(s)}" for s in d[key]]
+        h += [f"#define CHAOS_{prefix}_{s.upper()} {q(s)}" for s in names]
     h += [f"#define CHAOS_STATUS_ADMITTED {q(d['journal_status'])}"]
     # Fixed typed serializer, not an interpreted schema. Order is reviewed data.
     types = dict(
@@ -811,7 +834,7 @@ def render(d):
         NON_EFFECT_SPENDERS={
             r["name"]: (r["id"], r["cost"]) for r in d["non_effect_spenders"]
         },
-        EVENTS=tuple(d["events"]),
+        EVENTS=tuple(all_events(d)),
         REASONS=tuple(r["name"] for r in d["results"] if r["ack"]),
         VITALS=tuple(r["wire"] for r in d["vitals"]),
         NUMBERS=tuple(r["wire"] for r in d["event_numbers"]),

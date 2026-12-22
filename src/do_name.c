@@ -5,6 +5,7 @@
 #include "hack.h"
 #include "chaos_tty_input.h"
 #include "chaos_curio.h"
+#include "chaos_understudy.h"
 
 #include "artifact.h"
 
@@ -1304,7 +1305,7 @@ boolean called;
 	/* Put the adjectives in the buffer */
 	if (adjective)
 	    Strcat(strcat(buf, adjective), " ");
-	if (get_mx(mtmp, MX_ESUM)){
+	if (get_mx(mtmp, MX_ESUM) && !chaos_understudy_is(mtmp)){
 		if(has_template(mtmp, SPARK_SKELETON)){
 			Strcat(buf, "reanimated ");
 		}

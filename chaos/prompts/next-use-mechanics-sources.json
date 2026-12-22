@@ -7,7 +7,7 @@
     "include/chaos_next_use.h": "6d4a87f58f24987c71139f8765e18b683facd96cbc3b368c834c8048dedb2481",
     "include/chaos_presentation.h": "62065aef9506a12b7ee71c5f6d413e5193fb78776534cfb702c8af5517d6499c",
     "src/attrib.c": "cef325e4e78bb1ccafa5004b8241418194c44fe3ab9c7ccb9d00032f70205acd",
-    "src/chaos_engine.c": "f2066f58ecfeb921029d27ab4f628737e8af5e81a4aa6c6855c08ce2c2032233",
+    "src/chaos_engine.c": "293788425e03bdb0d38f7ad13843448b595052e27ac2b9a8c6124064095cf944",
     "src/chaos_lua.c": "39837d31e32c7227f6f4ee3ecfc9c22cb19a43b0c7b8aa39b48405626bebab0a",
     "src/chaos_next_use.c": "45be16ce0ada4ea6747e1dee229b116c20bd5c9d3c01c5f76fa670ee74f8cfed",
     "src/chaos_next_use_runtime.c": "96d950b7b87d397ea486ce3e20204841b5debd837611b4fbf2f7cdf9b0fb39b4",
@@ -18,5 +18,5 @@
     "src/u_init.c": "9c9a4788d2c3ceffc91d18ed9c7168556571781d99ea3fe44ed95fbd01e5db68",
     "win/tty/wintty.c": "5804ba7f5c50d5e2729ab6f5ab7918b20f6677f1be84e535539155c18bd944a2"
   },
-  "revision": "18342438d8ec6574def18983fc11306209010c26"
+  "revision": "bf3bbb83a0531136ad493416bc5dffbd6b968e79"
 }

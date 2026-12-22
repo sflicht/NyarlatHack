@@ -125,7 +125,7 @@ class OrdinarySaveRefusalTests(unittest.TestCase):
         self.make_run("nyarlathack-unrelated")
         self.write_save()
         before = _snapshot(self.path)
-        result = self.run_cli("--browser")
+        result = self.run_cli("--browser", "--name", "ChaosReview")
         self.assert_refused(result, before)
         self.assertIn(
             "--browser --game-root " + shlex.quote(str(self.root)), result.stderr

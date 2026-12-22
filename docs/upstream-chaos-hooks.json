@@ -3505,9 +3505,9 @@
         "chaos_curio_state",
         "curio",
         ";",
-        "long",
-        "chaos_game_token",
-        ";"
+        "struct",
+        "chaos_understudy_state",
+        "understudy"
       ],
       "guards": [
         "ifndef YOU_H",
@@ -6166,21 +6166,19 @@
       "file": "src/mon.c",
       "symbol": "xkilled",
       "kind": "call-or-declaration",
-      "purpose": "xkilled: emit the literal action/lifecycle event",
+      "purpose": "xkilled: emit the literal action event and judge whose blow it was",
       "signature": [
         "dest",
         "&",
         "1",
         ")",
         "{",
-        "chaos_event",
+        "chaos_kill",
         "(",
-        "\"kill\"",
-        ",",
-        "\"attempt\"",
-        ",",
-        "\"\"",
-        ")"
+        "mtmp",
+        ")",
+        ";",
+        "static"
       ],
       "guards": [
         "ifdef OVLB"
@@ -10565,7 +10563,7 @@
       "purpose": "#2: structural chaos/haunt/curio failure preserves save",
       "signature": [
         ".",
-        "curio",
+        "understudy",
         ")",
         ")",
         "return",
@@ -12987,8 +12985,8 @@
       "purpose": "Persist host-owned game lifetime token independently of candidate/snapshot.",
       "signature": [
         "struct",
-        "chaos_curio_state",
-        "curio",
+        "chaos_understudy_state",
+        "understudy",
         ";",
         "long",
         "chaos_game_token",
@@ -13857,6 +13855,212 @@
       "guards": ["ifdef TTY_GRAPHICS"],
       "count": 1,
       "chaos0": "Omitted by the CHAOS guard."
+    },
+    {
+      "id": "hook-0466",
+      "file": "include/you.h",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "<file>: include upstream-facing API \"chaos_understudy.h\"",
+      "signature": [
+        "#",
+        "include",
+        "\"chaos_understudy.h\""
+      ],
+      "guards": [
+        "ifndef YOU_H",
+        "ifdef CHAOS"
+      ],
+      "count": 1,
+      "chaos0": "Compiled out by enclosing CHAOS condition (with any additional guards retained in guards)."
+    },
+    {
+      "id": "hook-0467",
+      "file": "include/you.h",
+      "symbol": "<file>",
+      "kind": "identifier",
+      "purpose": "<file>: embed persistent player state chaos_understudy_state",
+      "signature": [
+        "struct",
+        "chaos_curio_state",
+        "curio",
+        ";",
+        "struct",
+        "chaos_understudy_state",
+        "understudy",
+        ";",
+        "long",
+        "chaos_game_token",
+        ";"
+      ],
+      "guards": [
+        "ifndef YOU_H",
+        "ifdef CHAOS"
+      ],
+      "count": 1,
+      "chaos0": "Compiled out by enclosing CHAOS condition (with any additional guards retained in guards)."
+    },
+    {
+      "id": "hook-0468",
+      "file": "src/detect.c",
+      "symbol": "<file>",
+      "kind": "call-or-declaration",
+      "purpose": "dosearch: a turn spent searching is a turn spent waiting",
+      "signature": [
+        "int",
+        "dosearch",
+        "(",
+        ")",
+        "{",
+        "chaos_understudy_deed",
+        "(",
+        "CHAOS_BREATH",
+        ")",
+        ";",
+        "return"
+      ],
+      "guards": [],
+      "count": 1,
+      "chaos0": "No-op macro; arguments are not evaluated."
+    },
+    {
+      "id": "hook-0469",
+      "file": "src/detect.c",
+      "symbol": "<file>",
+      "kind": "identifier",
+      "purpose": "dosearch: a turn spent searching is a turn spent waiting",
+      "signature": [
+        "(",
+        ")",
+        "{",
+        "chaos_understudy_deed",
+        "(",
+        "CHAOS_BREATH",
+        ")",
+        ";",
+        "return",
+        "(",
+        "dosearch0"
+      ],
+      "guards": [],
+      "count": 1,
+      "chaos0": "No-op macro; arguments are not evaluated."
+    },
+    {
+      "id": "hook-0470",
+      "file": "src/do.c",
+      "symbol": "<file>",
+      "kind": "call-or-declaration",
+      "purpose": "donull: a turn spent resting is a turn spent waiting",
+      "signature": [
+        "lastreped",
+        "=",
+        "-",
+        "13",
+        ";",
+        "chaos_understudy_deed",
+        "(",
+        "CHAOS_BREATH",
+        ")",
+        ";",
+        "u"
+      ],
+      "guards": [
+        "ifdef OVL3"
+      ],
+      "count": 1,
+      "chaos0": "No-op macro; arguments are not evaluated."
+    },
+    {
+      "id": "hook-0471",
+      "file": "src/do.c",
+      "symbol": "<file>",
+      "kind": "identifier",
+      "purpose": "donull: a turn spent resting is a turn spent waiting",
+      "signature": [
+        "-",
+        "13",
+        ";",
+        "chaos_understudy_deed",
+        "(",
+        "CHAOS_BREATH",
+        ")",
+        ";",
+        "u",
+        ".",
+        "unull"
+      ],
+      "guards": [
+        "ifdef OVL3"
+      ],
+      "count": 1,
+      "chaos0": "No-op macro; arguments are not evaluated."
+    },
+    {
+      "id": "hook-0472",
+      "file": "src/do_name.c",
+      "symbol": "<file>",
+      "kind": "directive",
+      "purpose": "<file>: include upstream-facing API \"chaos_understudy.h\"",
+      "signature": [
+        "#",
+        "include",
+        "\"chaos_understudy.h\""
+      ],
+      "guards": [],
+      "count": 1,
+      "chaos0": "Include remains; header supplies off-mode types/stubs."
+    },
+    {
+      "id": "hook-0473",
+      "file": "src/do_name.c",
+      "symbol": "<file>",
+      "kind": "call-or-declaration",
+      "purpose": "x_monnam: the Understudy goes by the hero's name, never \"summoned\"",
+      "signature": [
+        "MX_ESUM",
+        ")",
+        "&",
+        "&",
+        "!",
+        "chaos_understudy_is",
+        "(",
+        "mtmp",
+        ")",
+        ")",
+        "{"
+      ],
+      "guards": [
+        "ifdef OVL0"
+      ],
+      "count": 1,
+      "chaos0": "Constant zero macro; arguments are not evaluated."
+    },
+    {
+      "id": "hook-0474",
+      "file": "src/restore.c",
+      "symbol": "restgamestate",
+      "kind": "call-or-declaration",
+      "purpose": "restgamestate: refuse a damaged Understudy",
+      "signature": [
+        "curio",
+        ")",
+        "|",
+        "|",
+        "!",
+        "chaos_understudy_valid",
+        "(",
+        "&",
+        "u",
+        ".",
+        "understudy",
+        ")"
+      ],
+      "guards": [
+        "ifdef CHAOS"
+      ],
+      "count": 1,
+      "chaos0": "Compiled out by enclosing CHAOS condition (with any additional guards retained in guards)."
     }
   ],
   "build_blocks": [
@@ -13871,7 +14075,7 @@
     ],
     [
       "ifeq ($(CHAOS),1)",
-      "SRCOBJ += chaos_protocol.o chaos_io.o chaos_engine.o chaos_market.o chaos_presentation.o chaos_lua.o chaos_next_use.o chaos_next_use_admission.o chaos_next_use_runtime.o chaos_next_use_journal.o chaos_next_use_io.o chaos_next_use_safe.o chaos_shadow.o chaos_haunt.o chaos_curio.o chaos_reveal.o chaos_reveal_game.o",
+      "SRCOBJ += chaos_protocol.o chaos_io.o chaos_engine.o chaos_market.o chaos_presentation.o chaos_lua.o chaos_next_use.o chaos_next_use_admission.o chaos_next_use_runtime.o chaos_next_use_journal.o chaos_next_use_io.o chaos_next_use_safe.o chaos_shadow.o chaos_haunt.o chaos_understudy.o chaos_curio.o chaos_reveal.o chaos_reveal_game.o",
       "chaos_next_use.o: src/chaos_next_use.c include/chaos_next_use.h",
       "chaos_next_use_admission.o: src/chaos_next_use_admission.c include/chaos_next_use_admission.h",
       "chaos_next_use_runtime.o: src/chaos_next_use_runtime.c include/chaos_next_use_runtime.h",
