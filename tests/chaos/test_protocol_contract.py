@@ -30,8 +30,10 @@ CURRENT_ROWS = (
     # telegraph_extensions section; no engine Sanity gate (director max 100).
     ("door_reluctance", 50, 50, 1, 300, 4, 1, 100),
     ("night_market", 1, 7, 0, 0, 12, 2, 100),
+    # The Understudy: naming a habit is free; the engine judges the rest.
+    ("expectation", 1, 6, 0, 0, 13, 0, 100),
 )
-EVENTS = "eat read zap apply pray kill level_enter level_leave sanity insight death sleep session safe_point ack telegraph expiry haunting haunt_step backtrack curio".split()
+EVENTS = "eat read zap apply pray kill level_enter level_leave sanity insight death sleep session safe_point ack telegraph expiry haunting haunt_step backtrack curio habits expectation understudy".split()
 REASONS = (
     "ok schema oversize duplicate schedule budget active ineligible log_failure".split()
 )
@@ -437,7 +439,13 @@ class GenerationTests(unittest.TestCase):
                 (("mutations", 2, "duration"), [1, 51]),
                 (("mutations", 3, "duration"), [1, 301]),
                 # One past the last registered telegraph.
-                (("mutations", 3, "telegraph"), 13),
+                (("mutations", 3, "telegraph"), 14),
+                (("mutations", 5, "cost"), 1),
+                (("mutations", 5, "cosmetic_cost"), 1),
+                (("mutations", 5, "symbol"), "CHAOS_OTHER"),
+                (("event_extensions", 0), "curio"),
+                (("event_extensions", 0), "Habits"),
+                (("event_extensions",), ["habits", "habits"]),
                 (("telegraph_extensions", 0, "id"), 5),
                 (("telegraph_extensions", 0, "text"), ""),
                 (("telegraph_extensions", 0, "text"), "caf\u00e9"),

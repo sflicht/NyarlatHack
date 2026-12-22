@@ -193,9 +193,29 @@ a fixed pack before game startup, but it does not change an assigned index.
 | `hunger_rate` | 2 | 1..50 | 3 | 3 | Sanity <=90; ordinary food metabolism; no active hunger effect |
 | `door_reluctance` | 50 | 1..300 | 4 | 1 | no active door effect |
 | `night_market` | 1..7 | 0 | 12 | 2 | immediate invitation, no saved rule slot |
+| `expectation` | 1..6 | 0 | 13 | 0 | the Understudy is playing, nothing is expected yet, and the hero has that habit |
+
+`expectation` only names a habit: 1 hand, 2 stride, 3 blow, 4 patience, 5 voice,
+6 way out. The engine counts habits from the start of the game, turns the
+hero's own rate into a number, judges it over the next 120 steps and owns all
+that follows (`src/chaos_understudy.c`). It refuses, as `ineligible`, a habit
+the hero has not shown, one already learned, doors on a floor without any, and
+anything while an expectation, a rest of 25 turns or an entrance is under way.
+It is free, because saying it changes nothing. The launcher enables the
+Understudy for new adaptive games with `NYARLATHACK_UNDERSTUDY=1`; the save
+keeps the choice. Set it to `0` to start a game without it.
+
+While it plays, the engine also polls the mailbox every 12 turns, as the safe
+point `lull`. When it is open to a new expectation it first writes a `habits`
+event: public tallies of each habit and a bit mask of those it has learned.
+`expectation` events record `habit:expects|right|wrong|taught|untaught:n` and
+`understudy` events its glimpses, calls, entrances and endings.
 
 The Night Market costs the director two points even on refusal. A player
-who declines pays nothing. With at least 54 Sanity, the first six stalls
+who declines pays nothing. While the Understudy is learning, each of the first
+six stalls gives a larger boon for one habit it does not have yet, and stall 7
+returns the last one it learned in exchange for alerting the floor. Otherwise,
+with at least 54 Sanity, the first six stalls
 offer searching, monster detection, healing, energy regeneration,
 displacement or speed for 4 Sanity. At most 96 Sanity, stall 7 offers 4
 back in exchange for alerting the floor, so two purchases cost 4 net
@@ -499,8 +519,9 @@ these exact phase/detail combinations as a `prayer` enum. It still drops all
 other detail strings, acknowledgement extras and arbitrary keys from model
 context; validated vitals are retained in the bounded recent history.
 
-Safe points: `safe_point`/`result`, detail `level_enter`, `pray`, `sleep`, or
-`sanity_threshold`. Initial level entry counts. Prayer polling occurs only after
+Safe points: `safe_point`/`result`, detail `level_enter`, `pray`, `sleep`,
+`sanity_threshold` or, while the Understudy plays, `lull`. Initial level entry
+counts. Prayer polling occurs only after
 confirmation and prayer eligibility; sleep polling occurs immediately before
 sleep. Sanity thresholds are 20-point buckets observed at a turn boundary;
 changes inside callbacks are deferred to that boundary (no reentrant admission).

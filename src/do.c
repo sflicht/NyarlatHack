@@ -2909,6 +2909,7 @@ int
 donull()
 {
 	static long lastreped = -13; // counter to tell if you recently tried to repair yourself/meditate
+    chaos_understudy_deed(CHAOS_BREATH);
 	u.unull = TRUE;
 	int regen = 0;
 

@@ -209,6 +209,27 @@
       "persistent": false,
       "rule": "none",
       "cosmetic_cost": 0
+    },
+    {
+      "symbol": "CHAOS_EXPECTATION",
+      "id": 5,
+      "name": "expectation",
+      "cost": 0,
+      "value": [
+        1,
+        6
+      ],
+      "duration": [
+        0,
+        0
+      ],
+      "telegraph": 13,
+      "engine_sanity_max": null,
+      "director_sanity_max": 100,
+      "ordinary_food": false,
+      "persistent": false,
+      "rule": "none",
+      "cosmetic_cost": 0
     }
   ],
   "telegraphs": [
@@ -1090,7 +1111,16 @@
     {
       "id": 12,
       "text": "You dream of a market under a black sun."
+    },
+    {
+      "id": 13,
+      "text": "A voice like yours reads the next line aloud."
     }
+  ],
+  "event_extensions": [
+    "habits",
+    "expectation",
+    "understudy"
   ],
   "mutation_limits": {
     "duration_cap": 300

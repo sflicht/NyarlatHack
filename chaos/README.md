@@ -34,8 +34,11 @@ through 46 each add three points. The [protocol](../docs/chaos-protocol.md#pacin
 defines prices, caps and the transition for earlier saves.
 
 Fresh offline ordinary games use the adaptive director for up to 24 hours
-and 48 submissions by default. It waits at least 150 turns and two level
-entries between admitted non-ambient rules. A restored M1 run keeps its
+and 1,024 submissions by default. It picks which habit
+[the Understudy](../docs/proposals/the-understudy.md) expects next, from public
+tallies the engine sends when it is open to one. That is free. It waits at
+least 150 turns and two level entries between admitted markets and rules, and
+while the Understudy plays it keeps its last two points for a market. A restored M1 run keeps its
 original policy. Replay follows the entire recorded schedule unless capped.
 
 Native state version 5 emits ordinary events v3 and optional observations v4.

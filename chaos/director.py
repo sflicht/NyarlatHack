@@ -1,12 +1,13 @@
 """Bounded observer, private mailbox and offline directors (NGPL)."""
 
-from collections import deque
+from collections import Counter, deque
 import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import random
+import re
 import stat
 import tempfile
 import time
@@ -378,6 +379,7 @@ def eligible(state, ordinary_food=False, *, market=False):
         and e["sanity"] <= sanity
         and name not in state.active
         and (name != "night_market" or market)
+        and name != "expectation"  # only the adaptive director reads habits
         and (not MUTATIONS[name]["ordinary_food"] or ordinary_food)
         and (
             name != "ambient"
@@ -493,7 +495,15 @@ class AdaptiveBackend(OrdinaryBackend):
 
     The director rebuilds all its evidence from the event log on restore.
     Neither the model summary nor the next-use episode projection changes.
+
+    Between offers it says what it expects next. The engine counts the hero's
+    habits, sets the number, judges the outcome and refuses a habit that is
+    not ready. This only picks which habit to name.
     """
+
+    # Habit names in protocol order, and how often each is unremarkable.
+    HABITS = ("hand", "stride", "blow", "breath", "voice", "retreat")
+    ORDINARY = (1, 3, 2, 8, 1, 1)
 
     DURATIONS = {
         "night_market": 0,
@@ -509,6 +519,10 @@ class AdaptiveBackend(OrdinaryBackend):
         self.last_offer = self.trades = 0
         self.awaiting_trade = None
         self.hunting = False
+        self.habits = {}
+        self.named = Counter()  # how often each habit was already expected
+        self.expected = None
+        self.rested = False  # the engine is open to a new expectation
         self._clear_actions()
 
     def _clear_actions(self):
@@ -550,11 +564,20 @@ class AdaptiveBackend(OrdinaryBackend):
         if e["v"] != 3:
             return
         event, phase, detail = e["event"], e["phase"], e["detail"]
+        if event in ("habits", "expectation", "understudy"):
+            self._observe_habits(event, detail)
+            return
+        if event == "ack" and e["mutation"] == "expectation":
+            if e["status"] != "accepted" and e["detail"] != "duplicate":
+                # Not here, not now: a floor without doors, or none to climb.
+                self.named[self.HABITS[e["value"] - 1]] += 1
+            return
         if event in ("level_leave", "level_enter", "session", "death"):
             self.root = None
         if event == "ack" and e["status"] == "accepted" and e["mutation"] != "ambient":
             self._clear_actions()
-            self.ready_entry = entries + 2
+            # With the Understudy a market is a bargain, not a visitor.
+            self.ready_entry = entries + (1 if self.habits else 2)
             self.ready_turn = e["turn"] + 150
             self.awaiting_trade = None
             if e["mutation"] == "night_market":
@@ -567,9 +590,9 @@ class AdaptiveBackend(OrdinaryBackend):
         ):
             # Admission spends cruelty even if the player later declines.
             # Only one actual trade per admitted offer earns a collection.
-            if detail == "market:accepted" and self.last_offer != 7:
+            if detail in ("market:accepted", "market:taught"):
                 self.trades += 1
-            elif detail == "market:collected" and self.last_offer == 7:
+            elif detail in ("market:collected", "market:recalled"):
                 self.trades = 0
             elif detail not in ("market:declined", "market:unavailable"):
                 return
@@ -601,11 +624,38 @@ class AdaptiveBackend(OrdinaryBackend):
                 return
             self.hunting = False
 
+    def _observe_habits(self, event, detail):
+        if event == "habits":
+            self.habits = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", detail)}
+            self.rested = True  # it reports them only when it is
+        elif detail.split(":")[0] not in ("glimpsed", "unforeseen"):
+            self.rested = False
+            name, what = detail.split(":")[:2]
+            if what == "expects":
+                self.expected = name
+                self.named[name] += 1
+
+    def _expectation(self):
+        """The habit it can be most sure of, that it has not worn out."""
+        if not self.rested:
+            return None
+        best = None
+        for i, (name, usual) in enumerate(zip(self.HABITS, self.ORDINARY)):
+            count = self.habits.get(name, 0)
+            if not count or self.habits.get("known", 0) & (1 << i):
+                continue
+            # A repeat of the last habit only when there is nothing else.
+            score = (name != self.expected, count / usual / (1 + self.named[name]))
+            if best is None or score > best[0]:
+                best = score, i + 1
+        return best and best[1]
+
     def _offers(self, sanity, vitals):
-        # The child returns 4 Sanity (Sam, 2026-12-15), never above 100.
-        if self.trades >= 2 and sanity <= 96:
+        # The child returns 4 Sanity (Sam, 2026-12-15), never above 100, or
+        # the last habit the Understudy learned.
+        if self.trades >= 2 and (sanity <= 96 or self.habits.get("known")):
             yield 7
-        if sanity < 54:
+        if sanity < 54 and not self.habits:
             return
         if vitals and 0 < 2 * vitals["hp"] <= vitals["hp_max"]:
             yield 3
@@ -619,6 +669,13 @@ class AdaptiveBackend(OrdinaryBackend):
         yield from reversed(self.cues)
 
     def menu(self, state):
+        offer = self._offer(state)
+        if offer or state.ended or not state.latest or state.latest["v"] != 3:
+            return offer
+        part = self._expectation()
+        return {"expectation": [part]} if part else {}
+
+    def _offer(self, state):
         e = state.latest
         if (
             not e
@@ -634,6 +691,8 @@ class AdaptiveBackend(OrdinaryBackend):
             for offer in self._offers(e["sanity"], vitals):
                 if offer != self.last_offer:
                     return {"night_market": [offer]}
+        if self.habits and e["budget"] <= 2:
+            return {}  # with the Understudy, keep enough for the next market
         if "ward_efficacy" in options and self.prayers >= 2:
             return {"ward_efficacy": [50]}
         if (
@@ -659,7 +718,7 @@ class AdaptiveBackend(OrdinaryBackend):
             at=at,
             mutation=name,
             value=values[0],
-            duration=self.DURATIONS[name],
+            duration=self.DURATIONS.get(name, 0),
             telegraph=REGISTRY[name][2],
         )
 
@@ -693,7 +752,7 @@ def default_submissions(backend):
     if isinstance(backend, ScheduleBackend):
         # A checked replay can contain more admissions than a live poller allows.
         return max(12, len(backend.requests))
-    return 48 if isinstance(backend, AdaptiveBackend) else 12
+    return 1024 if isinstance(backend, AdaptiveBackend) else 12
 
 
 class ScheduleBackend:

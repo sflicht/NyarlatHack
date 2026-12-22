@@ -56,6 +56,11 @@ def add_parser(sub):
         help="play an ordinary game in a private tiled browser window on 127.0.0.1:8765",
     )
     p.add_argument(
+        "--name",
+        help="--browser: your hero's name (default: your login name). "
+        "The Chaos will use it too",
+    )
+    p.add_argument(
         "--backend",
         choices=("pack", "random"),
         help="default pack, or an adaptive director for fresh ordinary play",
@@ -398,11 +403,11 @@ def _refuse_ordinary_over_save(args, root):
     """
     if not args.ordinary or args.reuse_run_dir is not None:
         return None
-    from .ordinary_start import OPTIONS
+    from .ordinary_start import OPTIONS, browser_options
 
     env = dict(os.environ)
     if getattr(args, "browser", False):
-        env["NETHACKOPTIONS"] = OPTIONS
+        env["NETHACKOPTIONS"] = browser_options(args.name)
     else:
         env.setdefault("NETHACKOPTIONS", OPTIONS)
     game_args = args.game_args[1:] if args.game_args[:1] == ["--"] else args.game_args
@@ -1023,6 +1028,11 @@ def play(args):
         args.ordinary = True
         if args.game_args or args.game != Path("dnethack"):
             raise ValueError("browser play uses the standard game")
+        from .ordinary_start import hero_name
+
+        args.name = hero_name(args.name, os.environ, args.reuse_run_dir)
+    elif getattr(args, "name", None) is not None:
+        raise ValueError("--name needs --browser; elsewhere use -- -u NAME")
     default_runtime = args.max_runtime is None
     if default_runtime:
         args.max_runtime = 86400 if tiled else 300
@@ -1091,6 +1101,10 @@ def play(args):
                 )
             if choice is not None:
                 _write_choice(directory, choice)
+            if tiled and restore_dir is None:
+                from .ordinary_start import keep_name
+
+                keep_name(directory, args.name)
             model_hound = authoring is not None and authoring["model_hound"]
             if haunt is not None and not model_hound:
                 _haunt_install(box, haunt, restore=args.reuse_run_dir is not None)
@@ -1133,6 +1147,10 @@ def play(args):
 
                     reject_wizard_args(game_args)
                     env.setdefault("NETHACKOPTIONS", OPTIONS)
+                if isinstance(backend, AdaptiveBackend):
+                    # A new game saves this; a restored one ignores it. Set
+                    # NYARLATHACK_UNDERSTUDY=0 to play without it.
+                    env.setdefault("NYARLATHACK_UNDERSTUDY", "1")
                 if args.next_use:
                     env["NYARLATHACK_OBSERVATIONS"] = "1"
                     env["NYARLATHACK_NEXT_USE_ADMIT"] = "1"
@@ -1141,7 +1159,7 @@ def play(args):
                     from .browser import Browser
 
                     browser = Browser()
-                    game = browser.start(command, root, env)
+                    game = browser.start(command, root, env, args.name)
                 else:
                     game = subprocess.Popen(command, cwd=root, env=env)
                 # A signal can arrive inside Popen before assignment to game.

@@ -18,7 +18,7 @@ import time
 from typing import cast
 
 from . import chronicle, reasons
-from .ordinary_start import BROWSER_OPTIONS
+from .ordinary_start import browser_options
 from .screen import COLS, ROWS, Screen
 from .tiles import build_atlas
 
@@ -47,11 +47,15 @@ class Terminal:
         s = self.screen
         if self.run is None or not s.ready or s.input != QUESTION:
             return None
-        if " Sanity" not in s.line(0):
+        asks = s.line(0)
+        if not any(w in asks for w in (" Sanity", "Teach it", "Take back your")):
             return None
         try:
             with open(Path(self.run) / "events.jsonl", encoding="utf-8") as rows:
-                return reasons.open_offer(rows)
+                offer = reasons.open_offer(rows)
+            if offer is not None:
+                offer["habit"] = " Sanity" not in asks
+            return offer
         except (OSError, UnicodeDecodeError, KeyError, IndexError, TypeError):
             return None  # The question on screen is enough to play by.
 
@@ -120,6 +124,7 @@ class Terminal:
                     ready=s.ready,
                     echo=s.echo if waiting else None,
                     market=self._market() if waiting else None,
+                    double=s.double if waiting else None,
                     input=s.input if waiting else 0,
                     arg=s.arg if waiting else 0,
                     chronicle=self._chronicle(),
@@ -206,9 +211,9 @@ class Browser(ThreadingHTTPServer):
         self.thread: Thread | None = None
 
     def start(
-        self, argv: list[str], root: Path, env: dict[str, str]
+        self, argv: list[str], root: Path, env: dict[str, str], name: str
     ) -> subprocess.Popen[bytes]:
-        env.update(TERM="xterm", NETHACKOPTIONS=BROWSER_OPTIONS)
+        env.update(TERM="xterm", NETHACKOPTIONS=browser_options(name))
         master, slave = os.openpty()
         self.terminal = Terminal(master, root, env.get("NYARLATHACK_RUN_DIR"))
         try:

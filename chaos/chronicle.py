@@ -161,7 +161,8 @@ def load(run_dir: Path) -> Chronicle:
         k: _count(record, k)
         for k in ("final_turn", "admitted", "delivered", "spent", "rejected")
     }
-    if counts["admitted"] < 1:
+    # The Understudy's story spends nothing, so it can stand alone.
+    if counts["admitted"] < 1 and not any(x.startswith("  Turn ") for x in lines):
         raise ChronicleError(f"{RECORD}: nothing admitted")
     if not lines or lines[0] != HEADER:
         raise ChronicleError(f"{RECORD}: missing section header")

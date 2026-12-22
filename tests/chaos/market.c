@@ -8,10 +8,23 @@ void chaos_market(int);
 struct Race urace;
 struct monst youmonst;
 struct you u;
+dlevel_t level;
 static struct permonst body;
 static int prompts, healed, alarms, scans;
 static const char *receipt;
 static char answer;
+static int wants, newest, taught, recalled, mapped, knew;
+
+/* The Understudy's side of the bargain. */
+int chaos_understudy_wants(int part) { return wants && part >= 1 && part <= 6; }
+int chaos_understudy_newest(void) { return newest; }
+int chaos_understudy_need(void) { return 2; }
+int chaos_understudy_known(void) { return knew; }
+char *eos(char *s) { while (*s) ++s; return s; }
+const char *chaos_understudy_part(int part) { return part == CHAOS_STRIDE ? "your stride" : "your habit"; }
+void chaos_understudy_teach(int part) { assert(receipt && !taught); taught = part; }
+void chaos_understudy_unteach(void) { assert(!receipt); recalled = newest; }
+void do_mapping(void) { ++mapped; }
 
 void aggravate(void) { ++alarms; }
 void see_monsters(void) { ++scans; }
@@ -26,11 +39,18 @@ void chaos_event(const char *ev, const char *phase, const char *detail) {
 char yn_function(const char *question, const char *choices, CHAR_P def) {
     assert(def == 'n' && !strcmp(choices,"yn"));
     char purse[24];
+    ++prompts;
+    if (wants || newest) {
+        /* A habit is the price, and what it leads to is said at once. */
+        if (wants) assert(strstr(question,"Teach it your ") && strstr(question,
+            knew < 2 ? "At 2 it comes." : "It already knows enough to come."));
+        else assert(!strcmp(question,"Take back your stride, and wake every monster on this floor?"));
+        return answer;
+    }
     /* Every price is shown against what the player has. */
     snprintf(purse, sizeof purse, "%d Sanity", u.usanity);
     assert(strstr(question,purse));
     assert(strstr(question,"Pay 4 of your ") || strstr(question,"Take back 4 "));
-    ++prompts;
     return answer;
 }
 static void setup(int race) {
@@ -43,6 +63,8 @@ static void setup(int race) {
     urace.malenum = body.mtyp = race;
     youmonst.data = &body;
     prompts = healed = alarms = scans = 0;
+    wants = newest = taught = recalled = mapped = knew = 0;
+    level.flags.nommap = 0;
     receipt = 0;
     answer = 'y';
 }
@@ -97,5 +119,45 @@ int main(void) {
     u.mh -= 3;
     check(3,"market:accepted",-4);
     assert(healed == 3);
+
+    /* While the Understudy learns, no stall takes Sanity, even from the poor,
+     * and each teaches the habit it deals in for a larger boon. */
+    {
+        int parts[] = {CHAOS_HAND, CHAOS_RETREAT, CHAOS_BREATH,
+                       CHAOS_VOICE, CHAOS_BLOW, CHAOS_STRIDE};
+        int longer[] = {180,150,200,200,150,120};
+        for (i = 0; i < 6; ++i) {
+            setup(PM_HUMAN);
+            u.usanity = 20;
+            wants = 1;
+            chaos_market(i+1);
+            assert(!strcmp(receipt,"market:taught") && u.usanity == 20);
+            assert(prompts == 1 && taught == parts[i] && !alarms);
+            assert(mapped == (i == 0));
+            assert(*timers[i] == (i == 0 ? 0 : longer[i]));
+            setup(PM_HUMAN);
+            wants = 1;
+            answer = 'n';
+            check(i+1,"market:declined",0);
+            assert(!taught && !mapped && !*timers[i]);
+        }
+    }
+    setup(PM_HUMAN);
+    wants = 1;
+    level.flags.nommap = 1;  /* a floor that cannot be mapped: search instead */
+    chaos_market(1);
+    assert(!mapped && HSearching == 180 && taught == CHAOS_HAND);
+    setup(PM_HUMAN);
+    wants = 1;
+    knew = 2;
+    u.uhp = 9;
+    chaos_market(3);
+    assert(healed == 50 && !HRegeneration && taught == CHAOS_BREATH);
+    /* The child gives back the newest habit, at full Sanity too. */
+    setup(PM_HUMAN);
+    newest = CHAOS_STRIDE;
+    chaos_market(7);
+    assert(!strcmp(receipt,"market:recalled") && recalled == CHAOS_STRIDE);
+    assert(alarms == 1 && u.usanity == 100);
     return 0;
 }

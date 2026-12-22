@@ -12,6 +12,8 @@
 #define CHAOS_REVEAL_JOURNAL 256
 #define CHAOS_REVEAL_ORIGINS 256
 #define CHAOS_REVEAL_LINE 4096
+#define CHAOS_REVEAL_STORY 64
+#define CHAOS_REVEAL_BREATH 4    /* the habit counted in turns */
 #define CHAOS_REVEAL_BYTES_MAX (16L * 1024L * 1024L)
 
 enum chaos_reveal_kind {
@@ -96,6 +98,15 @@ struct chaos_reveal_next_use {
 };
 #define CHAOS_REVEAL_PROGRAMS 3
 
+/* The Understudy (src/chaos_understudy.c), from its own event rows: what it
+ * expected and whether the hero did it, and each time it came. */
+struct chaos_reveal_story {
+    long turn;
+    int part;                    /* the habit it expected; 0 when it came */
+    int n;                       /* how many times; or habits it had */
+    int end;                     /* index of the ending in STORY_ENDS, or 0 */
+};
+
 /* Engine-state facts copied by the game host. */
 struct chaos_reveal_host {
     int haunt_active;            /* u.haunt still active at the end */
@@ -118,6 +129,8 @@ struct chaos_reveal {
     long final_turn;
     struct chaos_reveal_entry e[CHAOS_REVEAL_MAX];
     struct chaos_reveal_host host;
+    int story_count, story_overflow;
+    struct chaos_reveal_story story[CHAOS_REVEAL_STORY];
     /* parser scratch */
     char last_why[24];
     struct chaos_reveal_deeds deeds;

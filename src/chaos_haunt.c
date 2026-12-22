@@ -125,6 +125,7 @@ void chaos_haunt_view(void)
     }
     if (y || effects || (u.chaos.cosmetic_seen & 1))
         printf("\033[5;%d;%d;%d;%d;%dz", x, y, fee, u.usanity, effects);
+    chaos_understudy_view();
 }
 
 /* #chat, directed either at the visible hound or back at yourself.
@@ -168,6 +169,7 @@ int chaos_haunt_parley(struct monst *target)
 int chaos_haunt_pick(struct monst *m,const struct nhcoord *poss,int count) {
  struct chaos_haunt_state *h=&u.haunt;
  struct chaos_lua_context c;struct chaos_lua_intent intent;int i,x,y;
+ if(chaos_understudy_is(m))return chaos_understudy_pick(m,poss,count);
  if(!h->active || m->m_id!=h->target || moves>=h->until ||
     u.uz.dnum!=h->dnum || u.uz.dlevel!=h->dlevel)return -2;
  if(m->mtyp!=PM_JACKAL || m->mtame || m->mpeaceful)return -2;
@@ -359,6 +361,7 @@ static int candidate_look(int dir) {
  * the one existing active flag ends the hunt, as expiry does. A game whose
  * hound never dies logs nothing new. The shadow trial's child logs nothing. */
 void chaos_haunt_died(struct monst *m) {
+ chaos_understudy_died(m);
  if(!u.haunt.active || m->m_id!=u.haunt.target || chaos_shadow_active())return;
  u.haunt.active=0;chaos_event("haunting","result","killed");
 }

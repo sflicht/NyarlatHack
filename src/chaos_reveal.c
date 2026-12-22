@@ -359,6 +359,71 @@ static void because(struct chaos_reveal *r, const char *line, long turn)
     memset(&r->deeds, 0, sizeof r->deeds);
 }
 
+/* src/chaos_understudy.c writes "stride:expects:4" and "entered:2". */
+static const struct { const char *key, *does, *part; } habits[] = {
+    { "", "", "" },
+    { "hand", "open a door by hand", "your hand" },
+    { "stride", "turn back on your own path", "your stride" },
+    { "blow", "kill something up close with the same weapon", "your blow" },
+    { "breath", "wait or search", "your patience" },
+    { "voice", "read, pray or zap", "your voice" },
+    { "retreat", "go back up", "your way out" },
+};
+#define HABITS ((int)(sizeof habits / sizeof *habits))
+enum { STORY_OPEN, STORY_RIGHT, STORY_WRONG, STORY_BEATEN, STORY_UNMASKED,
+       STORY_ESCAPED, STORY_REPLACED, STORY_SPARED };
+
+static void story_row(struct chaos_reveal *r, long turn, int part, int n, int end)
+{
+    struct chaos_reveal_story *s;
+    if (r->story_count >= CHAOS_REVEAL_STORY) { ++r->story_overflow; return; }
+    s = &r->story[r->story_count++];
+    s->turn = turn;
+    s->part = part;
+    s->n = n;
+    s->end = end;
+}
+
+/* The outcome belongs to the last row of its sort that is still open. */
+static void story_end(struct chaos_reveal *r, int part, int end)
+{
+    int i;
+    for (i = r->story_count - 1; i >= 0; --i)
+        if (!r->story[i].part == !part && r->story[i].end != STORY_SPARED) {
+            if (!r->story[i].end && r->story[i].part == part) r->story[i].end = end;
+            return;
+        }
+}
+
+static void expectation(struct chaos_reveal *r, const char *line, long turn)
+{
+    char detail[64], *what, *count;
+    int part;
+    if (!get_str(line, "detail", detail, sizeof detail) || !(what = strchr(detail, ':'))) return;
+    *what++ = 0;
+    if (!(count = strchr(what, ':'))) return;
+    *count++ = 0;
+    for (part = 1; part < HABITS && strcmp(detail, habits[part].key); ++part) {}
+    if (part == HABITS) return;
+    if (!strcmp(what, "expects")) story_row(r, turn, part, atoi(count), STORY_OPEN);
+    else if (!strcmp(what, "right")) story_end(r, part, STORY_RIGHT);
+    else if (!strcmp(what, "wrong")) story_end(r, part, STORY_WRONG);
+}
+
+static void understudy(struct chaos_reveal *r, const char *line, long turn)
+{
+    char detail[64], *count;
+    if (!get_str(line, "detail", detail, sizeof detail) || !(count = strchr(detail, ':'))) return;
+    *count++ = 0;
+    /* It can lose the hero and come again: that is still one entrance. */
+    if (!strcmp(detail, "called")) story_row(r, turn, 0, atoi(count), STORY_OPEN);
+    else if (!strcmp(detail, "beaten")) story_end(r, 0, STORY_BEATEN);
+    else if (!strcmp(detail, "unmasked")) story_end(r, 0, STORY_UNMASKED);
+    else if (!strcmp(detail, "escaped")) story_end(r, 0, STORY_ESCAPED);
+    else if (!strcmp(detail, "replaced")) story_end(r, 0, STORY_REPLACED);
+    else if (!strcmp(detail, "unforeseen")) story_row(r, turn, 0, 0, STORY_SPARED);
+}
+
 void chaos_reveal_event_line(struct chaos_reveal *r, const char *line)
 {
     long turn = 0;
@@ -369,19 +434,28 @@ void chaos_reveal_event_line(struct chaos_reveal *r, const char *line)
         /* A fresh game starts its own record; never inherit another game's rows. */
         r->count = r->overflow = r->rejected = 0;
         r->origin_count = 0;
+        r->story_count = r->story_overflow = 0;
         r->haunt_budget_seen = 0;
         r->last_why[0] = 0;
         memset(&r->deeds, 0, sizeof r->deeds);
     } else if (is_str(line, "event", CHAOS_EVENT_SAFE_POINT)) {
         if (!get_str(line, "detail", r->last_why, sizeof r->last_why)) r->last_why[0] = 0;
+    } else if (is_str(line, "event", CHAOS_EVENT_EXPECTATION)) {
+        expectation(r, line, turn);
+    } else if (is_str(line, "event", CHAOS_EVENT_UNDERSTUDY)) {
+        understudy(r, line, turn);
     } else if (is_str(line, "event", CHAOS_EVENT_ACK)) {
+        /* Its expectations tell their own story and spend nothing. */
+        if (is_str(line, "mutation", chaos_name(CHAOS_EXPECTATION))) return;
         ack(r, line, turn);
         because(r, line, turn);
     } else if (is_str(line, "event", CHAOS_EVENT_APPLY)
                && is_str(line, "phase", CHAOS_PHASE_RESULT)) {
         e = latest(r, CHAOS_REVEAL_WHISPER);
         if (!e || e->mutation != CHAOS_MARKET || e->turn != turn || e->ended) return;
-        if (is_str(line, "detail", "market:accepted") && e->value < 7) e->actual = -4;
+        if (is_str(line, "detail", "market:taught") && e->value < 7) e->steps = 1;
+        else if (is_str(line, "detail", "market:recalled") && e->value == 7) e->steps = 2;
+        else if (is_str(line, "detail", "market:accepted") && e->value < 7) e->actual = -4;
         else if (is_str(line, "detail", "market:collected") && e->value == 7) e->actual = 4;
         else if (is_str(line, "detail", "market:declined")) e->actual = 0;
         else if (is_str(line, "detail", "market:unavailable")) { e->ended = 1; return; }
@@ -618,6 +692,8 @@ static void whisper(const struct chaos_reveal_entry *e, chaos_reveal_emit emit, 
         out(emit, arg, "    Night Market: %s.", stalls[e->value > 0 && e->value <= 7 ? e->value : 0]);
         if (e->because[0]) out(emit, arg, "    It came because %s.", e->because);
         if (!e->uses) out(emit, arg, e->ended ? "    No offer was available." : "    No decision recorded.");
+        else if (e->steps == 1) out(emit, arg, "    You traded. It learned a habit of yours.");
+        else if (e->steps) out(emit, arg, "    You took back the last habit it had learned.");
         else if (e->actual) out(emit, arg, "    You traded. Sanity %+d.", e->actual);
         else out(emit, arg, "    You walked away. No Sanity changed hands.");
         return;
@@ -922,13 +998,38 @@ static void next_use_motifs(const struct chaos_reveal *r, chaos_reveal_emit emit
     }
 }
 
+static void story_entry(const struct chaos_reveal_story *s, chaos_reveal_emit emit, void *arg)
+{
+    if (s->end == STORY_SPARED) {
+        out(emit, arg, "  Turn %ld: death came close, and it had not foreseen you.", s->turn);
+        out(emit, arg, "    The world stood still for four of your moves.");
+    } else if (s->part) {
+        out(emit, arg, "  Turn %ld: it expected you to %s%s.", s->turn, habits[s->part].does,
+            s->part == CHAOS_REVEAL_BREATH ? " many times" : s->n == 1 ? "" : " more than once");
+        if (s->end == STORY_RIGHT) out(emit, arg, "    You did. It learned %s.", habits[s->part].part);
+        else if (s->end == STORY_WRONG) out(emit, arg, "    You did not. It lost sight of you.");
+        else out(emit, arg, "    It was still waiting to be proved right.");
+    } else {
+        static const char *const ends[] = {
+            "It was still on its way.", "", "", "You beat it and took some of yourself back.",
+            "You beat it for the last time. There is only one of you.",
+            "You left it behind.", "It is still wearing your face.",
+        };
+        out(emit, arg, "  Turn %ld: it came for you, with %d of your habits.", s->turn, s->n);
+        out(emit, arg, "    %s", ends[s->end]);
+    }
+}
+
 void chaos_reveal_render(const struct chaos_reveal *r, chaos_reveal_emit emit, void *arg)
 {
-    int i, grouped = r->host.prior_count > 0, motifs_done = 0;
-    if (!r->admitted) return;
+    int i, told = 0, grouped = r->host.prior_count > 0, motifs_done = 0;
+    if (!r->admitted && !r->story_count) return;
     emit(arg, "The Crawling Chaos remembers.");
-    for (i = 0; i < r->count; ++i) {
+    for (i = 0; i <= r->count; ++i) {
         const struct chaos_reveal_entry *e = &r->e[i];
+        while (told < r->story_count && (i == r->count || r->story[told].turn < e->turn))
+            story_entry(&r->story[told++], emit, arg);
+        if (i == r->count) break;
         switch (e->kind) {
         case CHAOS_REVEAL_WHISPER: whisper(e, emit, arg); break;
         case CHAOS_REVEAL_CURIO: curio_entry(e, &r->host, emit, arg); break;
@@ -939,6 +1040,8 @@ void chaos_reveal_render(const struct chaos_reveal *r, chaos_reveal_emit emit, v
             break;
         }
     }
+    if (r->story_overflow)
+        out(emit, arg, "  (It went on: %d more.)", r->story_overflow);
     if (r->overflow)
         out(emit, arg, "  (%d later admitted whisper%s not listed.)",
             r->overflow, r->overflow == 1 ? "" : "s");
@@ -990,7 +1093,7 @@ int chaos_reveal_json(const struct chaos_reveal *r, char *buf, size_t cap)
     char head[256];
     if (!cap) return 0;
     buf[0] = 0;
-    if (!r || !r->admitted) return 1;
+    if (!r || (!r->admitted && !r->story_count)) return 1;
     b.p = buf; b.cap = cap; b.n = 0; b.bad = 0; b.first = 1;
     snprintf(head, sizeof head,
              "{\"reveal_v\":%d,\"final_turn\":%ld,\"admitted\":%d,\"delivered\":%d,"
@@ -1009,7 +1112,7 @@ int chaos_reveal_xlog_fields(const struct chaos_reveal *r, char *buf, size_t cap
     int n;
     if (!cap) return 0;
     buf[0] = 0;
-    if (!r || !r->admitted) return 1;
+    if (!r || (!r->admitted && !r->story_count)) return 1;
     n = snprintf(buf, cap, ":chaos_admitted=%d:chaos_delivered=%d:chaos_spent=%d",
                  r->admitted, r->delivered, r->spent);
     if (n < 0 || (size_t)n >= cap) { buf[0] = 0; return 0; }

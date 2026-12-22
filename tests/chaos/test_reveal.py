@@ -305,6 +305,84 @@ class RevealTests(unittest.TestCase):
         self.append(event_row(6, 10, "apply", "market:collected"))
         self.assertIn("You traded. Sanity +4", self.reveal_of()[0])
 
+    def test_bargains_in_habits_say_what_was_learned(self):
+        for stall, detail, line in (
+            (6, "market:taught", "You traded. It learned a habit of yours."),
+            (7, "market:recalled", "You took back the last habit it had learned."),
+        ):
+            with self.subTest(stall=stall):
+                (self.path / "events.jsonl").unlink(missing_ok=True)
+                (self.path / "whispers.jsonl").unlink(missing_ok=True)
+                offer = dict(mutation="night_market", value=stall, telegraph=12)
+                self.transport(dict(REQUEST, **offer))
+                self.append(event_row(6, 10, "apply", detail))
+                section = self.reveal_of()[0]
+                self.assertIn(line, section)
+                self.assertNotIn("Sanity", section)
+
+    def test_understudy_story_is_told_in_order_with_its_endings(self):
+        self.transport(REQUEST)  # the omen, on turn 10
+        self.append(
+            "".join(
+                event_row(10 + i, turn, event, detail)
+                for i, (turn, event, detail) in enumerate(
+                    (
+                        (40, "expectation", "stride:expects:4"),
+                        (55, "expectation", "stride:right:1"),
+                        (70, "understudy", "glimpsed:1"),
+                        (90, "expectation", "voice:expects:1"),
+                        (250, "expectation", "voice:wrong:1"),
+                        (260, "expectation", "hand:taught:2"),
+                        (290, "expectation", "breath:expects:12"),
+                        (300, "understudy", "called:2"),
+                        (312, "understudy", "entered:2"),
+                        (320, "understudy", "unforeseen:0"),
+                        (330, "understudy", "lost:2"),
+                        (333, "understudy", "entered:2"),
+                        (340, "understudy", "beaten:1"),
+                        (600, "understudy", "called:3"),
+                        (700, "understudy", "escaped:3"),
+                        (900, "understudy", "called:4"),
+                        (915, "understudy", "replaced:4"),
+                    )
+                )
+            )
+        )
+        section, xlog = self.reveal_of()
+        self.assertIn("whisper 1 (ambient)", section)
+        story = section[section.index("  Turn 40:") :].splitlines()
+        self.assertEqual(
+            story[: story.index("    It is still wearing your face.") + 1],
+            [
+                "  Turn 40: it expected you to turn back on your own path more than once.",
+                "    You did. It learned your stride.",
+                "  Turn 90: it expected you to read, pray or zap.",
+                "    You did not. It lost sight of you.",
+                "  Turn 290: it expected you to wait or search many times.",
+                "    It was still waiting to be proved right.",
+                "  Turn 300: it came for you, with 2 of your habits.",
+                "    You beat it and took some of yourself back.",
+                "  Turn 320: death came close, and it had not foreseen you.",
+                "    The world stood still for four of your moves.",
+                "  Turn 600: it came for you, with 3 of your habits.",
+                "    You left it behind.",
+                "  Turn 900: it came for you, with 4 of your habits.",
+                "    It is still wearing your face.",
+            ],
+        )
+        # Expectations are free: they never join the tally of admitted whispers.
+        self.assertIn(":chaos_admitted=1:", xlog)
+
+    def test_story_alone_still_makes_a_reveal(self):
+        self.append(event_row(1, 40, "expectation", "blow:expects:2"))
+        self.append(event_row(2, 41, "expectation", "nonsense:expects:2"))
+        self.append(event_row(3, 42, "understudy", "unforeseen"))
+        section, xlog = self.reveal_of()
+        self.assertIn("Turn 40: it expected you to kill something up close", section)
+        self.assertNotIn("nonsense", section)
+        self.assertEqual(section.count("  Turn "), 1)
+        self.assertIn(":chaos_admitted=0:", xlog)
+
     def test_market_reason_matches_the_live_banner(self):
         # One real game, every stall, and every fallback. The browser's banner
         # (chaos/reasons.py) and the ending must name the same deed.
