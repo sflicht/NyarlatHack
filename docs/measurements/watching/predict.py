@@ -131,7 +131,9 @@ def score(cases, answers):
         path = Path(answers) / (case["name"] + ".json")
         if not path.exists():
             continue
-        text = json.loads(path.read_text())["answer"]
+        text = json.loads(path.read_text()).get("answer")
+        if not text:
+            continue  # sent, and never answered
         try:
             said = json.loads(text[text.index("{") : text.rindex("}") + 1])
             mine = loss(said["odds"], case["happened"])

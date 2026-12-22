@@ -1,9 +1,10 @@
 """One whole game with a live model writing the Understudy's acts (NGPL).
 
 A scripted hero plays the shipped launcher under Hermes, as in
-docs/playtest-kit.md. It is far quicker than a person, so it stands still
-while an act is being written. Everything else is the ordinary game: the
-hound and curios may ask the same model, within the ledger's limits.
+docs/playtest-kit.md. It goes on in the background (scripts/live_batch.py). It
+is far quicker than a person, so it stands still while an act is being written.
+Everything else is the ordinary game: the hound and curios may ask the same
+model, within the ledger's limits.
 
     python3 live_game.py OUT_DIR ROLE SEED --model ID [--turns N] [--offline]
 
@@ -17,11 +18,14 @@ import os
 from pathlib import Path
 import shutil
 import sys
-import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests/chaos"), str(ROOT / "scripts")]
+import live_batch  # noqa: E402
+
+from chaos.xai import XaiLedger  # noqa: E402
+
 OPTIONS = (
     "name:Runa,role:%s,race:human,gender:female,windowtype:tty,!news,!legacy,time,"
     "!splash_screen,!perm_invent,!autopickup"
@@ -47,6 +51,22 @@ sys.modules["agent.auxiliary_client"] = module
 """
 
 
+def keep(run, out, ledger):
+    """All the game wrote, and its ledger rows. Never a list of what matters:
+    the hound's and the curios' requests were lost because one left them out."""
+    games = set()
+    for path in sorted(run.glob("*")):
+        if path.name.endswith(".lock") or (out / path.name).exists():
+            continue
+        (shutil.copytree if path.is_dir() else shutil.copy)(path, out / path.name)
+        if path.name.endswith("-lane.json"):
+            games.add(json.loads(path.read_text()).get("game"))
+    if ledger is not None:
+        rows = [r for r in ledger.rows() if r["run_id"] in games]
+        text = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
+        (out / "ledger.jsonl").write_text(text)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("out")
@@ -56,11 +76,17 @@ def main(argv=None):
     p.add_argument("--turns", type=int, default=2500)
     p.add_argument("--offline", action="store_true")
     args = p.parse_args(argv)
+    out = Path(args.out).absolute()
+    if (out / "events.jsonl").exists() or (out / "work").exists():
+        raise SystemExit(f"a game was played in {out}, and it isn't played twice")
+    held = live_batch.start(out, background=not args.offline)
     import gameplay_support
     import seed_sweep
     import sweep_player as player
 
-    scratch = Path(tempfile.mkdtemp(prefix="live-game-"))
+    # In OUT, so that a game that is cut off leaves what it had there.
+    scratch = out / "work"
+    scratch.mkdir(mode=0o700)
     home = os.environ["HOME"]
     hermes = os.environ.get("HERMES_AGENT_DIR") or home + "/.hermes/hermes-agent"
     if args.offline:
@@ -99,27 +125,18 @@ def main(argv=None):
     player.POLICIES["live"] = dict(
         player.POLICIES["baseline-v2"], max_turns=args.turns, save_restore_turn=10**9
     )
-    out = Path(args.out).absolute()
-    result = player.play(
-        ROOT / "dnethackdir",
-        seed_sweep.build_clock(scratch),
-        scratch / "game",
-        args.seed,
-        "live",
-        "live",
-        scratch / "pool",
-    )
-    run = scratch / "game/run"
-    out.mkdir(parents=True, mode=0o700)
-    for name in ("events.jsonl", "whispers.jsonl", "reveal.json", "director.log"):
-        if (run / name).exists():
-            shutil.copy(run / name, out / name)
-    # The acts, and what the hound and the curios asked for beside them.
-    for pattern in ("understudy-*.*", "*-lane.json", "*evidence*"):
-        for path in run.glob(pattern):
-            if not (out / path.name).exists():
-                copy = shutil.copytree if path.is_dir() else shutil.copy
-                copy(path, out / path.name)
+    try:
+        result = player.play(
+            ROOT / "dnethackdir",
+            seed_sweep.build_clock(scratch),
+            scratch / "game",
+            args.seed,
+            "live",
+            "live",
+            scratch / "pool",
+        )
+    finally:
+        keep(scratch / "game/run", out, None if args.offline else XaiLedger())
     print(result["outcome"], result["error"] or "", result["final_status"])
     for line in (out / "events.jsonl").read_text().splitlines():
         row = json.loads(line)
@@ -132,6 +149,7 @@ def main(argv=None):
             record = json.loads(lane.read_text())
             print(f"act {act}: {record['step']}, {record['outcome']}")
     shutil.rmtree(scratch)
+    held.close()
 
 
 if __name__ == "__main__":
