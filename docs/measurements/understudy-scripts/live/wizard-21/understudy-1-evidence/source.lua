@@ -1,0 +1,1 @@
+{"about":2,"comes":"kill","manner":"ambush","says":{"beaten":"Leave me near the little one.","call":"You left the newt. I waited for it to move.","enter":"You did not have to use the staff.","right":"Just as you were with it.","wins":"I will put the staff down beside it.","wrong":"I had the little one wrong."},"seek":["hand","stride","breath"]}

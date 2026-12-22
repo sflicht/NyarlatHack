@@ -1,0 +1,1 @@
+{"about":4,"comes":"arrive","manner":"stalk","says":{"beaten":"It is still where you left it.","call":"I heard the kitten after you were gone.","enter":"It tried to follow you.","right":"I knew you would.","wins":"I have time for it now.","wrong":"I was off by a little."},"seek":["breath","blow","stride"]}

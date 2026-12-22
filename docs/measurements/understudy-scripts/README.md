@@ -60,10 +60,43 @@ reason this run has no ledger copy, but every receipt is there.
 
 This prompt is the one that ships.
 
+## Two whole games
+
+[`live_game.py`](live_game.py) plays the shipped launcher with the model asked
+during the game, as a player's would be. One Samurai and one Wizard, seed 21,
+once each. Both died, so there are four acts, all valid. Everything they sent,
+got and did is in [`live`](live).
+
+| | About | It calls | If it wins |
+| --- | --- | --- | --- |
+| Samurai 1 | killed a sewer rat with a naginata | I sat with the rat. Nobody else was going to. | I set you down beside it and I did not walk away. |
+| Samurai 2 | left a little dog behind | You left the little dog. I heard it after you were gone. | I will go up to it and answer when it looks for you. |
+| Wizard 1 | killed a newt with a quarterstaff | You left the newt. I waited for it to move. | I will put the staff down beside it. |
+| Wizard 2 | left a kitten behind | I heard the kitten after you were gone. | I have time for it now. |
+
+- **They hang together.** Each act stays with one thing from first line to last,
+  and that thing happened. The second act took the pet both times. The Samurai
+  had also let it take two kills, and the model passed them over for the dog.
+- **They were played as written.** The Samurai's first act was to come when
+  they killed something, and it called on the turn they killed a newt. The
+  Wizard gave neither act its cue, so each came after 120 turns of waiting. It
+  went after the habits the act named.
+- **The Wizard lost to the second.** At turn 1,756, fainting from hunger: "I
+  have time for it now."
+- **The weak lines are the ones for being wrong.** "I was off by a little." "I
+  had the little one wrong." They have to fit any habit, so they say little.
+- **The model is slow.** An act took 162 to 211 seconds. These heroes stood
+  still for it. A person plays far slower and wouldn't notice.
+
+Nine requests went out: four for acts, three for the hound and two for curios.
+Three of those last five were still open when a game ended. They are in the
+ledgers as reserved. Their texts are lost, because the script kept only the
+Understudy's. It keeps them all now.
+
 ## What this does not show
 
 - The moments come from scripted heroes, who mostly kill things and forget to
   eat. A person gives it more to work with.
 - An act three here is an act two whose model-written script was marked as
-  played and beaten. No scripted hero got that far.
+  played and beaten. No scripted hero got that far, the two live games included.
 - Good lines on a page are not proof that a scene is frightening.

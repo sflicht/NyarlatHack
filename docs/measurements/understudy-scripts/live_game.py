@@ -26,7 +26,7 @@ OPTIONS = (
     "name:Runa,role:%s,race:human,gender:female,windowtype:tty,!news,!legacy,time,"
     "!splash_screen,!perm_invent,!autopickup"
 )
-STAND_IN = '''
+STAND_IN = """
 import json, sys, types
 SCRIPT = dict(about=1, seek=["breath", "stride"], comes="at_once", manner="stalk", says=dict(
     call="This was written by a stand-in.", enter="So was this.", right="It fits.",
@@ -44,7 +44,7 @@ module = types.ModuleType("agent.auxiliary_client")
 module._build_xai_oauth_aux_client = build
 sys.modules["agent"] = types.ModuleType("agent")
 sys.modules["agent.auxiliary_client"] = module
-'''
+"""
 
 
 def main(argv=None):
@@ -114,8 +114,12 @@ def main(argv=None):
     for name in ("events.jsonl", "whispers.jsonl", "reveal.json", "director.log"):
         if (run / name).exists():
             shutil.copy(run / name, out / name)
-    for path in run.glob("understudy-*"):
-        (shutil.copytree if path.is_dir() else shutil.copy)(path, out / path.name)
+    # The acts, and what the hound and the curios asked for beside them.
+    for pattern in ("understudy-*.*", "*-lane.json", "*evidence*"):
+        for path in run.glob(pattern):
+            if not (out / path.name).exists():
+                copy = shutil.copytree if path.is_dir() else shutil.copy
+                copy(path, out / path.name)
     print(result["outcome"], result["error"] or "", result["final_status"])
     for line in (out / "events.jsonl").read_text().splitlines():
         row = json.loads(line)

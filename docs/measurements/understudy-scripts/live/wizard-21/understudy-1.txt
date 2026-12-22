@@ -1,0 +1,8 @@
+act 1 cue 2 manner 2
+You left the newt. I waited for it to move.
+You did not have to use the staff.
+Just as you were with it.
+I had the little one wrong.
+Leave me near the little one.
+I will put the staff down beside it.
+killed a newt with a quarterstaff on the first floor
