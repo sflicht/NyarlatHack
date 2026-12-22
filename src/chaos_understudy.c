@@ -461,7 +461,7 @@ static int fair_game(struct monst *m)
 {
     return !DEADMONSTER(m) && !m->mpeaceful && !m->mtame && m->m_lev <= u.ulevel + 1
         && m->data->mmove && canseemon(m) && !m->m_ap_type && !m->mundetected
-        && !touch_petrifies(m->data);
+        && !touch_petrifies(m->data) && !chaos_haunt_is_hound(m);
 }
 
 static int poach(void)

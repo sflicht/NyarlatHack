@@ -55,6 +55,8 @@ const char *chaos_witness_name(struct monst *m) { return "jackal"; }
 void chaos_witness_robbed(const char *n) { strcat(events, "robbed "); strcat(events, n); strcat(events, "\n"); }
 /* The hero's prey, and the blow that takes it. */
 static struct monst jackal;
+static int hound;
+int chaos_haunt_is_hound(const struct monst *m) { return hound; }
 static int blow = MM_MISS;
 int mattackm(struct monst *by, struct monst *it)
 {
@@ -545,6 +547,14 @@ int main(void)
     fmon->nmon->mpeaceful = 0;                     /* the hero struck it */
     turn(0);
     assert(!fmon->nmon && jackal.mhp && strstr(heard, "\"Not yet.\""));
+    begin(1);                                      /* nor the Chaos's own */
+    u.ulevel = 1;
+    learn_two();
+    jackal.mpeaceful = 0;
+    fmon = &jackal; hound = 1;
+    turns(250, 1);
+    assert(!logged("poaching") && worth());
+    fmon = 0; hound = 0;
     begin(1);                                      /* nor what might beat it */
     u.ulevel = 1;
     learn_two();
