@@ -1,9 +1,10 @@
 """Who writes the Understudy: a model, or the hand-written pack (NGPL).
 
-One script per act. It names the habits to go after, the moment that brings the
-double out, how it plays the scene and six lines of speech. That is everything
-a script can decide. src/chaos_script.c reads it again under the same rules,
-and src/chaos_understudy.c owns numbers, fights and endings.
+One script per act. It picks one thing the hero really did (chaos/witness.py)
+to be about, the habits to go after, the moment that brings the double out,
+how it plays the scene and six lines of speech. That is everything a script
+can decide. src/chaos_script.c reads it again under the same rules, and
+src/chaos_understudy.c owns numbers, fights and endings.
 
 Each act has its own lane (chaos/lane.py), so a game asks a model at most three
 times, once per act, and never again after a restore. Without a model, after a
@@ -21,8 +22,8 @@ import random
 import re
 import time
 
-from . import curio, curio_store as store, lane
-from .history import public_context, snapshot_history
+from . import curio, curio_store as store, lane, witness
+from .history import snapshot_history
 
 SURFACE = "understudy"
 PROVIDERS = ("xai", "xai-oauth")
@@ -33,6 +34,7 @@ COMES = ("at_once", "arrive", "kill", "rest", "door", "speak")
 MANNERS = ("duel", "stalk", "ambush", "chorus")
 SAYS = ("call", "enter", "right", "wrong", "beaten", "wins")
 MAX_LINE = 90
+MAX_NOTES = 30
 MAX_RESPONSE = 4096
 DEADLINE_S = lane.DEADLINE_S
 PACK = Path(__file__).with_name("packs") / "understudy.json"
@@ -47,11 +49,31 @@ _OUT_OF_PLAY = re.compile(
 )
 
 
-def check(script):
-    """The one shape a script may have. Returns it, or raises ValueError."""
-    if type(script) is not dict or set(script) != {"seek", "comes", "manner", "says"}:
-        raise ValueError("a script has exactly seek, comes, manner and says")
-    seek, says = script["seek"], script["says"]
+def _speech(line, *, own=False):
+    """A line it may say, or (own) the plain record of what the hero did."""
+    return (
+        type(line) is str
+        and 1 <= len(line) <= MAX_LINE
+        and bool(_SPEECH.fullmatch(line))
+        and not _FORBIDDEN.search(line)
+        and (own or not _OUT_OF_PLAY.search(line))
+    )
+
+
+def check(script, notes=None):
+    """The one shape a script may have. Returns it, or raises ValueError.
+
+    With notes, `about` is a model's choice among them: a number, 0 for none.
+    Without, it is the words that number stood for, empty for none."""
+    keys = {"about", "seek", "comes", "manner", "says"}
+    if type(script) is not dict or set(script) != keys:
+        raise ValueError("a script has exactly about, seek, comes, manner and says")
+    about, seek, says = script["about"], script["seek"], script["says"]
+    if notes is not None:
+        if type(about) is not int or not 0 <= about <= notes:
+            raise ValueError("about is not one of the notes")
+    elif about != "" and not _speech(about, own=True):
+        raise ValueError("about is not a deed")
     if (
         type(seek) is not list
         or not 2 <= len(seek) <= 4
@@ -64,15 +86,8 @@ def check(script):
             raise ValueError(key + " is not on the menu")
     if type(says) is not dict or set(says) != set(SAYS):
         raise ValueError("says has exactly " + ", ".join(SAYS))
-    for line in says.values():
-        if (
-            type(line) is not str
-            or not 1 <= len(line) <= MAX_LINE
-            or not _SPEECH.fullmatch(line)
-            or _FORBIDDEN.search(line)
-            or _OUT_OF_PLAY.search(line)
-        ):
-            raise ValueError("a line the Understudy may not say")
+    if not all(_speech(line) for line in says.values()):
+        raise ValueError("a line the Understudy may not say")
     return script
 
 
@@ -88,7 +103,7 @@ def parse(raw):
         )
     except (json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("a script is one JSON object") from exc
-    return lane.encode(check(script))
+    return lane.encode(check(script, MAX_NOTES))
 
 
 def engine_file(act, script):
@@ -99,12 +114,30 @@ def engine_file(act, script):
         COMES.index(script["comes"]),
         MANNERS.index(script["manner"]),
     )
-    return (head + "".join(script["says"][k] + "\n" for k in SAYS)).encode("ascii")
+    lines = [script["says"][k] for k in SAYS] + [script["about"] or "-"]
+    return (head + "".join(line + "\n" for line in lines)).encode("ascii")
 
 
 def pack():
+    """Hand-written acts. One `about` a kind of deed has {it} and {how} to fill."""
     scripts = json.loads(PACK.read_text(encoding="utf-8"))
-    return {act: [check(s) for s in scripts[str(act)]] for act in ACTS}
+    return {act: scripts[str(act)] for act in ACTS}
+
+
+def fill(script, note=None):
+    """A pack act made about one note, or None when the words do not fit."""
+    script = dict(script, says=dict(script["says"]), about=note["text"] if note else "")
+    if note:
+        armed = note["how"] not in ("", "bare hands", "from a distance")
+        for key, line in script["says"].items():
+            if "{how}" in line and not armed:
+                return None
+            line = line.replace("{it}", note["it"]).replace("{how}", note["how"])
+            script["says"][key] = line
+    try:
+        return check(script)
+    except ValueError:
+        return None
 
 
 def build_backend(config, *, ledger, run_id, client_factory=None):
@@ -130,14 +163,15 @@ class Story:
         self.act = 1
         self.tallies = {}
         self.learned = []
-        self.told = 0  # predictions settled
         self.turn = 0
         self.rows = []
+        self.witness = witness.Witness()
         self.open = False  # the engine is at rest, so the act can be written
 
     def note(self, event):
         kind, detail = event.get("event"), event.get("detail", "")
         self.turn = event.get("turn", self.turn)
+        self.witness.note(event)
         if kind == "habits":
             counts = dict(re.findall(r"(\w+)=(\d+)", detail))
             known = int(counts.pop("known", 0))
@@ -146,8 +180,6 @@ class Story:
             self.open = True
         elif kind == "expectation":
             habit, what = detail.split(":")[:2]
-            if what in ("right", "wrong"):
-                self.told += 1
             if what != "expects":
                 self.rows.append(dict(act=self.act, habit=habit, was=what))
         elif kind == "understudy":
@@ -158,22 +190,44 @@ class Story:
                 self.act += 1
 
     def ripe(self):
-        """Enough has happened for this act to be about this player."""
-        return self.open and self.act in ACTS and (self.told or self.turn >= 100)
+        """Enough has happened for this act to be about this player. The first
+        waits a while, unless it already knows enough to come."""
+        return (
+            self.open
+            and self.act in ACTS
+            and (self.act > 1 or self.turn >= 250 or len(self.learned) >= 2)
+        )
 
 
-def compose(events_dir, story, written, *, game_seed):
-    state, proof = snapshot_history(events_dir)
-    history = public_context(state)
-    layer = curio.seeded_layer(game_seed)
-    instructions = "\n".join(
+def instructions_for(layer):
+    return "\n".join(
         (_PROMPTS / name).read_text(encoding="utf-8")
         for name in ("understudy.txt", "curio/" + curio._LITERARY_FILES[layer])
     )
+
+
+def about(script, prompt):
+    """A model's answer with its chosen note in words, from what it was shown."""
+    seen = json.loads(prompt)["public_history"]["seen"]
+    check(script, len(seen))
+    note = script["about"]
+    return check(dict(script, about=seen[note - 1]["did"] if note else ""))
+
+
+def compose(events_dir, story, written, *, game_seed):
+    _, proof = snapshot_history(events_dir)  # refuses a log that does not add up
+    seen = [
+        dict(id=i, turn=n["turn"], did=n["text"])
+        | (dict(times=n["times"]) if n["times"] > 1 else {})
+        for i, n in enumerate(story.witness.best(MAX_NOTES), 1)
+    ]
+    history = dict(hero=story.witness.hero, now=story.witness.now, seen=seen)
+    layer = curio.seeded_layer(game_seed)
+    instructions = instructions_for(layer)
     prompt = json.dumps(
         dict(
             act=story.act,
-            public_history=curio._history(history),
+            public_history=history,
             tallies=story.tallies,
             learned=story.learned,
             so_far=story.rows[-40:],
@@ -228,7 +282,9 @@ class ActLane(lane.AuthoringLane):
                 act=self.act,
             ),
             parse_source=parse,
-            validate=lambda source: dict(admitted=bool(check(json.loads(source)))),
+            validate=lambda source: dict(
+                admitted=bool(about(json.loads(source), self.prepared["prompt"]))
+            ),
         )
 
     def ask(self, safe):
@@ -239,7 +295,9 @@ class ActLane(lane.AuthoringLane):
     def answer(self):
         evidence = self.directory / self.record["evidence"]
         self._read_evidence(evidence)
-        return json.loads(lane.read_path(evidence / "source.lua"))
+        with store._directory(evidence) as d:
+            prompt = lane.read_json(d, "prompt.json")["prompt"]
+        return about(json.loads(lane.read_path(evidence / "source.lua")), prompt)
 
 
 def new_lanes(directory, *, game=None):
@@ -321,16 +379,28 @@ class Writer:
             self._publish(act, self.offline(act))
 
     def offline(self, act):
-        """A hand-written act that goes after something this hero does."""
-        used = [s["says"]["call"] for s in self.written.values()]
-        scripts = [s for s in pack()[act] if s["says"]["call"] not in used]
-        fits = [
+        """A hand-written act about one of the three deeds that say most, or,
+        for a hero nothing has happened to, one that suits their habits."""
+        told = [s["about"] for s in self.written.values()]
+        scripts = pack()[act]
+        fits = []
+        notes = [n for n in self.story.witness.best() if n["text"] not in told]
+        notes.sort(key=lambda n: (witness.WEIGHT[n["did"]], n["last"]), reverse=True)
+        for note in notes:
+            made = [fill(s, note) for s in scripts if note["did"] in s.get("about", ())]
+            fits += [s for s in made if s]
+            if len(fits) >= 3:
+                break
+        if fits:
+            return self.choose(fits)
+        plain = [fill(s) for s in scripts if "about" not in s]
+        suits = [
             s
-            for s in scripts
+            for s in plain
             if self.story.tallies.get(s["seek"][0])
             and s["seek"][0] not in self.story.learned
         ]
-        return self.choose(fits or scripts)
+        return self.choose(suits or plain)
 
     def _publish(self, act, script):
         """Whole for the director first: a crash between the two leaves an act

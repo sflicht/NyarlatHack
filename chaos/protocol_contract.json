@@ -1145,7 +1145,8 @@
   "event_extensions": [
     "habits",
     "expectation",
-    "understudy"
+    "understudy",
+    "witnessed"
   ],
   "mutation_limits": {
     "duration_cap": 300

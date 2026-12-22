@@ -22,15 +22,16 @@ HABITS = "hand=%d stride=%d blow=%d breath=%d voice=%d retreat=%d known=%d"
 class Rules(unittest.TestCase):
     @unittest.skipUnless(GAMES, "needs game headers")
     def test_linked_rules(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            exe = Path(tmp) / "understudy"
-            subprocess.run(
-                "cc -std=gnu17 -DCHAOS -DDLB -Iinclude -w -o".split()
-                + [str(exe), "tests/chaos/understudy.c"],
-                cwd=ROOT,
-                check=True,
-            )
-            subprocess.run([str(exe)], check=True, timeout=10, capture_output=True)
+        for name in ("understudy", "witness"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                exe = Path(tmp) / name
+                subprocess.run(
+                    "cc -std=gnu17 -DCHAOS -DDLB -Iinclude -w -o".split()
+                    + [str(exe), f"tests/chaos/{name}.c"],
+                    cwd=ROOT,
+                    check=True,
+                )
+                subprocess.run([str(exe)], check=True, timeout=10, capture_output=True)
 
 
 class Director(unittest.TestCase):
@@ -297,7 +298,7 @@ class Games(RetainOnFailure):
             kept = [
                 {k: v for k, v in e.items() if k not in ("seq", "safe")}
                 for e in g.events()
-                if e["event"] != "habits" and e["detail"] != "lull"
+                if e["event"] not in ("habits", "witnessed") and e["detail"] != "lull"
             ]
             self.assertEqual(self.screen.double is None, enabled == "0")
             ended.append((kept, self.screen.text(), g.inputs))

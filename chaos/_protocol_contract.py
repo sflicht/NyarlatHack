@@ -418,7 +418,8 @@ EVENTS = frozenset(('eat',
  'curio',
  'habits',
  'expectation',
- 'understudy'))
+ 'understudy',
+ 'witnessed'))
 REASONS = frozenset(('ok',
  'schema',
  'oversize',

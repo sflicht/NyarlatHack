@@ -12087,6 +12087,7 @@ doapply()
 	obj = getobj(class_list, "use or apply");
 	if(!obj) return MOVE_CANCELLED;
 	if (chaos_curio_apply(obj, &res)) return res;
+	chaos_saw("used", obj);
 
 	waslabile = objects[obj->otyp].oc_merge; //Some functions leave a stale pointer here if they merge the item
 	

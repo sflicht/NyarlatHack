@@ -3,6 +3,7 @@
 #ifndef CHAOS_UNDERSTUDY_H
 #define CHAOS_UNDERSTUDY_H
 #include "chaos_script.h"
+#include "chaos_witness.h"
 struct monst; struct nhcoord;
 /* What it can learn, and what the hero does to teach it. */
 enum chaos_part {
@@ -40,6 +41,7 @@ struct chaos_understudy_state {
     int cued;                     /* the hero has just given it its cue */
     int phase;                    /* enum chaos_phase, while on stage */
     long since;                   /* since when it has been ready to come */
+    struct chaos_witness_state witness; /* what it is watching just now */
 };
 #ifdef CHAOS
 void chaos_understudy_start(int);

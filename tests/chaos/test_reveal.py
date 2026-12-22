@@ -330,8 +330,13 @@ class RevealTests(unittest.TestCase):
                         (40, "expectation", "stride:expects:4"),
                         (55, "expectation", "stride:right:1"),
                         (70, "understudy", "glimpsed:1"),
-                        (85, "understudy", "script:1:2:1:0badcafe"),
-                        (86, "understudy", "script:1:9:1:0badcafe"),
+                        (
+                            85,
+                            "understudy",
+                            "script:1:2:1:0badcafe:left a kitten behind",
+                        ),
+                        (86, "understudy", "script:1:9:1:0badcafe:"),
+                        (87, "understudy", "script:1:2:1:0badcafe"),
                         (90, "expectation", "voice:expects:1"),
                         (250, "expectation", "voice:wrong:1"),
                         (260, "expectation", "hand:taught:2"),
@@ -361,6 +366,7 @@ class RevealTests(unittest.TestCase):
                 "  Turn 85: it planned how it would come for you.",
                 "    It meant to come when you killed something, "
                 "copying you from a distance first.",
+                "    It was thinking of the time you left a kitten behind.",
                 "  Turn 90: it expected you to read, pray or zap.",
                 "    You did not. It lost sight of you.",
                 "  Turn 290: it expected you to wait or search many times.",

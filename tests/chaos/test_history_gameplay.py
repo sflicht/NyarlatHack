@@ -610,11 +610,12 @@ def native(args):
         "compiled base identity mismatch",
     )
     require(
-        len(manifest["objects"]) == 168
+        len(manifest["objects"]) == 169
         and "sys/unix/unixmain.o" in manifest["objects"]
         and "src/chaos_market.o" in manifest["objects"]
         and "src/chaos_understudy.o" in manifest["objects"]
         and "src/chaos_script.o" in manifest["objects"]
+        and "src/chaos_witness.o" in manifest["objects"]
         and "src/chaos_next_use_journal.o" in manifest["objects"]
         and "src/chaos_presentation.o" in manifest["objects"]
         and "src/chaos_reveal.o" in manifest["objects"]
@@ -622,7 +623,7 @@ def native(args):
         "complete original production object receipt required",
     )
     require(
-        len(manifest["generated_headers"]) == 134
+        len(manifest["generated_headers"]) == 135
         and "include/date.h" in manifest["generated_headers"]
         and "include/chaos_next_use_schedule.h" in manifest["generated_headers"]
         and "include/chaos_next_use_journal.h" in manifest["generated_headers"]
@@ -630,7 +631,8 @@ def native(args):
         and "include/chaos_tty_input.h" in manifest["generated_headers"]
         and "include/chaos_reveal.h" in manifest["generated_headers"]
         and "include/chaos_understudy.h" in manifest["generated_headers"]
-        and "include/chaos_script.h" in manifest["generated_headers"],
+        and "include/chaos_script.h" in manifest["generated_headers"]
+        and "include/chaos_witness.h" in manifest["generated_headers"],
         "complete frozen header receipt required",
     )
     protected = dict(manifest["generated_headers"], **manifest["objects"])

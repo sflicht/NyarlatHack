@@ -35,7 +35,7 @@ CURRENT_ROWS = (
     # Taking up the script for one of its three acts, checked by the engine.
     ("script", 1, 3, 0, 0, 14, 0, 100),
 )
-EVENTS = "eat read zap apply pray kill level_enter level_leave sanity insight death sleep session safe_point ack telegraph expiry haunting haunt_step backtrack curio habits expectation understudy".split()
+EVENTS = "eat read zap apply pray kill level_enter level_leave sanity insight death sleep session safe_point ack telegraph expiry haunting haunt_step backtrack curio habits expectation understudy witnessed".split()
 REASONS = (
     "ok schema oversize duplicate schedule budget active ineligible log_failure".split()
 )

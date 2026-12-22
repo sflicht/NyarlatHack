@@ -73,7 +73,8 @@ int chaos_understudy_valid(const struct chaos_understudy_state *s)
         || s->weapon >= NUM_OBJECTS || s->need < 0 || s->seen < 0 || s->left < 0
         || (s->part && (s->need < 1 || s->seen >= s->need))
         || s->cued < 0 || s->cued > 1 || s->phase < 0 || s->phase >= CHAOS_PHASES
-        || s->script.act < 0 || !chaos_script_valid(&s->script))
+        || s->script.act < 0 || !chaos_script_valid(&s->script)
+        || !chaos_witness_valid(&s->witness))
         return 0;
     for (i = 0; i < CHAOS_PARTS; ++i) if (s->deeds[i] < 0) return 0;
     for (i = 0; i < s->known; ++i) {
@@ -162,11 +163,14 @@ int chaos_understudy_script_waiting(int dir)
 }
 void chaos_understudy_script(int act)
 {
-    char detail[64];
+    char detail[64 + CHAOS_SCRIPT_LINE];
     if (!live() || waiting.act != act || act != S->act + 1) return;
     S->script = waiting;
     waiting.act = 0;
-    Sprintf(detail, "script:%d:%d:%d:%08lx", act, S->script.cue, S->script.manner, waiting_hash);
+    stop_occupation();
+    nomul(0, NULL);
+    Sprintf(detail, "script:%d:%d:%d:%08lx:%s", act, S->script.cue, S->script.manner,
+            waiting_hash, S->script.about);
     chaos_event("understudy", "result", detail);
 }
 
@@ -354,6 +358,7 @@ void chaos_understudy_deed(int part)
 void chaos_understudy_killed(struct monst *m)
 {
     int held = uwep ? uwep->otyp : 0;
+    chaos_witness_killed(m);
     if (!live() || !m || chaos_understudy_is(m)) return;
     if (!u.uswallow && distmin(u.ux, u.uy, m->mx, m->my) > 1) return;
     if (S->part == CHAOS_BLOW && held != S->weapon) {
@@ -551,6 +556,7 @@ void chaos_understudy_died(struct monst *m)
 {
     int keep = S->known / 2;
     char list[BUFSZ];
+    chaos_witness_died(m);
     if (m && S->echo && m->m_id == S->echo) {
         S->echo = 0;
         S->phase = CHAOS_PLAIN;
@@ -561,7 +567,11 @@ void chaos_understudy_died(struct monst *m)
     if (S->scene == CHAOS_GLIMPSED) { offstage(20L); return; }
     ++S->act;
     if (S->unforeseen < CHAOS_UNFORESEEN_MAX) ++S->unforeseen;
-    if (canseemon(m)) pline("%s comes apart like a costume.  There is no one inside.", Monnam(m));
+    if (canseemon(m)) {
+        pline("%s comes apart like a costume.  There is no one inside.", Monnam(m));
+        if (S->script.act == S->act && *S->script.about)
+            pline("There is a page, in your own hand: \"I %s.\"", S->script.about);
+    }
     if (S->script.act == S->act) pline("\"%s\"", S->script.line[CHAOS_SAYS_BEATEN]);
     if (S->act == CHAOS_ACTS) {
         S->part = S->known = 0;
@@ -634,6 +644,7 @@ static void left_level(void)
 void chaos_understudy_event(const char *name, const char *detail)
 {
     if (!S->enabled) return;
+    if (!strcmp(name, "level_leave")) chaos_witness_leaving();
     if (!strcmp(name, "level_enter")) cue(CHAOS_CUE_ARRIVE);
     if (!strcmp(name, "backtrack")) {
         /* The walk back is one deed, however many prints it covers. */
@@ -724,6 +735,7 @@ void chaos_understudy_tick(void)
 {
     int moved;
     if (!S->enabled || chaos_shadow_active() || program_state.gameover) return;
+    chaos_witness_tick();
     if (moves != S->last_turn) {
         int same = S->dnum == u.uz.dnum && S->dlevel == u.uz.dlevel;
         moved = same && (S->x != u.ux || S->y != u.uy);

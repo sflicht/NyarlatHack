@@ -30,6 +30,7 @@ boolean sense_by_scent(struct monst *m) { return FALSE; }
 
 static struct monst body, body2;
 static struct chaos_script staged;
+static char about[CHAOS_SCRIPT_LINE];
 static char heard[8192], events[8192];
 static int danger, sanity, levels, lulls, stopped, placeable = 1;
 static int deep = 2;
@@ -44,6 +45,12 @@ void chaos_event(const char *n, const char *p, const char *d) { assert(!strcmp(p
 void chaos_safe(const char *why) { assert(!strcmp(why, "lull")); ++lulls; }
 int chaos_shadow_active(void) { return 0; }
 int rn2(int x) { assert(x > 0); return 0; }
+/* What it sees is tested in witness.c. */
+int chaos_witness_valid(const struct chaos_witness_state *w) { return 1; }
+void chaos_witness_tick(void) {}
+void chaos_witness_killed(struct monst *m) {}
+void chaos_witness_died(struct monst *m) {}
+void chaos_witness_leaving(void) {}
 int sgn(int n) { return n < 0 ? -1 : n > 0; }
 int distmin(int a, int b, int c, int d) { int x = abs(a - c), y = abs(b - d); return x > y ? x : y; }
 int dist2(int a, int b, int c, int d) { return (a - c) * (a - c) + (b - d) * (b - d); }
@@ -135,6 +142,7 @@ static void take_up(int cue, int manner)
     strcpy(staged.line[CHAOS_SAYS_CALL], "I am nearly you."); strcpy(staged.line[CHAOS_SAYS_ENTER], "Hold still.");
     strcpy(staged.line[CHAOS_SAYS_RIGHT], "Of course."); strcpy(staged.line[CHAOS_SAYS_WRONG], "Who was that?");
     strcpy(staged.line[CHAOS_SAYS_BEATEN], "Again."); strcpy(staged.line[CHAOS_SAYS_WINS], "Mine now.");
+    strcpy(staged.about, about);
     assert(chaos_script_valid(&staged) && chaos_understudy_script_waiting(5) == staged.act);
     chaos_understudy_script(staged.act);
     assert(act_now() && chaos_understudy_valid(S) && !chaos_understudy_script_waiting(5));
@@ -349,7 +357,7 @@ int main(void)
     begin(1);
     assert(!chaos_understudy_script_waiting(-1) && !chaos_understudy_script_waiting(4));
     take_up(CHAOS_CUE_KILL, CHAOS_DUEL);
-    assert(logged("understudy script:1:2:0:0000beef"));
+    assert(logged("understudy script:1:2:0:0000beef:\n"));
     learn_two();
     turns(150, 1);
     assert(S->scene == CHAOS_OFFSTAGE && S->since && !S->cued);
@@ -361,6 +369,16 @@ int main(void)
     assert(strstr(heard, "Hold still.") && !strstr(heard, "They fit."));
     beat_it();
     assert(strstr(heard, "\"Again.\"") && !act_now());   /* one act, one script */
+    assert(!strstr(heard, "in your own hand"));
+    begin(1);                                      /* and it says what it was about */
+    strcpy(about, "left a kitten behind on the first floor");
+    take_up(CHAOS_CUE_NONE, CHAOS_DUEL);
+    assert(logged("understudy script:1:0:0:0000beef:left a kitten behind on the first floor\n"));
+    learn_two();
+    summon_it();
+    beat_it();
+    assert(strstr(heard, "There is a page, in your own hand: \"I left a kitten behind on the first floor.\""));
+    about[0] = 0;
     begin(1);                                      /* without its cue it comes late */
     take_up(CHAOS_CUE_ARRIVE, CHAOS_DUEL);
     learn_two();

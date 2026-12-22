@@ -66,6 +66,7 @@ doread()
 	
 	scroll = getobj(class_list, "read");
 	if(!scroll) return MOVE_CANCELLED;
+	chaos_saw("read", scroll);
 	
 	if((scroll->oartifact 
 			&& !(scroll->oclass == SCROLL_CLASS)

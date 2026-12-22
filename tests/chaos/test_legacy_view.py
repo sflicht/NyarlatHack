@@ -90,7 +90,8 @@ class LegacyView(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            data["event_extensions"], ["habits", "expectation", "understudy"]
+            data["event_extensions"],
+            ["habits", "expectation", "understudy", "witnessed"],
         )
         self.assertNotIn("event_extensions", base)
         self.assertEqual(data["mutation_limits"], dict(duration_cap=300))

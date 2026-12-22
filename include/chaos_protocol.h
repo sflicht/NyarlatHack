@@ -136,6 +136,7 @@ enum chaos_contract_rule { CHAOS_RULE_NONE, CHAOS_RULE_HALVE, CHAOS_RULE_DOUBLE 
 #define CHAOS_EVENT_HABITS "habits"
 #define CHAOS_EVENT_EXPECTATION "expectation"
 #define CHAOS_EVENT_UNDERSTUDY "understudy"
+#define CHAOS_EVENT_WITNESSED "witnessed"
 #define CHAOS_PHASE_ATTEMPT "attempt"
 #define CHAOS_PHASE_RESULT "result"
 #define CHAOS_STATUS_ACCEPTED "accepted"

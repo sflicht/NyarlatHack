@@ -1,7 +1,8 @@
 /* NetHack General Public License. Read one act for the Understudy. Exact
- * grammar, no RNG, no allocation: a header line, then one line of speech for
- * each moment, in the order of enum chaos_line. Speech is only ever printed
- * inside quotation marks, as something the Understudy says. */
+ * grammar, no RNG, no allocation: a header line, one line of speech for each
+ * moment, in the order of enum chaos_line, and what the act is about ("-" for
+ * nothing). All of it is only ever printed inside quotation marks, as
+ * something the Understudy says or wrote down. */
 #define _POSIX_C_SOURCE 200809L
 #include "chaos_script.h"
 #include <fcntl.h>
@@ -34,7 +35,10 @@ int chaos_script_valid(const struct chaos_script *s)
         const char *end = memchr(s->line[i], 0, CHAOS_SCRIPT_LINE);
         if (!end || !speech(s->line[i], (size_t)(end - s->line[i]))) return 0;
     }
-    return 1;
+    {
+        const char *end = memchr(s->about, 0, CHAOS_SCRIPT_LINE);
+        return end && (end == s->about || speech(s->about, (size_t)(end - s->about)));
+    }
 }
 
 int chaos_script_parse(const char *raw, size_t n, struct chaos_script *out)
@@ -51,10 +55,11 @@ int chaos_script_parse(const char *raw, size_t n, struct chaos_script *out)
     s.cue = raw[10] - '0';
     s.manner = raw[19] - '0';
     if (!s.act || raw[at++] != '\n') return 0;
-    for (i = 0; i < CHAOS_LINES; ++i, at = end + 1) {
+    for (i = 0; i <= CHAOS_LINES; ++i, at = end + 1) {
         for (end = at; end < n && raw[end] != '\n'; ++end) {}
         if (end == n || !speech(raw + at, end - at)) return 0;
-        memcpy(s.line[i], raw + at, end - at);
+        if (i < CHAOS_LINES) memcpy(s.line[i], raw + at, end - at);
+        else if (end - at > 1 || raw[at] != '-') memcpy(s.about, raw + at, end - at);
     }
     if (at != n || !chaos_script_valid(&s)) return 0;
     *out = s;

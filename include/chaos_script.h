@@ -5,7 +5,7 @@
 #define CHAOS_SCRIPT_H
 #include <stddef.h>
 #define CHAOS_SCRIPT_LINE 91     /* 1..90 characters, and the end */
-#define CHAOS_SCRIPT_BYTES 640   /* the whole file */
+#define CHAOS_SCRIPT_BYTES 720   /* the whole file */
 enum chaos_cue {                 /* it calls when the hero ... */
     CHAOS_CUE_NONE,              /* (nothing: as soon as it can) */
     CHAOS_CUE_ARRIVE,            /* reaches a floor */
@@ -28,6 +28,7 @@ struct chaos_script {
     int act;                     /* 1..3; 0 is no script */
     int cue, manner;
     char line[CHAOS_LINES][CHAOS_SCRIPT_LINE];
+    char about[CHAOS_SCRIPT_LINE]; /* what the hero did to earn it, or empty */
 };
 int chaos_script_parse(const char *, size_t, struct chaos_script *);
 int chaos_script_valid(const struct chaos_script *);

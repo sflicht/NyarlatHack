@@ -383,6 +383,7 @@ static void story_row(struct chaos_reveal *r, long turn, int part, int n, int en
     s->part = part;
     s->n = n;
     s->end = end;
+    s->about[0] = 0;
 }
 
 /* The outcome belongs to the last row of its sort that is still open. */
@@ -413,7 +414,7 @@ static void expectation(struct chaos_reveal *r, const char *line, long turn)
 
 static void understudy(struct chaos_reveal *r, const char *line, long turn)
 {
-    char detail[64], *count;
+    char detail[64 + CHAOS_SCRIPT_LINE], *count;
     if (!get_str(line, "detail", detail, sizeof detail) || !(count = strchr(detail, ':'))) return;
     *count++ = 0;
     /* It can lose the hero and come again: that is still one entrance. */
@@ -424,10 +425,15 @@ static void understudy(struct chaos_reveal *r, const char *line, long turn)
     else if (!strcmp(detail, "replaced")) story_end(r, 0, STORY_REPLACED);
     else if (!strcmp(detail, "unforeseen")) story_row(r, turn, 0, 0, STORY_SPARED);
     else if (!strcmp(detail, "script")) {
-        int act, cue, manner;  /* "script:<act>:<cue>:<manner>:<hash>" */
-        if (sscanf(count, "%d:%d:%d:", &act, &cue, &manner) == 3 && cue >= 0
-            && cue < CHAOS_CUES && manner >= 0 && manner < CHAOS_MANNERS)
+        /* "script:<act>:<cue>:<manner>:<hash>:<about>" */
+        int act, cue, manner, at = 0;
+        if (sscanf(count, "%d:%d:%d:%*8[0-9a-f]:%n", &act, &cue, &manner, &at) == 3 && at
+            && cue >= 0 && cue < CHAOS_CUES && manner >= 0 && manner < CHAOS_MANNERS) {
+            int before = r->story_count;
             story_row(r, turn, 0, cue * 10 + manner, STORY_PLANNED);
+            if (r->story_count > before)
+                snprintf(r->story[before].about, sizeof r->story[before].about, "%.90s", count + at);
+        }
     }
 }
 
@@ -1020,6 +1026,7 @@ static void story_entry(const struct chaos_reveal_story *s, chaos_reveal_emit em
         };
         out(emit, arg, "  Turn %ld: it planned how it would come for you.", s->turn);
         out(emit, arg, "    It meant to come %s, %s.", cues[s->n / 10], manners[s->n % 10]);
+        if (*s->about) out(emit, arg, "    It was thinking of the time you %s.", s->about);
     } else if (s->end == STORY_SPARED) {
         out(emit, arg, "  Turn %ld: death came close, and it had not foreseen you.", s->turn);
         out(emit, arg, "    The world stood still for four of your moves.");
