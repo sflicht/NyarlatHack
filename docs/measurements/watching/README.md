@@ -1,10 +1,90 @@
-# Watching: Grok 4.7 at low and high effort
+# Can the Chaos really watch someone play?
 
-Live run of 2026-12-22, `grok-4.7` over Hermes `xai-oauth`. 30 requests were
-reserved in the xAI ledger: 26 answered, 4 killed by the operator (below).
-Answers are in `acts-low/`, `games-low/` and `games-high/`, one file per prompt,
-beside the ledger rows. `ask.py` sent them, `predict.py` made the cases and the
-scores.
+Tier B experiment, 22 December 2026.
+
+Sam, 2026-12-22: "Are you sure these predictions will be fun rather than boring
+and spammy? Is an actual LLM thinking about the players play or is this just a
+slightly randomized script using an llm for non determinism".
+
+For predictions it is mostly a script. The wording is fixed and the number comes
+from a rate. In the two [live games](../understudy-scripts/README.md#two-whole-games)
+the model had asked for the habit in 4 of 9. So before building more of them:
+can a model that has watched a game say anything true about its player?
+
+## What it is shown
+
+The game's own event log is too thin to read. It has kills, doors and floors,
+but not what was in view, what was fled from or what was picked up. So this uses
+three recordings of what an agent pressed and what the screen said back:
+
+| Recording | Turns | Who chose |
+| --- | ---: | --- |
+| `samurai` | 1,184 | an agent, every key |
+| `valkyrie` | 3,222 | the same agent, with a script for most of the walking |
+| `second` | 889 | the same, another game |
+
+[`play.py`](play.py) tells a recording as short lines. [`predict.py`](predict.py)
+cuts them at twelve turns. At each the model gives the odds of ten things in the
+next 150 turns, one thing that is true of how this person plays, what it would
+say to them, and one prediction in words.
+
+## What would count
+
+Written before any answer was seen.
+
+1. **Odds.** Its mean squared error is at least a tenth lower than a counter's
+   that only knows how often each thing happened earlier in the same game.
+2. **Insight.** Of twelve traits, at least eight are true when checked against
+   the recording, and at least six of those are a choice this player makes that
+   neither a counter nor a guess about any player would have given.
+3. **Predictions in words.** At least half of those that can be judged come true.
+
+If it fails the first two, the predictions in the game should be cut back, not
+dressed up.
+
+One agent played all three, and its own notes on why are not in the recordings.
+That is not a person.
+
+## Result
+
+| | Low effort | High effort |
+| --- | --- | --- |
+| Odds against the counter | 0.151 to 0.149: **no better** | 0.141 to 0.159 on ten cases, too few to say |
+| Traits that are true | 11 of 12 | 9 of 10 |
+| Predictions in words that came true | 6 of 8 that can be judged | 7 of 8 |
+| Median time | 22 seconds | 229 seconds |
+
+**It can't forecast better than counting. It can say who it has been watching.**
+The first test failed, the second and third passed.
+
+At turn 950 it told the Samurai:
+
+> You pocketed the banana, both molds, the egg, and the lizard, then prayed when
+> you went weak instead of eating any of it.
+
+All of that happened, over 860 turns. At 750 it had said they would go on not
+eating, and at 788 they prayed. To the Valkyrie, who was putting off the next
+floor:
+
+> You have stood on those downstairs stairs three times and walked off every time.
+
+It said they would do so again the next time they reached them. They did.
+
+No counter could have said either. But they are not predictions with a number.
+They are something it noticed, said once.
+
+Checked by the agent that played the games, against the recordings:
+
+- **The false one**, at low effort, says two scrolls were read the turn they were
+  picked up. One was carried for 80 turns. At high effort one trait reads bad
+  aim as not caring about being hit.
+- **It repeats itself.** Twelve answers hold about six different ideas. Asked
+  often, it would say the same thing often.
+- **Some of it is a quirk of this player.** Four of the Valkyrie's answers are
+  about swinging at empty air for hundreds of turns. That happened. The agent
+  passed time that way so as not to teach the double patience. A person wouldn't.
+- **Many of the predictions were safe.** "They will take the next stairs" is
+  right most of the time.
 
 ## Does the route take an effort setting?
 
@@ -36,10 +116,23 @@ The four act prompts, the same bytes as in the live games (equal prompt hashes):
 Low took about a quarter of the time and of the tokens. This is one request per
 prompt and setting, sent up to four at a time.
 
-## Can it say what the player does next?
+The acts it wrote are in [`acts-low`](acts-low). All four are valid. Two of them,
+beside what the same prompts gave in the live games:
 
-Mean squared error of ten odds per case; lower is better. "Counter" only knows
-how often each thing happened earlier in the same game.
+| | High | Low |
+| --- | --- | --- |
+| The dog, calling | You left the little dog. I heard it after you were gone. | The little dog is still sitting where you left it. |
+| The dog, entering | I called from your side. It would not come to me. | I scratched its ear, then I came to find you. |
+| The kitten, beaten | It is still where you left it. | You can leave me too. I already stayed. |
+| The kitten, winning | I have time for it now. | The kitten will think you came back. |
+
+They are no worse, so the game asks for low effort when it writes an act. The
+hound's and the curios' requests are programs, which this didn't test. They still
+send no setting.
+
+## The odds in full
+
+Mean squared error of ten odds a case. Lower is better.
 
 | case | low | high | counter | low: s | tokens | high: s | tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|

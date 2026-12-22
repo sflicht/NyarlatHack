@@ -366,6 +366,7 @@ class XaiBackend:
         timeout=420,
         client_factory=None,
         environ=None,
+        effort=None,
     ):
         if type(config) is not AuthorConfig or config.provider not in ROUTES:
             raise ValueError("xAI backend needs an xai or xai-oauth configuration")
@@ -378,6 +379,9 @@ class XaiBackend:
         self.run_id = _label(run_id, "run id")
         self.surface = _label(surface, "surface")
         self.timeout = timeout
+        # Unset, xAI thinks at "high" and takes four times as long for an act
+        # (docs/measurements/watching). Only tested over Hermes's login.
+        self.effort = effort if config.provider == "xai-oauth" else None
         self.deadline = float("inf")
         self.last_receipt = None
         self.reservation_attempted = False
@@ -456,8 +460,12 @@ class XaiBackend:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError("authoring deadline exhausted")
+            chosen = {}
+            if self.effort:
+                chosen["extra_body"] = {"reasoning": {"effort": self.effort}}
             try:
                 response = client.chat.completions.create(
+                    **chosen,
                     model=self.config.model,
                     messages=[
                         {"role": "system", "content": instructions},

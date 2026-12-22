@@ -377,6 +377,24 @@ class WriterTests(unittest.TestCase):
         path = self.root / f"understudy-{act}.txt"
         return path.read_bytes() if path.exists() else None
 
+    def test_an_act_is_asked_for_at_low_effort_and_only_over_the_login(self):
+        model = self.model()
+        model.generate("instructions", "prompt")
+        effort = {"reasoning": {"effort": "low"}}
+        self.assertEqual(self.client.calls[0]["extra_body"], effort)
+        for provider, asked in (("xai-oauth", None), ("xai", "low")):
+            client = FakeClient("{}")
+            other = xai.build(
+                resolve(provider, MODEL),
+                self.ledger,
+                run_id="other-" + provider,
+                surface="haunt",
+                client_factory=lambda client=client: (client, MODEL),
+                effort=asked,
+            )
+            other.generate("instructions", "prompt")
+            self.assertNotIn("extra_body", client.calls[0])
+
     def test_without_a_model_the_pack_answers_what_the_hero_does(self):
         self.log(self.rows)
         w = self.writer()
