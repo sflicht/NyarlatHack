@@ -149,6 +149,8 @@ def generate(args):
 
 
 def show(out):
+    from chaos import understudy
+
     for path in sorted(Path(out).glob("*/receipt.json")):
         receipt = json.loads(path.read_text())
         told = json.loads(json.loads((path.parent / "prompt.json").read_text())["prompt"])
@@ -162,8 +164,8 @@ def show(out):
         seen = told["public_history"]["seen"]
         print("about:", seen[script["about"] - 1]["did"] if script["about"] else "nothing")
         print(f"seeks {', '.join(script['seek'])}; {script['comes']}, {script['manner']}")
-        for key, line in script["says"].items():
-            print(f"  {key:7} {line}")
+        for key in understudy.SAYS:
+            print(f"  {key:7} {script['says'][key]}")
 
 
 def main(argv=None):
