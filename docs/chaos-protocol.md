@@ -209,8 +209,10 @@ keeps the choice. Set it to `0` to start a game without it.
 While it plays, the engine also polls the mailbox every 12 turns, as the safe
 point `lull`. When it is open to a new expectation it first writes a `habits`
 event: public tallies of each habit and a bit mask of those it has learned.
-`expectation` events record `habit:expects|right|wrong|taught|untaught:n` and
-`understudy` events its glimpses, calls, entrances and endings.
+`expectation` events record `habit:expects|right|wrong|lapsed|taught|untaught:n` and
+`understudy` events its glimpses, calls, entrances and endings. `poaching` and
+`poached` are a kill it stepped in for, and got, between the acts. `heard` is a
+glimpse in the dark.
 
 `script` takes up one act for the Understudy from `understudy-<act>.txt` in the
 run directory. The engine reads and checks the file before it accepts, keeps
@@ -249,8 +251,9 @@ taken up. To replay a game, put its `understudy-?.txt` files next to the whisper
 log.
 
 `witnessed` events are what the Chaos saw the hero do (`src/chaos_witness.c`):
-`killed:jackal:spear`, `bled:jackal`, `left:kitten`, `stood:altar`. They hold
-only what the player was shown, under the name the hero knows it by. An
+`killed:jackal:spear`, `robbed:jackal`, `bled:jackal`, `left:kitten`,
+`stood:altar`. They hold only what the player was shown, under the name the
+hero knows it by. An
 unidentified thing keeps its label. A name the player typed, something unseen
 and anything met while hallucinating are left out. They change nothing in the
 game. The last one, `died:jackal`, `died:double`, `starved` or plain `died`, is

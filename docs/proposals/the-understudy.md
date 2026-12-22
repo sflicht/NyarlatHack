@@ -48,6 +48,13 @@ wait but never to strike meets a different fight from one who did the reverse.
 - **It is between the two of you.** Your pet looks from one of you to the other
   and stays out of it, as it does with the hound. In the first game played by
   hand the dog had won the first act before it began.
+- **It practises on your enemies.** Between the acts it steps in beside you,
+  takes a kill and is gone: "Tell them it was you." You lose the experience. An
+  act can be about it later. Before this it was silent for 1,200 turns of the
+  first game played to the end.
+- **What it hasn't learned, it can't do.** That includes the magic its body
+  would have in upstream's hands. A Priest once lost to it every time, because
+  upstream's priests answer each blow with magic missiles.
 - **It has an end.** Two, three, then four habits, then it is over. A nemesis
   that never stops coming becomes weather.
 - **The market sells to both sides.** Stalls want habits instead of Sanity while
@@ -87,16 +94,18 @@ calls for it.
 | Steps to prove it | 120 | About a floor's worth of exploring |
 | What it asks for | the hero's own rate × 110 turns | Going on as before proves it right more often than not |
 | Rest between expectations | 25 turns | Long enough to forget it is there |
+| Turns before it drops one | 300 | Proving it wrong takes 208 at the median, so only a hero who stands still loses the chance |
+| Turns between the times it steps in | 100 | Often enough to expect, too rarely to live off |
 | When it dares | level 3, 5, 8, or turn 500, 1,600, 3,200 | A hero with a chance, without letting a slow one off |
 | Health | 45%, 65%, 85% of yours, and 15% more with your patience | Lesson, danger, climax |
-| Damage | −4, −1, 0, and −4 more without your blow | The same |
+| Damage | −1 in the first act, and −2 more without your blow | The same |
 
 [A sweep of scripted heroes](../measurements/understudy/README.md) shows how
 often each part happens.
 
 ## What could follow
 
-1. **It keeps other company.** It could turn up in a shop, by a pet or in the
-   market queue before it ever fights.
+1. **It keeps other company.** It takes kills. It could also turn up in a shop,
+   by a pet or in the market queue. A model could write what it says there.
 2. **The hound and the curios see as much as it does.** Their prompts still get
    only counts.

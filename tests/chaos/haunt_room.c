@@ -18,6 +18,7 @@
 #include "hack.h"
 #include "chaos.h"
 #include "chaos_haunt.h"
+#include "chaos_understudy.h"
 #include "mfndpos.h"
 #include <assert.h>
 #include <fcntl.h>
@@ -31,6 +32,7 @@ extern int n_dgns;
 /* Linked with -Wl,--wrap=pline: there is no terminal. The telegraph is counted. */
 static int telegraphs;
 void __wrap_pline(const char *fmt,...) {if(strstr(fmt,"learned the rhythm"))++telegraphs;}
+static void quietline(const char *line){(void)line;}
 static void quietglyph(winid w,XCHAR_P x,XCHAR_P y,int g){(void)w;(void)x;(void)y;(void)g;}
 /* HAUNT_ROOM_PETFIGHT: every monster-on-monster attack passes through
  * xattacky (mattackm calls it from another object, so --wrap sees it). */
@@ -185,6 +187,36 @@ int main(int argc,char **argv) {
   }
   printf("petfight mode=%s is_hound=%d aggression=%ld melee_ok=%d ranged_ok=%d rounds=%d pet_attacks=%d jackal_attacks=%d jackal_dead=%d pet_dead=%d hound_aggression=%d hound_onto_pet=%d\n",
          mode,is_hound,agg?1L:0L,ok_melee?1:0,ok_ranged?1:0,r,pet_attacks,jackal_attacks,DEADMONSTER(jackal)?1:0,DEADMONSTER(pet)?1:0,ragg?1:0,onto_pet);
+  return 0;
+ }
+ if(getenv("HAUNT_ROOM_PRIEST")) {
+  /* A priestess beside a hostile jackal and near the player. Mode "double":
+   * she is the Understudy stepping in, mode "priest": just a priestess. The
+   * Understudy's own ticks play the theft with the game's own blows. Then the
+   * player's blows land on her 20 times: what does she answer with? */
+  int twin=!strcmp(getenv("HAUNT_ROOM_PRIEST"),"double"),t;struct monst *her,*jackal;
+  test_rng_reset();srandom((unsigned)seed);reseed_period=INT_MAX;
+  windowprocs.win_raw_print=quietline;
+  her=makemon(&mons[PM_PRIESTESS],X0+2,Y0+2,MM_NOGROUP|MM_NOWAIT|NO_MINVENT);
+  jackal=makemon(&mons[PM_JACKAL],X0+3,Y0+2,MM_NOGROUP|MM_NOWAIT|NO_MINVENT);
+  assert(her && jackal);her->mpeaceful=1;jackal->mpeaceful=0;her->msleeping=jackal->msleeping=0;
+  u.understudy.enabled=1;
+  u.understudy.witness.dnum=1;u.understudy.witness.dlevel=1;u.understudy.witness.x=u.ux;
+  if(twin){
+   u.understudy.scene=CHAOS_GLIMPSED;u.understudy.phase=CHAOS_POACHING;
+   u.understudy.target=her->m_id;u.understudy.until=moves+50;
+  }
+  for(t=0;t<40 && !DEADMONSTER(jackal);++t){++moves;++monstermoves;chaos_understudy_tick();}
+  printf("priest jackal_dead=%d turns=%d her_gone=%d exp=%ld",DEADMONSTER(jackal)?1:0,t,
+         u.understudy.scene==CHAOS_OFFSTAGE,(long)u.uexp);
+  her=makemon(&mons[PM_PRIESTESS],X0+1,Y0+2,MM_NOGROUP|MM_NOWAIT|NO_MINVENT);assert(her);
+  if(twin){u.understudy.scene=CHAOS_ONSTAGE;u.understudy.phase=CHAOS_PLAIN;u.understudy.target=her->m_id;u.understudy.until=moves+50;}
+  u.uhp=u.uhpmax=1000;
+  for(t=0;t<20;++t) {
+   if(twin && t==10)chaos_understudy_died(her); /* the last of them is no different */
+   (void)xpassivey(&youmonst,her,(struct attack *)0,(struct obj *)0,TRUE,MM_HIT,her->data,TRUE);
+  }
+  printf(" answered=%d\n",1000-u.uhp);
   return 0;
  }
  if(getenv("HAUNT_ROOM_PICK")) {

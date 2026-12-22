@@ -55,3 +55,39 @@
 {"turn": 1694, "event": "understudy", "detail": "glimpsed:2", "hp": 19, "hp_max": 38}
 {"turn": 1717, "event": "expectation", "detail": "blow:expects:2", "hp": 22, "hp_max": 38}
 {"turn": 1809, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 29, "hp_max": 38}
+{"turn": 1894, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 37, "hp_max": 38}
+{"turn": 1894, "event": "expectation", "detail": "blow:right:3", "hp": 37, "hp_max": 38}
+{"turn": 1909, "event": "understudy", "detail": "glimpsed:3", "hp": 38, "hp_max": 38}
+{"turn": 1933, "event": "expectation", "detail": "hand:expects:1", "hp": 38, "hp_max": 38}
+{"turn": 1937, "event": "witnessed", "detail": "killed:bat:spear", "hp": 38, "hp_max": 38}
+{"turn": 1953, "event": "witnessed", "detail": "reached:3:The Dungeons of Doom", "hp": 38, "hp_max": 38}
+{"turn": 1959, "event": "expectation", "detail": "hand:right:4", "hp": 38, "hp_max": 38}
+{"turn": 1979, "event": "understudy", "detail": "glimpsed:4", "hp": 38, "hp_max": 38}
+{"turn": 1986, "event": "witnessed", "detail": "killed:goblin:spear", "hp": 38, "hp_max": 38}
+{"turn": 2039, "event": "witnessed", "detail": "killed:newt:spear", "hp": 37, "hp_max": 38}
+{"turn": 2054, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 38, "hp_max": 38}
+{"turn": 2154, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 42, "hp_max": 42}
+{"turn": 2157, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 42, "hp_max": 42}
+{"turn": 2329, "event": "witnessed", "detail": "went:hungry", "hp": 42, "hp_max": 42}
+{"turn": 2429, "event": "witnessed", "detail": "went:weak with hunger", "hp": 42, "hp_max": 42}
+{"turn": 2511, "event": "witnessed", "detail": "killed:giant rat:spear", "hp": 42, "hp_max": 42}
+{"turn": 2533, "event": "witnessed", "detail": "killed:giant ant:spear", "hp": 42, "hp_max": 42}
+{"turn": 2556, "event": "witnessed", "detail": "killed:rock piercer:spear", "hp": 39, "hp_max": 42}
+{"turn": 2584, "event": "witnessed", "detail": "killed:grid bug:spear", "hp": 42, "hp_max": 42}
+{"turn": 2589, "event": "witnessed", "detail": "killed:grid bug:spear", "hp": 42, "hp_max": 42}
+{"turn": 2644, "event": "witnessed", "detail": "killed:leprechaun:spear", "hp": 42, "hp_max": 42}
+{"turn": 2675, "event": "witnessed", "detail": "reached:4:The Dungeons of Doom", "hp": 46, "hp_max": 46}
+{"turn": 2677, "event": "telegraph", "detail": "night_market", "hp": 46, "hp_max": 46}
+{"turn": 2677, "event": "apply", "detail": "market:declined", "hp": 46, "hp_max": 46}
+{"turn": 2920, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 46, "hp_max": 46}
+{"turn": 2922, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 46, "hp_max": 46}
+{"turn": 2923, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 46, "hp_max": 46}
+{"turn": 2928, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 46, "hp_max": 46}
+{"turn": 2951, "event": "witnessed", "detail": "killed:goblin:spear", "hp": 46, "hp_max": 46}
+{"turn": 3088, "event": "witnessed", "detail": "killed:rothe:spear", "hp": 45, "hp_max": 46}
+{"turn": 3094, "event": "witnessed", "detail": "killed:rothe:spear", "hp": 44, "hp_max": 46}
+{"turn": 3142, "event": "witnessed", "detail": "went:hungry", "hp": 46, "hp_max": 46}
+{"turn": 3201, "event": "understudy", "detail": "called:4", "hp": 44, "hp_max": 46}
+{"turn": 3213, "event": "understudy", "detail": "entered:4", "hp": 46, "hp_max": 46}
+{"turn": 3222, "event": "understudy", "detail": "unmasked:3", "hp": 51, "hp_max": 58}
+{"turn": 3222, "event": "witnessed", "detail": "went:weak with hunger", "hp": 51, "hp_max": 58}

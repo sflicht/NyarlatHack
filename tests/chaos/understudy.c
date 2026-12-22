@@ -51,6 +51,20 @@ void chaos_witness_tick(void) {}
 void chaos_witness_killed(struct monst *m) {}
 void chaos_witness_died(struct monst *m) {}
 void chaos_witness_leaving(void) {}
+const char *chaos_witness_name(struct monst *m) { return "jackal"; }
+void chaos_witness_robbed(const char *n) { strcat(events, "robbed "); strcat(events, n); strcat(events, "\n"); }
+/* The hero's prey, and the blow that takes it. */
+static struct monst jackal;
+static int hound;
+int chaos_haunt_is_hound(const struct monst *m) { return hound; }
+static int blow = MM_MISS;
+int mattackm(struct monst *by, struct monst *it)
+{
+    assert(chaos_understudy_is(by) && it == &jackal && flags.mon_moving);
+    if (blow & MM_DEF_DIED) { it->mhp = 0; }
+    return blow;
+}
+boolean enexto(coord *cc, XCHAR_P x, XCHAR_P y, struct permonst *p) { cc->x = x + 1; cc->y = y; return TRUE; }
 void chaos_witness_ended(int by_double) { strcat(events, by_double ? "ended by it\n" : "ended\n"); }
 int sgn(int n) { return n < 0 ? -1 : n > 0; }
 int distmin(int a, int b, int c, int d) { int x = abs(a - c), y = abs(b - d); return x > y ? x : y; }
@@ -75,7 +89,8 @@ int mpickobj(struct monst *m, struct obj *o) { return 0; }
 int weight(struct obj *o) { return 1; }
 char *xname(struct obj *o) { return "spear"; }
 const char *singular(struct obj *o, char *(*f)(OBJ_P)) { return "spear"; }
-char *Monnam(struct monst *m) { return "Runa"; }
+char *Monnam(struct monst *m) { return chaos_understudy_is(m) ? "Runa" : "The summoned Runa"; }
+void set_mcan(struct monst *m, boolean b) { m->mcan = b; }
 struct monst *christen_monst(struct monst *m, const char *n) { assert(!strcmp(n, "Runa")); return m; }
 struct obj *mksobj(int t, int f) { static struct obj o; o.otyp = t; return &o; }
 /* At most two: the double, and the empty one a chorus brings. */
@@ -180,8 +195,8 @@ int main(void)
     assert(S->need == 10 && S->left == STEPS && logged("expectation breath:expects:10"));
     assert(strstr(heard, "\"You will stand and wait for 10 turns.\""));
     assert(!chaos_understudy_ready(CHAOS_BREATH) && !chaos_understudy_ready(CHAOS_HAND));
-    /* Standing still is never a way to run out its patience. */
-    turns(400, 0);
+    /* Standing still never proves it wrong. */
+    turns(LAPSE - 1, 0);
     assert(S->part == CHAOS_BREATH && S->left == STEPS);
     for (i = 0; i < 9; ++i) chaos_understudy_deed(CHAOS_BREATH);
     assert(S->part && S->seen == 9 && !S->known);
@@ -268,7 +283,7 @@ int main(void)
     u.ulevel = 5;
     summon_it();
     assert(sanity == -3 && !fmon->mpeaceful && fmon->mhpmax == 18 && fmon->m_lev == 3
-           && fmon->encouraged == -4);
+           && fmon->encouraged == -1 && fmon->mcan);
     assert(logged("understudy glimpsed:2") && logged("understudy called:2"));
     assert(strstr(heard, "steps into view, wearing your face.  It has your blow and your stride."));
     assert(!chaos_understudy_ready(CHAOS_BREATH) && !chaos_understudy_newest());
@@ -280,7 +295,8 @@ int main(void)
     assert(S->scene != CHAOS_CALLED && S->scene != CHAOS_ONSTAGE);
     chaos_understudy_teach(CHAOS_VOICE);
     summon_it();
-    assert(fmon->mhpmax == 26 && fmon->m_lev == 4 && fmon->mspeed == MSLOW && fmon->encouraged == -1);
+    assert(fmon->mhpmax == 26 && fmon->m_lev == 4 && fmon->mspeed == MSLOW && fmon->encouraged == 0
+           && !fmon->mcan);  /* it casts with your voice, and only then */
     beat_it();
     assert(S->act == 2 && S->known == 1 && chaos_understudy_need() == 4);
     for (i = CHAOS_STRIDE; i <= CHAOS_VOICE; ++i) chaos_understudy_teach(i);
@@ -290,7 +306,9 @@ int main(void)
     u.ulevel = 8;
     summon_it();
     assert(fmon->mhpmax == 40 && fmon->m_lev == 8 && fmon->mspeed == MFAST);
+    heard[0] = 0;
     beat_it();
+    assert(strstr(heard, "Runa comes apart") && !strstr(heard, "summoned"));  /* to the last */
     assert(S->act == 3 && !S->known && levels == 1 && S->unforeseen == CHAOS_UNFORESEEN_MAX);
     assert(logged("understudy unmasked:3") && chaos_understudy_valid(S));
     events[0] = 0;
@@ -489,6 +507,94 @@ int main(void)
     summon_it();
     chaos_understudy_event("death", "died");
     assert(!fmon && strstr(heard, "\"Mine now.\""));
+
+    /* While it waits for a hero worth being it takes their kills. */
+    begin(1);
+    u.ulevel = 1;
+    learn_two();
+    turns(60, 1);
+    assert(worth() && !fmon && logged("glimpsed:2") && !logged("poaching"));
+    memset(&jackal, 0, sizeof jackal);
+    jackal.mhp = 3; jackal.mx = u.ux + 2; jackal.my = u.uy; jackal.data = &mons[PM_JACKAL];
+    mons[PM_JACKAL].mmove = 12;
+    fmon = &jackal;
+    for (i = 0; i < COMPANY + 20 && S->phase != CHAOS_POACHING; ++i) turn(1);
+    assert(S->phase == CHAOS_POACHING && logged("poaching:2") && fmon->nmon && fmon->nmon->mpeaceful);
+    assert(strstr(heard, "\"  Runa steps in, wearing your face."));
+    turns(3, 0);
+    assert(jackal.mhp && !logged("robbed"));       /* it misses, as anyone may */
+    jackal.mx += 3;                                /* and goes after what gets away */
+    { struct nhcoord to[2] = {{ 0, 0 }, { 0, 0 }};
+      struct monst *m = fmon->nmon;
+      to[0].x = m->mx - 1; to[0].y = to[1].y = m->my; to[1].x = m->mx + 1;
+      assert(chaos_understudy_pick(m, to, 2) == 1);
+      m->mx = jackal.mx - 1;
+      assert(chaos_understudy_pick(m, to, 2) == -1); }
+    blow = MM_HIT | MM_DEF_DIED;
+    turn(0);
+    assert(!jackal.mhp && !fmon->nmon && logged("robbed jackal") && logged("poached:2"));
+    assert(strstr(heard, "\"  Runa is gone.") && S->scene == CHAOS_OFFSTAGE && !flags.mon_moving);
+    jackal.mhp = 3; jackal.mx = u.ux + 2; blow = MM_MISS;
+    turns(COMPANY - 2, 1);
+    assert(!fmon->nmon);                           /* not more often than that */
+    turns(4, 1);
+    assert(fmon->nmon);
+    jackal.mpeaceful = 1;
+    turn(0);
+    assert(!fmon->nmon && strstr(heard, "\"Yours, then.\""));
+    jackal.mpeaceful = 0;
+    for (i = 0; i < COMPANY + 9 && S->phase != CHAOS_POACHING; ++i) turn(1);
+    fmon->nmon->mpeaceful = 0;                     /* the hero struck it */
+    turn(0);
+    assert(!fmon->nmon && jackal.mhp && strstr(heard, "\"Not yet.\""));
+    begin(1);                                      /* nor the Chaos's own */
+    u.ulevel = 1;
+    learn_two();
+    jackal.mpeaceful = 0;
+    fmon = &jackal; hound = 1;
+    turns(250, 1);
+    assert(!logged("poaching") && worth());
+    fmon = 0; hound = 0;
+    begin(1);                                      /* nor what might beat it */
+    u.ulevel = 1;
+    learn_two();
+    turns(60, 1);
+    jackal.mpeaceful = 0; jackal.m_lev = 3;
+    fmon = &jackal;
+    events[0] = 0;
+    turns(3 * COMPANY + 20, 1);                    /* but it shows itself all the same */
+    assert(!logged("poaching") && logged("glimpsed:2") && worth());
+    fmon = 0;
+    u.ulevel = 3;
+    events[0] = 0;
+    summon_it();                                   /* and now they are */
+    begin(1);                                      /* in the dark it is heard, and still comes */
+    placeable = 0;
+    learn_two();
+    u.ulevel = 3;
+    turns(15 + 5 * TRIES, 1);
+    assert(!logged("glimpsed") && logged("heard:2") && !S->owed);
+    assert(strstr(heard, "Behind you, footsteps stop when you stop."));
+    turns(21, 1);
+    assert(logged("called:2"));
+
+    begin(1);                                      /* it keeps its own count of kills honest */
+    u.ulevel = 1;
+    learn_two();
+    chaos_understudy_unteach();
+    chaos_understudy_unteach();
+    chaos_understudy_teach(CHAOS_STRIDE);
+    chaos_understudy_deed(CHAOS_BLOW);
+    chaos_understudy_expect(CHAOS_BLOW);
+    jackal.mhp = 3; jackal.mx = u.ux + 2; jackal.m_lev = 0;
+    fmon = &jackal;
+    turns(LAPSE - 1, 0);
+    assert(S->part == CHAOS_BLOW && !logged("poaching"));
+    turn(0);                                       /* and does not wait for ever */
+    assert(!S->part && !S->wrong && logged("blow:lapsed:120") && strstr(heard, "keeping me waiting"));
+    turn(0);
+    assert(logged("poaching:1"));
+    fmon = 0;
 
     /* A damaged save is refused. */
     begin(1);

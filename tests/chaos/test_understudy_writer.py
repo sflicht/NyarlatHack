@@ -50,7 +50,7 @@ def seen(*rows):
 ROWS = """left:little dog; lost:kitten; betrayed:kitten:dagger; bled:giant beetle;
 ran:soldier ant; killed:gnome lord:long sword; murdered:watchman:two-handed sword;
 went:hungry; stood:general store; read:scroll labeled ZELGO MER;
-drank:swirly potion; ate:newt:corpse"""
+drank:swirly potion; ate:newt:corpse; robbed:hill orc"""
 ROWS = [row.strip() for row in ROWS.split(";")]
 DEEDS = {n["did"]: n for n in seen("reached:2:The Dungeons of Doom", *ROWS).notes}
 DEEDS["past"] = dict(DEEDS["bled"], who="Archeologist")
@@ -194,6 +194,7 @@ class Seeing(unittest.TestCase):
             "reached:12:The Gnomish Mines",
             "left:kitten",
             "ran:soldier ant",
+            "robbed:hill orc",
             "sang:a song",
         )
         self.assertEqual(w.hero, "human Valkyrie")
@@ -215,6 +216,7 @@ class Seeing(unittest.TestCase):
                 "went very deep of the Gnomish Mines",
                 "left a kitten behind on the first floor",
                 "fled from a soldier ant, badly hurt far below",
+                "let someone else kill a hill orc far below",
             ],
         )
         self.assertEqual([n["times"] for n in w.notes[:3]], [1, 2, 1])

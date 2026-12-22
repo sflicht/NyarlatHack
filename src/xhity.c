@@ -19904,6 +19904,9 @@ boolean endofchain;			/* if the attacker has finished their attack chain */
 		/* if we don't have a passive attack, continue */
 		if (is_null_attk(passive) || passive->aatyp != AT_NONE)
 			continue;
+#ifdef CHAOS
+		if (chaos_understudy_is(mdef)) continue; /* you have no such thing */
+#endif
 
 		/* Only make noise about the lillend mask if applicable */
 		if (!youdef && mdef->mtyp == PM_LILLEND && passive != &noattack && pd != mdef->data && !Blind && canseemon(mdef) &&

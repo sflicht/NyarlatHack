@@ -20,30 +20,39 @@
 #define TURNING 5       /* prints this close together are one turning back */
 #define WAITS 120       /* turns it waits for its cue before coming anyway */
 #define SHADOWS 20      /* turns it copies the hero before it strikes */
+#define COMPANY 100     /* turns between the times it steps in, between the acts */
+#define TRIES 6         /* and looks this often for a place to be seen, 5 turns apart */
+#define LAPSE 300       /* turns after which it gives up on an expectation */
 #define S (&u.understudy)
 
 static const struct part {
-    const char *key, *name, *gift, *seen, *says;
+    const char *key, *name, *gift, *seen, *heard, *says;
     int low, high;
 } parts[] = {
-    { "", "", "", "", "", 0, 0 },
+    { "", "", "", "", "", "", 0, 0 },
     { "hand", "your hand", "No door will keep it from your side.",
       "someone lays a hand on the wall, the way you try a door.",
+      "Somewhere near, a hand tries a door the way you would.",
       "I opened the doors the way you do.", 1, 3 },
     { "stride", "your stride", "It will keep up with you.",
       "someone is walking in your footprints.",
+      "Behind you, footsteps stop when you stop.",
       "I came in your footprints.  They fit.", 2, 8 },
     { "blow", "your blow", "It will strike as you strike.",
       "someone swings at nothing, the way you swing.",
+      "Something cuts the air close by, with your grunt behind it.",
       "I know how you swing it.", 2, 5 },
     { "breath", "your patience", "It will take longer to wear down.",
       "someone stands very still.  You know that stillness.",
+      "Close by, someone holds their breath when you hold yours.",
       "I waited.  You taught me how.", 10, 40 },
-    { "voice", "your voice", "Magic will not bite it.",
+    { "voice", "your voice", "Magic will serve it, and will not bite it.",
       "someone mouths the last words you said aloud.",
+      "Someone whispers the last words you said aloud.  They have the tone right.",
       "I said your prayers for you.", 1, 2 },
     { "retreat", "your way out", "Stairs will not lose it.",
       "someone is looking back over your shoulder.",
+      "Someone climbs away from you with your tread, and comes back down.",
       "You always go back.  I got there first.", 1, 1 },
 };
 
@@ -69,7 +78,7 @@ int chaos_understudy_valid(const struct chaos_understudy_state *s)
         || s->unforeseen > CHAOS_UNFORESEEN_MAX || s->scene < 0
         || s->scene >= CHAOS_SCENES || s->hp < 0 || s->right < 0 || s->wrong < 0
         || s->entrances < 0 || s->act < 0 || s->act > CHAOS_ACTS
-        || s->owed < 0 || s->owed > 1 || s->held < 0 || s->held > 1 || s->weapon < 0
+        || s->owed < 0 || s->owed > TRIES || s->held < 0 || s->held > 1 || s->weapon < 0
         || s->weapon >= NUM_OBJECTS || s->need < 0 || s->seen < 0 || s->left < 0
         || (s->part && (s->need < 1 || s->seen >= s->need))
         || s->cued < 0 || s->cued > 1 || s->phase < 0 || s->phase >= CHAOS_PHASES
@@ -189,10 +198,14 @@ static int is_double(const struct monst *m)
         && (S->scene == CHAOS_GLIMPSED || S->scene == CHAOS_ONSTAGE);
 }
 
+/* The one that died last. The blow that ends an act isn't over yet. */
+static unsigned gone;
+
 /* Either of them goes by the hero's name and is nobody's kill. */
 int chaos_understudy_is(const struct monst *m)
 {
-    return is_double(m) || (m && live() && S->echo && m->m_id == S->echo);
+    return is_double(m) || (m && live() && S->echo && m->m_id == S->echo)
+        || (m && gone && m->m_id == gone);
 }
 
 static void drop_echo(void)
@@ -239,6 +252,7 @@ void chaos_understudy_expect(int part)
     S->need = need;
     S->seen = 0;
     S->left = STEPS;
+    S->quiet = moves + LAPSE;
     S->weapon = 0;
     switch (part) {
     case CHAOS_HAND:
@@ -278,7 +292,7 @@ static void learn(int part)
 {
     if (!part || knows(part) || S->known >= CHAOS_PARTS) return;
     S->order[S->known++] = part;
-    S->owed = 1;
+    S->owed = TRIES;
     if (S->scene == CHAOS_OFFSTAGE) S->next = moves + 15;
 }
 
@@ -325,6 +339,14 @@ void chaos_understudy_unteach(void)
         S->scene = CHAOS_OFFSTAGE;
         S->next = moves + 30;
     }
+}
+
+/* The hero has hardly moved. That settles nothing. */
+static void lapsed(void)
+{
+    note("lapsed", parts[S->part].key, S->left);
+    rest();
+    pline("\"You are keeping me waiting.  Something else, then.\"");
 }
 
 static void proved_wrong(void)
@@ -409,9 +431,8 @@ static struct monst *dress(int x, int y, int peaceful)
     m->mhp = S->hp > 0 && S->hp < m->mhpmax ? S->hp : m->mhpmax;
     if (!peaceful) {
         m->mspeed = m->permspeed = !knows(CHAOS_STRIDE) ? MSLOW : S->act == 2 ? MFAST : 0;
-        /* The first visit is a lesson, the second is meant, the third is it. */
-        m->encouraged = (knows(CHAOS_BLOW) ? 0 : -4) - (S->act == 0 ? 4 : S->act == 1);
-        if (knows(CHAOS_BREATH) && S->act == 2) give_mintrinsic(m, REGENERATION);
+        /* The first visit is a lesson. The next two are meant. */
+        m->encouraged = (knows(CHAOS_BLOW) ? 0 : -2) - (S->act == 0);
         if (knows(CHAOS_VOICE)) give_mintrinsic(m, ANTIMAGIC);
         if (knows(CHAOS_BLOW) && uwep
             && (uwep->oclass == WEAPON_CLASS || is_weptool(uwep))
@@ -423,6 +444,8 @@ static struct monst *dress(int x, int y, int peaceful)
             m->weapon_check = NEED_HTH_WEAPON;
         }
     }
+    /* Priests, healers and wizards cast. It does only with their voice. */
+    if (!knows(CHAOS_VOICE)) set_mcan(m, TRUE);
     mark_mon_as_summoned(m, (struct monst *)0, peaceful ? 20 : ESUMMON_PERMANENT, 0);
     m = christen_monst(m, plname);
     m->mpeaceful = peaceful;
@@ -431,6 +454,78 @@ static struct monst *dress(int x, int y, int peaceful)
     S->target = m->m_id;
     newsym(m->mx, m->my);
     return m;
+}
+
+/* Between the acts it practises on what the hero is fighting. */
+static int fair_game(struct monst *m)
+{
+    return !DEADMONSTER(m) && !m->mpeaceful && !m->mtame && m->m_lev <= u.ulevel + 1
+        && m->data->mmove && canseemon(m) && !m->m_ap_type && !m->mundetected
+        && !touch_petrifies(m->data) && !chaos_haunt_is_hound(m);
+}
+
+static int poach(void)
+{
+    static const char *const says[] = {
+        "Let me.  I know how you do this.", "Not like that.  Like you.",
+        "Rest your hand.  I have another.", "Watch.  Tell me if I get it wrong.",
+        "I need the practice.", "This one is mine, I think.",
+        "Hold my place.", "You look tired.  I would know."
+    };
+    struct monst *m, *its;
+    coord cc;
+    for (m = fmon; m; m = m->nmon)
+        if (fair_game(m) && distmin(m->mx, m->my, u.ux, u.uy) <= 3
+            && enexto(&cc, m->mx, m->my, &mons[u.umonster])
+            && distmin(cc.x, cc.y, m->mx, m->my) == 1 && cansee(cc.x, cc.y)) break;
+    if (!m || !(its = dress(cc.x, cc.y, TRUE))) return 0;
+    S->scene = CHAOS_GLIMPSED;
+    S->phase = CHAOS_POACHING;
+    S->until = moves + 9;
+    nomul(0, NULL);
+    pline("\"%s\"  %s steps in, wearing your face.", says[moves / COMPANY % 8], Monnam(its));
+    play("poaching", S->known);
+    return 1;
+}
+
+/* What it is after: the nearest to it, within a few steps. */
+static struct monst *quarry(struct monst *its)
+{
+    struct monst *m, *best = 0;
+    int d, least = 5;
+    for (m = fmon; m; m = m->nmon) {
+        if (m == its || !fair_game(m)) continue;
+        d = distmin(m->mx, m->my, its->mx, its->my);
+        if (d < least) { best = m; least = d; }
+    }
+    return best;
+}
+
+static void offstage(long delay);
+
+/* A blow a turn, by the game's own rules. The kill is not the hero's. */
+static void practise(struct monst *m)
+{
+    static const char *const says[] = {
+        "Mine.", "Was that right?", "You would have taken longer.", "It felt nothing.  Do you?",
+        "Tell them it was you.", "I see why you do it.",
+        "It looked at me as if I were you.", "One less thing for you to do."
+    };
+    struct monst *it = quarry(m);
+    if (it && m->mpeaceful && moves < S->until) {
+        const char *name = chaos_witness_name(it);
+        int hit, was = flags.mon_moving;
+        if (distmin(it->mx, it->my, m->mx, m->my) > 1) return;
+        flags.mon_moving = TRUE;
+        hit = mattackm(m, it);
+        flags.mon_moving = was;
+        if (!is_double(m) || DEADMONSTER(m) || !(hit & MM_DEF_DIED)) return;
+        if (name) chaos_witness_robbed(name);
+        pline("\"%s\"  %s is gone.", says[moves / COMPANY % 8], Monnam(m));
+        play("poached", S->known);
+    } else pline("\"%s\"  %s is gone.", m->mpeaceful ? "Yours, then." : "Not yet.", Monnam(m));
+    mongone(m);
+    offstage((long)COMPANY);
 }
 
 static void offstage(long delay)
@@ -444,20 +539,33 @@ static void offstage(long delay)
     S->next = moves + delay;
 }
 
+/* When it can come it doesn't dawdle. */
+static long between(void)
+{
+    return S->known >= chaos_understudy_need() && !worth() ? 20L : (long)COMPANY;
+}
+
 /* It shows what it has just learned, once, where the hero can see. */
 static void glimpse(void)
 {
     coord cc;
-    int part = S->known ? S->order[S->known - 1] : 0;
+    /* What it has just learned, or whatever it feels like. */
+    int part = S->known ? S->order[moves < S->next + COMPANY ? S->known - 1 : rn2(S->known)] : 0;
     if (!part) { S->owed = 0; return; }
-    if (!find_mark(4, 9, &cc)) { S->next = moves + 5; return; }
-    if (!dress(cc.x, cc.y, TRUE)) { S->next = moves + 20; return; }
-    S->owed = 0;
-    S->scene = CHAOS_GLIMPSED;
-    S->until = moves + 7;
-    nomul(0, NULL);
-    pline("Across the room, %s", parts[part].seen);
-    play("glimpsed", S->known);
+    if (find_mark(4, 9, &cc) && dress(cc.x, cc.y, TRUE)) {
+        S->owed = 0;
+        S->scene = CHAOS_GLIMPSED;
+        S->until = moves + 7;
+        nomul(0, NULL);
+        pline("Across the room, %s", parts[part].seen);
+        play("glimpsed", S->known);
+    } else if (--S->owed) S->next = moves + 5;
+    else {  /* nowhere to be seen, as in the dark: it is heard instead */
+        nomul(0, NULL);
+        pline("%s", parts[part].heard);
+        play("heard", S->known);
+        offstage(between());
+    }
 }
 
 static void call(void)
@@ -494,6 +602,7 @@ static int echo_of(struct monst *m)
     echo->m_lev = 0;
     echo->encouraged = -10;
     echo->mspeed = echo->permspeed = m->mspeed;
+    set_mcan(echo, TRUE);
     return 1;
 }
 
@@ -569,7 +678,9 @@ void chaos_understudy_died(struct monst *m)
     int keep = S->known / 2;
     char list[BUFSZ];
     chaos_witness_died(m);
-    if (m && S->echo && m->m_id == S->echo) {
+    if (!chaos_understudy_is(m)) return;
+    gone = m->m_id;
+    if (S->echo && m->m_id == S->echo) {
         S->echo = 0;
         S->phase = CHAOS_PLAIN;
         if (canseemon(m)) pline("That one was empty.");
@@ -577,13 +688,13 @@ void chaos_understudy_died(struct monst *m)
     }
     if (!is_double(m)) return;
     if (S->scene == CHAOS_GLIMPSED) { offstage(20L); return; }
-    ++S->act;
-    if (S->unforeseen < CHAOS_UNFORESEEN_MAX) ++S->unforeseen;
-    if (canseemon(m)) {
+    if (canseemon(m)) {  /* named while it is still in play */
         pline("%s comes apart like a costume.  There is no one inside.", Monnam(m));
-        if (S->script.act == S->act && *S->script.about)
+        if (act_now() && *S->script.about)
             pline("There is a page, in your own hand: \"I %s.\"", S->script.about);
     }
+    ++S->act;
+    if (S->unforeseen < CHAOS_UNFORESEEN_MAX) ++S->unforeseen;
     if (S->script.act == S->act) pline("\"%s\"", S->script.line[CHAOS_SAYS_BEATEN]);
     if (S->act == CHAOS_ACTS) {
         S->part = S->known = 0;
@@ -611,6 +722,13 @@ int chaos_understudy_pick(struct monst *m, const struct nhcoord *poss, int count
     int i, x, y, d, now, best = -1, score = 0;
     if (!is_double(m)
         || (S->scene != CHAOS_GLIMPSED && S->phase != CHAOS_SHADOWING)) return -2;
+    if (S->phase == CHAOS_POACHING) {
+        struct monst *it = quarry(m);
+        now = it ? distmin(m->mx, m->my, it->mx, it->my) : 0;
+        for (i = 0; it && now > 1 && i < count; ++i)
+            if ((d = distmin(poss[i].x, poss[i].y, it->mx, it->my)) < now) { best = i; now = d; }
+        return best;
+    }
     now = distmin(m->mx, m->my, u.ux, u.uy);
     if (S->scene == CHAOS_ONSTAGE && (now < 3 || now > 6)) {
         /* Keep to the far side of the room, but in it. */
@@ -691,9 +809,15 @@ static void scene(void)
         else if (S->known >= chaos_understudy_need() && !worth()) {
             if (!S->since) S->since = moves;
             if (!act_now() || !S->script.cue || S->cued || moves >= S->since + WAITS) call();
-        } else S->since = 0L;
+        } else {
+            S->since = 0L;
+            /* It doesn't spoil its own count of the hero's kills. */
+            if (S->known && S->part != CHAOS_BLOW && !poach() && moves >= S->next + 2 * COMPANY)
+                S->owed = 1;    /* nothing to practise on: it shows itself anyway */
+        }
         break;
     case CHAOS_GLIMPSED:
+        if (m && S->phase == CHAOS_POACHING) { practise(m); break; }
         if (m && moves < S->until && canspotmon(m)
             && distmin(m->mx, m->my, u.ux, u.uy) > 2) break;
         if (m) {
@@ -701,7 +825,7 @@ static void scene(void)
             mongone(m);
             if (seen) pline("You look again.  No one is there.");
         }
-        offstage(20L);
+        offstage(between());
         break;
     case CHAOS_CALLED:
         if (moves >= S->until && stage_ok()) enter();
@@ -756,6 +880,7 @@ void chaos_understudy_tick(void)
         if (S->last_turn && !same && depth(&u.uz) < S->depth)
             chaos_understudy_deed(CHAOS_RETREAT);
         if (moved && S->part && --S->left <= 0) proved_wrong();
+        if (S->part && moves >= S->quiet) lapsed();
         S->last_turn = moves;
     }
     unforeseen();

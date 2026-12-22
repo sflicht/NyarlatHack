@@ -212,6 +212,20 @@ class HauntRoomTests(RetainOnFailure):
         )
         self.assertEqual(got["rounds"], "40", got)
 
+    def test_the_understudy_takes_a_kill_and_has_no_magic_of_its_own(self):
+        fields, _, _ = self.run_room(
+            "priest-double", [5, 5, 0, 0, 1], HAUNT_ROOM_PRIEST="double"
+        )
+        self.assertEqual((fields["jackal_dead"], fields["her_gone"]), ("1", "1"))
+        self.assertEqual(fields["exp"], "0", fields)  # the kill was not the hero's
+        # Upstream's priestess answers a blow with magic missiles. A hero can't.
+        self.assertEqual(fields["answered"], "0", fields)
+        fields, _, _ = self.run_room(
+            "priest", [5, 5, 0, 0, 1], HAUNT_ROOM_PRIEST="priest"
+        )
+        self.assertEqual(fields["jackal_dead"], "0", fields)
+        self.assertGreater(int(fields["answered"]), 0, fields)
+
     def test_pet_still_attacks_an_ordinary_jackal(self):
         got = self.petfight("petfight-jackal", "jackal")
         self.assertEqual(
