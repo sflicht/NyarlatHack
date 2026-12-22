@@ -291,7 +291,8 @@ TELEGRAPHS = {1: 'A distant whisper brushes against your thoughts.',
  10: 'Again, a whistle may ring on after you stop.',
  11: 'For a while, your whistles may ring on after you stop.',
  12: 'You dream of a market under a black sun.',
- 13: 'A voice like yours reads the next line aloud.'}
+ 13: 'A voice like yours reads the next line aloud.',
+ 14: 'Somewhere close, a page turns.'}
 DURATION_CAP = 300
 NEXT_USE_PROGRAM_CAP = 3
 FIELDS = ('v', 'id', 'mutation', 'value', 'duration', 'telegraph', 'at')
@@ -300,7 +301,8 @@ REGISTRY = {'ambient': (0, 100, 1),
  'hunger_rate': (3, 90, 3),
  'door_reluctance': (1, 100, 4),
  'night_market': (2, 100, 12),
- 'expectation': (0, 100, 13)}
+ 'expectation': (0, 100, 13),
+ 'script': (0, 100, 14)}
 MUTATIONS = {'ambient': {'symbol': 'CHAOS_AMBIENT',
              'id': 0,
              'name': 'ambient',
@@ -378,7 +380,20 @@ MUTATIONS = {'ambient': {'symbol': 'CHAOS_AMBIENT',
                  'ordinary_food': False,
                  'persistent': False,
                  'rule': 'none',
-                 'cosmetic_cost': 0}}
+                 'cosmetic_cost': 0},
+ 'script': {'symbol': 'CHAOS_SCRIPT',
+            'id': 6,
+            'name': 'script',
+            'cost': 0,
+            'value': [1, 3],
+            'duration': [0, 0],
+            'telegraph': 14,
+            'engine_sanity_max': None,
+            'director_sanity_max': 100,
+            'ordinary_food': False,
+            'persistent': False,
+            'rule': 'none',
+            'cosmetic_cost': 0}}
 NON_EFFECT_SPENDERS = {'curio': (1, 1), 'haunt': (2, 2)}
 EVENTS = frozenset(('eat',
  'read',

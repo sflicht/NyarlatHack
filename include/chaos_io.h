@@ -6,6 +6,7 @@ struct chaos_io { int dir, events, journal, busy, failed; };
 struct chaos_context { long turn; int sanity, insight, eligible;
     int hp, hp_max, power, power_max; /* player-known status-line values */
     int ready;     /* bit n: expectation n could start now */
+    int script;    /* the act whose checked script is waiting to be taken up */
     int doorless;  /* this level has no doors for a door rule to act on */
 };
 typedef int (*chaos_telegraph_fn)(void *, int, int);

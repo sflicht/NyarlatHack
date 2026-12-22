@@ -576,7 +576,7 @@ function understudy(waiting) {
     } else if (seen) says.append(' '+seen+' so far.');
     line('span',left+(left===1?' step':' steps'),'steps');
     line('small',holds+'Prove it right and it learns '+PARTS[part-1][0]+'.');
-  } else if (holds) line('small',holds+(has.length<habits ? '' : level ? 'It is waiting until you are worth being, at level '+level+'.' : 'That is enough.'));
+  } else if (holds) line('small',holds+(has.length<habits ? '' : level ? 'It is waiting until you are worth being, at level '+level+'.' : 'That is enough. It is choosing its moment.'));
   if (unforeseen) line('span','Unforeseen ×'+unforeseen,'unforeseen').title='When you are close to death with an enemy beside you, time stops for four turns.';
   band.hidden=!band.childNodes.length;
 }

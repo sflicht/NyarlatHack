@@ -1,0 +1,140 @@
+{
+  "1": [
+    {
+      "seek": ["hand", "blow", "stride"], "comes": "door", "manner": "duel",
+      "says": {
+        "call": "I have been practising your name.",
+        "enter": "Is this how you stand?",
+        "right": "You make this easy.",
+        "wrong": "That was not in my notes.",
+        "beaten": "I moved too early. You never do.",
+        "wins": "Nobody will notice."
+      }
+    },
+    {
+      "seek": ["breath", "stride", "voice"], "comes": "rest", "manner": "stalk",
+      "says": {
+        "call": "You were so still. I thought you were me.",
+        "enter": "Go on. I will do what you do.",
+        "right": "I knew you would.",
+        "wrong": "Why are you still moving?",
+        "beaten": "I stood where you stood. What did I miss?",
+        "wins": "Now you can rest."
+      }
+    },
+    {
+      "seek": ["blow", "hand", "stride"], "comes": "kill", "manner": "duel",
+      "says": {
+        "call": "Show me that again.",
+        "enter": "You drop your shoulder before you strike.",
+        "right": "Always the same.",
+        "wrong": "You did it differently. Why?",
+        "beaten": "It looked easier when you did it.",
+        "wins": "It is easy, after all."
+      }
+    },
+    {
+      "seek": ["stride", "retreat", "hand"], "comes": "arrive", "manner": "ambush",
+      "says": {
+        "call": "I took the stairs the way you do.",
+        "enter": "You are late. I have been you all morning.",
+        "right": "Back you come.",
+        "wrong": "You were supposed to turn around.",
+        "beaten": "You go first, then. For now.",
+        "wins": "I know the way from here."
+      }
+    }
+  ],
+  "2": [
+    {
+      "seek": ["voice", "breath", "blow"], "comes": "speak", "manner": "chorus",
+      "says": {
+        "call": "Say it again. We nearly have it.",
+        "enter": "Which of us began this?",
+        "right": "We did it with you.",
+        "wrong": "Nobody told us about that.",
+        "beaten": "One of us was enough, then.",
+        "wins": "There. Only one voice."
+      }
+    },
+    {
+      "seek": ["stride", "blow", "retreat"], "comes": "kill", "manner": "stalk",
+      "says": {
+        "call": "I counted the ones you left behind.",
+        "enter": "Do not mind me. Finish what you were doing.",
+        "right": "There it is.",
+        "wrong": "You are doing that on purpose.",
+        "beaten": "You let me watch too long.",
+        "wins": "I watched long enough."
+      }
+    },
+    {
+      "seek": ["hand", "breath", "voice"], "comes": "door", "manner": "ambush",
+      "says": {
+        "call": "Do not open the next one.",
+        "enter": "I did ask.",
+        "right": "You could not help it.",
+        "wrong": "That is not like you.",
+        "beaten": "Shut the door behind me.",
+        "wins": "I will let myself in."
+      }
+    },
+    {
+      "seek": ["breath", "hand", "stride"], "comes": "rest", "manner": "duel",
+      "says": {
+        "call": "Take your time. I took it from you.",
+        "enter": "You look tired. I do not.",
+        "right": "Of course you did.",
+        "wrong": "When do you sleep?",
+        "beaten": "Rest, then. You have earned it.",
+        "wins": "Lie down. I have the rest of it."
+      }
+    }
+  ],
+  "3": [
+    {
+      "seek": ["stride", "voice", "hand", "breath"], "comes": "arrive", "manner": "chorus",
+      "says": {
+        "call": "They will ask which of you is real. Let me answer.",
+        "enter": "We have both come a long way to be here.",
+        "right": "As we always do.",
+        "wrong": "That was you. That was only you.",
+        "beaten": "Then who was I, all this time?",
+        "wins": "I remember everything you did. I was there."
+      }
+    },
+    {
+      "seek": ["blow", "breath", "hand", "stride"], "comes": "kill", "manner": "duel",
+      "says": {
+        "call": "Put it down. I can carry it now.",
+        "enter": "I know what you do when you are afraid.",
+        "right": "We have never surprised each other.",
+        "wrong": "I felt that. It was not mine.",
+        "beaten": "Keep it, then. It was a good face.",
+        "wins": "It fits. It always fitted."
+      }
+    },
+    {
+      "seek": ["voice", "stride", "blow", "breath"], "comes": "speak", "manner": "stalk",
+      "says": {
+        "call": "I can finish your sentences.",
+        "enter": "After you. It was always after you.",
+        "right": "Word for word.",
+        "wrong": "I have no line for that.",
+        "beaten": "I had so much more of you to say.",
+        "wins": "Hush. I will tell them."
+      }
+    },
+    {
+      "seek": ["breath", "hand", "blow", "retreat"], "comes": "rest", "manner": "ambush",
+      "says": {
+        "call": "Do not get up.",
+        "enter": "I only wanted to sit where you sit.",
+        "right": "There we are.",
+        "wrong": "You never used to do that.",
+        "beaten": "You were never going to hold still.",
+        "wins": "Comfortable, at last."
+      }
+    }
+  ]
+}

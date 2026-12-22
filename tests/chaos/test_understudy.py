@@ -89,6 +89,31 @@ class Director(unittest.TestCase):
         self.habits(1, 1, 6, 0, 0, 0)
         self.assertEqual(self.asks(), ("expectation", 2))
 
+    def test_the_script_comes_first_and_names_what_to_seek(self):
+        self.habits(9, 9, 9, 9, 9, 0)
+        self.backend.scripts[1] = ["voice", "retreat", "hand"]
+        self.assertEqual(self.asks(), ("script", 1))
+        self.emit("understudy", "script:1:2:1:0badcafe")
+        self.assertEqual(self.asks(), ("expectation", 5))
+        self.emit("expectation", "voice:expects:1")
+        self.emit("expectation", "voice:wrong:1")
+        self.habits(9, 9, 9, 9, 9, 0)
+        self.assertEqual(self.asks(), ("expectation", 1))  # nobody has gone back up
+        self.emit("expectation", "hand:expects:1")
+        self.emit("expectation", "hand:right:1")
+        self.habits(9, 9, 9, 9, 9, 0, known=1)
+        self.assertEqual(self.asks(), ("expectation", 3))  # then its own judgement
+        self.emit("understudy", "beaten:0")
+        self.habits(9, 9, 9, 9, 9, 0)
+        self.assertEqual(self.asks(), ("expectation", 5))  # act two, no script yet
+        self.backend.scripts[2] = ["breath", "hand"]
+        self.assertEqual(self.asks(), ("script", 2))
+        refused = dict(id=2, status="rejected", mutation="script", value=2, duration=0)
+        refused.update(telegraph=14, at=1, cost=0, cosmetic_cost=0, expires=0)
+        self.snapshot["last_id"] = 2
+        self.emit("ack", "ineligible", **refused)
+        self.assertIsNone(self.asks())  # and never twice in one breath
+
     def test_restored_director_agrees(self):
         self.habits(1, 0, 6, 0, 0, 0)
         self.emit("expectation", "blow:expects:4")
