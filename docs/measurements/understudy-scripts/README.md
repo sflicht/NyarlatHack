@@ -12,6 +12,7 @@ receipt and ledger row.
 | Run | Requests | Valid | Seconds, median (range) | Prompt |
 | --- | ---: | ---: | ---: | --- |
 | [`run-1`](run-1) | 9 | 9 | 197 (142 to 327) | [Moments](moments.json), with a curio's literary layer |
+| [`run-2`](run-2) | 8 | 7 | 238 (173 to 357) | [Moments](moments-2.json), in its own voice |
 
 An act is written hundreds of turns before it is played, so minutes are fine.
 If an answer isn't back in 480 seconds, a hand-written act takes its place.
@@ -36,6 +37,28 @@ curios use, and the voice wandered off into it: "Yes. The flat of it matches."
 
 So the Understudy no longer gets a borrowed style, may not invent objects, and
 is told to say what a person would say aloud.
+
+## Run 2
+
+No line began with "Yes" or "No" and nothing talked of edges. For a Wizard who
+had left a kitten behind:
+
+> You left the kitten. I sat with it a while.
+> You never came back. It stopped listening for you.
+> It was not afraid of me. Remember that.
+
+A Samurai who had left a dog, meeting it on a new floor:
+
+> You came down without it. I came after.
+
+In the third act it does believe it is the real one. "The staff is mine. You
+have had it long enough." "You can stop now. I will answer if they call."
+
+The eighth request was cut off in flight by a time limit in the tool that ran
+the pilot. It is counted as an attempt and was not sent again. For the same
+reason this run has no ledger copy, but every receipt is there.
+
+This prompt is the one that ships.
 
 ## What this does not show
 

@@ -1,0 +1,57 @@
+{"turn": 1, "event": "witnessed", "detail": "began:Valkyrie:human", "hp": 16, "hp_max": 16}
+{"turn": 1, "event": "witnessed", "detail": "reached:1:The Dungeons of Doom", "hp": 16, "hp_max": 16}
+{"turn": 41, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 16, "hp_max": 16}
+{"turn": 49, "event": "expectation", "detail": "stride:expects:2", "hp": 16, "hp_max": 16}
+{"turn": 50, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 16, "hp_max": 16}
+{"turn": 81, "event": "expectation", "detail": "stride:right:1", "hp": 16, "hp_max": 16}
+{"turn": 94, "event": "witnessed", "detail": "stood:grave", "hp": 16, "hp_max": 16}
+{"turn": 101, "event": "understudy", "detail": "glimpsed:1", "hp": 16, "hp_max": 16}
+{"turn": 121, "event": "expectation", "detail": "hand:expects:2", "hp": 16, "hp_max": 16}
+{"turn": 150, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 14, "hp_max": 16}
+{"turn": 156, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 14, "hp_max": 16}
+{"turn": 248, "event": "expectation", "detail": "hand:wrong:1", "hp": 16, "hp_max": 16}
+{"turn": 289, "event": "understudy", "detail": "script:1:2:0:a9b57d5f:killed a jackal with a spear on the first floor", "hp": 16, "hp_max": 16}
+{"turn": 301, "event": "expectation", "detail": "blow:expects:2", "hp": 16, "hp_max": 16}
+{"turn": 737, "event": "witnessed", "detail": "ate:food ration", "hp": 16, "hp_max": 16}
+{"turn": 868, "event": "witnessed", "detail": "killed:newt:spear", "hp": 16, "hp_max": 16}
+{"turn": 889, "event": "witnessed", "detail": "killed:fox:spear", "hp": 16, "hp_max": 16}
+{"turn": 889, "event": "expectation", "detail": "blow:right:2", "hp": 16, "hp_max": 16}
+{"turn": 904, "event": "understudy", "detail": "glimpsed:2", "hp": 16, "hp_max": 16}
+{"turn": 919, "event": "witnessed", "detail": "killed:sewer rat:spear", "hp": 16, "hp_max": 16}
+{"turn": 931, "event": "witnessed", "detail": "killed:newt:spear", "hp": 16, "hp_max": 16}
+{"turn": 931, "event": "understudy", "detail": "called:2", "hp": 16, "hp_max": 16}
+{"turn": 943, "event": "understudy", "detail": "entered:2", "hp": 16, "hp_max": 16}
+{"turn": 947, "event": "understudy", "detail": "beaten:1", "hp": 16, "hp_max": 16}
+{"turn": 961, "event": "understudy", "detail": "script:2:3:1:0f595236:stood on a grave on the first floor", "hp": 25, "hp_max": 25}
+{"turn": 969, "event": "expectation", "detail": "breath:expects:10", "hp": 25, "hp_max": 25}
+{"turn": 969, "event": "witnessed", "detail": "reached:2:The Dungeons of Doom", "hp": 25, "hp_max": 25}
+{"turn": 969, "event": "witnessed", "detail": "left:little dog", "hp": 25, "hp_max": 25}
+{"turn": 972, "event": "witnessed", "detail": "killed:sewer rat:spear", "hp": 25, "hp_max": 25}
+{"turn": 973, "event": "telegraph", "detail": "night_market", "hp": 25, "hp_max": 25}
+{"turn": 973, "event": "apply", "detail": "market:declined", "hp": 25, "hp_max": 25}
+{"turn": 979, "event": "witnessed", "detail": "killed:coyote:spear", "hp": 22, "hp_max": 25}
+{"turn": 980, "event": "witnessed", "detail": "killed:coyote:spear", "hp": 22, "hp_max": 25}
+{"turn": 1296, "event": "witnessed", "detail": "killed:giant rat:spear", "hp": 31, "hp_max": 31}
+{"turn": 1307, "event": "expectation", "detail": "breath:right:2", "hp": 31, "hp_max": 31}
+{"turn": 1318, "event": "witnessed", "detail": "stood:altar", "hp": 31, "hp_max": 31}
+{"turn": 1327, "event": "understudy", "detail": "glimpsed:2", "hp": 31, "hp_max": 31}
+{"turn": 1345, "event": "expectation", "detail": "blow:expects:2", "hp": 31, "hp_max": 31}
+{"turn": 1366, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 31, "hp_max": 31}
+{"turn": 1375, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 31, "hp_max": 31}
+{"turn": 1375, "event": "expectation", "detail": "blow:right:3", "hp": 31, "hp_max": 31}
+{"turn": 1395, "event": "understudy", "detail": "glimpsed:3", "hp": 31, "hp_max": 31}
+{"turn": 1461, "event": "witnessed", "detail": "killed:gecko:spear", "hp": 31, "hp_max": 31}
+{"turn": 1514, "event": "witnessed", "detail": "went:hungry", "hp": 31, "hp_max": 31}
+{"turn": 1520, "event": "witnessed", "detail": "stood:general store", "hp": 31, "hp_max": 31}
+{"turn": 1594, "event": "witnessed", "detail": "went:weak with hunger", "hp": 31, "hp_max": 31}
+{"turn": 1601, "event": "understudy", "detail": "called:3", "hp": 31, "hp_max": 31}
+{"turn": 1613, "event": "understudy", "detail": "entered:3", "hp": 31, "hp_max": 31}
+{"turn": 1639, "event": "witnessed", "detail": "bled", "hp": 5, "hp_max": 31}
+{"turn": 1639, "event": "understudy", "detail": "unforeseen:1", "hp": 5, "hp_max": 31}
+{"turn": 1639, "event": "understudy", "detail": "beaten:1", "hp": 5, "hp_max": 31}
+{"turn": 1657, "event": "understudy", "detail": "script:3:3:3:899c37cc:nearly died on the second floor", "hp": 14, "hp_max": 38}
+{"turn": 1669, "event": "expectation", "detail": "breath:expects:10", "hp": 16, "hp_max": 38}
+{"turn": 1679, "event": "expectation", "detail": "breath:right:2", "hp": 17, "hp_max": 38}
+{"turn": 1694, "event": "understudy", "detail": "glimpsed:2", "hp": 19, "hp_max": 38}
+{"turn": 1717, "event": "expectation", "detail": "blow:expects:2", "hp": 22, "hp_max": 38}
+{"turn": 1809, "event": "witnessed", "detail": "killed:jackal:spear", "hp": 29, "hp_max": 38}

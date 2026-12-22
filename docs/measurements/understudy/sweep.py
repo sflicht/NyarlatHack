@@ -41,7 +41,10 @@ def one(job):
     quit_game = Game.quit
     if not getattr(Game, "settles", False):
 
-        def settled(game):  # a message can be waiting when the script gives up
+        def settled(game):  # a message or a stall can be waiting when it gives up
+            for _ in range(3):
+                if b"[yn]" not in game.more(game.send("\x1b")):
+                    break
             game.more(game.send("\x1b"))
             return quit_game(game)
 
