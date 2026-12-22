@@ -27,14 +27,14 @@ a fresh game with no director, only the script files and the recorded whispers,
 each published ahead for its own safe point.
 
 ```text
-seed 1 Samurai: same, 356 events, turn 1000, 8 whispers, 7 expectation and 7 understudy events
-seed 2 Priest: same, 202 events, turn 1000, 5 whispers, 5 expectation and 2 understudy events
-seed 3 Barbarian: same, 193 events, turn 1008, 6 whispers, 5 expectation and 7 understudy events
-seed 4 Valkyrie: same, 258 events, turn 1000, 8 whispers, 10 expectation and 9 understudy events
-seed 5 Samurai: same, 151 events, turn 1001, 5 whispers, 5 expectation and 2 understudy events
-seed 6 Priest: same, 241 events, turn 1000, 7 whispers, 7 expectation and 10 understudy events
-seed 7 Barbarian: same, 241 events, turn 1002, 8 whispers, 7 expectation and 9 understudy events
-seed 8 Valkyrie: same, 267 events, turn 1000, 8 whispers, 8 expectation and 9 understudy events
+seed 1 Samurai: same, 232 events, turn 1000, 7 whispers, 6 expectation and 9 understudy events
+seed 2 Priest: same, 85 events, turn 356, 4 whispers, 3 expectation and 2 understudy events
+seed 3 Barbarian: same, 194 events, turn 1008, 6 whispers, 5 expectation and 7 understudy events
+seed 4 Valkyrie: same, 241 events, turn 1010, 8 whispers, 7 expectation and 7 understudy events
+seed 5 Samurai: same, 139 events, turn 1000, 4 whispers, 3 expectation and 2 understudy events
+seed 6 Priest: same, 227 events, turn 1011, 7 whispers, 8 expectation and 3 understudy events
+seed 7 Barbarian: same, 299 events, turn 1002, 9 whispers, 10 expectation and 9 understudy events
+seed 8 Valkyrie: same, 228 events, turn 1011, 7 whispers, 8 expectation and 8 understudy events
 ```
 
 Refused requests are left out of the comparison, with the request counter they
