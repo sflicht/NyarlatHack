@@ -1,0 +1,3 @@
+generate was killed at ~600s by the operator tool timeout (not by pilot.py) while sam-21-act3 was in flight.
+sam-21-act3: ledger attempt 53f7804f2dd843ab8e650c6c152c4cb3, run_id understudy-202612220130-5, status reserved, no response recorded. Not retried.
+ledger.jsonl was not written because pilot.py writes it at the end of generate.

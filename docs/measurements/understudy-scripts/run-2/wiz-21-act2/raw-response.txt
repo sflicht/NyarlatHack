@@ -1,0 +1,1 @@
+{"about":4,"seek":["hand","stride"],"comes":"at_once","manner":"duel","says":{"call":"You left the kitten. I sat with it a while.","enter":"You never came back. It stopped listening for you.","right":"I knew that. So would the kitten.","wrong":"You would not do that near it.","beaten":"It was not afraid of me. Remember that.","wins":"It will follow me and sleep at my feet."}}

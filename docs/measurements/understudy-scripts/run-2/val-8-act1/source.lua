@@ -1,0 +1,1 @@
+{"about":4,"comes":"rest","manner":"ambush","says":{"beaten":"The place is yours. I was only waiting.","call":"You stood so still. I thought you were tired.","enter":"I kept your place at the fountain.","right":"I knew you from standing there.","wins":"I will stand there now. No one will notice.","wrong":"I was still thinking of the water."},"seek":["breath","stride"]}

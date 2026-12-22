@@ -1,0 +1,7 @@
+wiz-21-act1 ready 172.546
+pri-22-act1 ready 233.38
+sam-21-act2 ready 237.946
+val-8-act1 ready 356.542
+wiz-21-act2 ready 259.682
+val-22-act3 ready 240.797
+wiz-21-act3 ready 222.335

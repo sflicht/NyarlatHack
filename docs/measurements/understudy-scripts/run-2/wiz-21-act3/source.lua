@@ -1,0 +1,1 @@
+{"about":8,"comes":"kill","manner":"ambush","says":{"beaten":"Then it was you who struck. I will not argue.","call":"You killed the jackal. I have been you since then.","enter":"The staff is mine. You have had it long enough.","right":"I would have done that.","wins":"You can stop now. I will answer if they call.","wrong":"I lost you there."},"seek":["hand","stride"]}

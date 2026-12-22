@@ -1,0 +1,1 @@
+{"about":2,"comes":"rest","manner":"ambush","says":{"beaten":"You can have the grave back.","call":"You stood on the grave. I stayed after you left.","enter":"I put my feet where yours were.","right":"That was in you even then.","wins":"Lie there. I will do the standing.","wrong":"I mixed up what you did there."},"seek":["hand","stride"]}
