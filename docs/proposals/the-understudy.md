@@ -105,7 +105,15 @@ often each part happens.
 
 ## What could follow
 
-1. **It keeps other company.** It takes kills. It could also turn up in a shop,
+1. **It predicts something particular.** In the
+   [live games](../measurements/understudy-scripts/README.md#two-whole-games) the
+   acts were about a kitten and a dog, and the predictions were still counters:
+   "You will turn back on your own path 4 times." It could say "You will drink
+   from that fountain", "You will go down before you have healed" or "You won't
+   go back for the kitten". The model would pick from what is in front of the
+   hero, and the engine would judge it from what it already watches. Being right
+   or wrong would count as now.
+2. **It keeps other company.** It takes kills. It could also turn up in a shop,
    by a pet or in the market queue. A model could write what it says there.
-2. **The hound and the curios see as much as it does.** Their prompts still get
+3. **The hound and the curios see as much as it does.** Their prompts still get
    only counts.
