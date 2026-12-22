@@ -33,7 +33,7 @@ SCRIPT = dict(
 
 
 # What the pack makes of this opening: its last kill was a fox.
-FROM_THE_PACK = "The fox never knew what you were. I told it, afterwards."
+FROM_THE_PACK = "I have been thinking about the fox. Have you?"
 
 
 def seen(*rows):

@@ -38,7 +38,16 @@ and 1,024 submissions by default. It picks which habit
 [the Understudy](../docs/proposals/the-understudy.md) expects next, from public
 tallies the engine sends when it is open to one. That is free. It waits at
 least 150 turns and two level entries between admitted markets and rules, and
-while the Understudy plays it keeps its last two points for a market. A restored M1 run keeps its
+while the Understudy plays it keeps its last two points for a market.
+
+[`understudy.py`](understudy.py) writes a script for each of the Understudy's
+three acts: what the act is about, which habits to go after, when to come, how
+to play it and six lines of speech. [`witness.py`](witness.py) puts what the
+hero did in plain words for it. With `--author-provider xai` or `xai-oauth`, a
+model writes each act in one request, with no retry. A refused or late answer,
+or no model, takes a hand-written act from
+[`packs/understudy.json`](packs/understudy.json) and fills in the deed. The
+model never sees the hero's name. A restored M1 run keeps its
 original policy. Replay follows the entire recorded schedule unless capped.
 
 Native state version 5 emits ordinary events v3 and optional observations v4.

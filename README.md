@@ -89,6 +89,12 @@ you. It waits a while for a hero worth being: level 3, then 5, then 8. It
 calls your name before it comes, and it won't take you badly hurt. Resting
 buys time, but resting is a habit too.
 
+Each visit is about something you really did: the kitten you left behind, the
+jackal that nearly killed you. That decides when it steps out, how it plays the
+scene and what it says in your voice. If you
+[connect a model](docs/playtest-kit.md), the model writes the act from what it
+saw. Without one, it chooses from hand-written acts.
+
 ### Everything else
 
 The first omen is harmless. When the echo hound appears, keep it in

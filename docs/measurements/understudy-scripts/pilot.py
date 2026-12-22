@@ -116,7 +116,7 @@ def generate(args):
             i,
             dict(moment=moment["name"]),
             layer,
-            understudy.instructions_for(layer),
+            understudy.instructions(),
             moment["prompt"],
         )
         receipt = lane.author(

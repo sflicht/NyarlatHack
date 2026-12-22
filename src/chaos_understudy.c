@@ -397,7 +397,7 @@ static struct monst *dress(int x, int y, int peaceful)
 {
     struct monst *m;
     struct obj *copy;
-    int share = 35 + 25 * S->act + (knows(CHAOS_BREATH) ? 15 : 0);
+    int share = 45 + 20 * S->act + (knows(CHAOS_BREATH) ? 15 : 0);
     /* Being beside the hero from the start costs it some of its strength. */
     if (!peaceful && act_now() && S->script.manner == CHAOS_AMBUSH) share = share * 3 / 4;
     m = makemon(&mons[u.umonster], x, y,
@@ -405,7 +405,7 @@ static struct monst *dress(int x, int y, int peaceful)
     if (!m) return 0;
     m->female = flags.female;
     m->m_lev = max(u.ulevel - 2 + S->act, 1);
-    m->mhpmax = max(u.uhpmax * share / 100, 8);
+    m->mhpmax = max(u.uhpmax * share / 100, 10);
     m->mhp = S->hp > 0 && S->hp < m->mhpmax ? S->hp : m->mhpmax;
     if (!peaceful) {
         m->mspeed = m->permspeed = !knows(CHAOS_STRIDE) ? MSLOW : S->act == 2 ? MFAST : 0;
@@ -657,7 +657,8 @@ void chaos_understudy_event(const char *name, const char *detail)
     else if (!strcmp(name, "level_leave") && live()) left_level();
     else if (!strcmp(name, "death") && !chaos_shadow_active()) {
         struct monst *m = double_now();
-        int won = m && S->scene == CHAOS_ONSTAGE; /* whatever struck the blow */
+        /* Whatever struck the blow. */
+        int won = m && S->scene == CHAOS_ONSTAGE && !strcmp(detail, "died");
         if (won && act_now()) pline("\"%s\"", said(CHAOS_SAYS_WINS));
         /* It never waits in the bones for someone else's hero. */
         if (m) mongone(m);
@@ -761,7 +762,9 @@ void chaos_understudy_tick(void)
     if (moves - S->last_lull >= LULL && moves >= QUIET) {
         char detail[120];
         S->last_lull = moves;
-        if (live() && !S->part && S->known < chaos_understudy_need() && moves >= S->quiet
+        /* It asks for a habit to expect, and for its script until it has one. */
+        if (live() && !S->part && moves >= S->quiet
+            && (S->known < chaos_understudy_need() || !act_now())
             && S->scene != CHAOS_CALLED && S->scene != CHAOS_ONSTAGE) {
             Sprintf(detail, "hand=%d stride=%d blow=%d breath=%d voice=%d retreat=%d known=%d",
                     S->deeds[0], S->deeds[1], S->deeds[2], S->deeds[3], S->deeds[4],

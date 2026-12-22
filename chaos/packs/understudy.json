@@ -1,6 +1,30 @@
 {
   "1": [
     {
+      "about": ["killed", "murdered"], "seek": ["breath", "stride", "blow"],
+      "comes": "rest", "manner": "stalk",
+      "says": {
+        "call": "I have been thinking about the {it}. Have you?",
+        "enter": "I keep going over it. Like this.",
+        "right": "That is how it went with the {it}.",
+        "wrong": "You did not do that part before.",
+        "beaten": "It is different from this side.",
+        "wins": "I will think about you, too."
+      }
+    },
+    {
+      "about": ["killed", "murdered"], "seek": ["stride", "hand", "voice"],
+      "comes": "arrive", "manner": "ambush",
+      "says": {
+        "call": "The {it} had someone waiting for it. I went to tell them.",
+        "enter": "They asked what you looked like. I showed them.",
+        "right": "I told them you would do that.",
+        "wrong": "That is not what I told them.",
+        "beaten": "They will never believe me now.",
+        "wins": "I will tell them it is settled."
+      }
+    },
+    {
       "about": ["prayed"], "seek": ["voice", "breath", "hand"],
       "comes": "speak", "manner": "duel",
       "says": {
@@ -146,6 +170,18 @@
     }
   ],
   "2": [
+    {
+      "about": ["killed", "murdered"], "seek": ["hand", "breath", "stride"],
+      "comes": "door", "manner": "ambush",
+      "says": {
+        "call": "I practised on {a} of my own. It took me longer than you.",
+        "enter": "I am quicker now.",
+        "right": "The {it} taught me that.",
+        "wrong": "That would not have worked on the {it}.",
+        "beaten": "Not quick enough, then.",
+        "wins": "So that is how long it takes."
+      }
+    },
     {
       "about": ["prayed"], "seek": ["voice", "breath", "stride"],
       "comes": "rest", "manner": "stalk",

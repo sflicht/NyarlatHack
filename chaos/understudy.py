@@ -119,7 +119,8 @@ def engine_file(act, script):
 
 
 def pack():
-    """Hand-written acts. One `about` a kind of deed has {it} and {how} to fill."""
+    """Hand-written acts. Those `about` a kind of deed have {it}, {a} or {how}
+    to fill: "jackal", "a jackal", "long sword"."""
     scripts = json.loads(PACK.read_text(encoding="utf-8"))
     return {act: scripts[str(act)] for act in ACTS}
 
@@ -132,6 +133,7 @@ def fill(script, note=None):
         for key, line in script["says"].items():
             if "{how}" in line and not armed:
                 return None
+            line = line.replace("{a}", witness.a(note["it"]))
             line = line.replace("{it}", note["it"]).replace("{how}", note["how"])
             script["says"][key] = line
     try:
@@ -199,11 +201,11 @@ class Story:
         )
 
 
-def instructions_for(layer):
-    return "\n".join(
-        (_PROMPTS / name).read_text(encoding="utf-8")
-        for name in ("understudy.txt", "curio/" + curio._LITERARY_FILES[layer])
-    )
+def instructions():
+    """Its own voice in every game. The first live pilot lent it a curio's
+    literary layer, and it spoke of flats, lips and edges instead of kittens
+    (docs/measurements/understudy-scripts). Records still name the layer."""
+    return (_PROMPTS / "understudy.txt").read_text(encoding="utf-8")
 
 
 def about(script, prompt):
@@ -223,7 +225,7 @@ def compose(events_dir, story, written, *, game_seed):
     ]
     history = dict(hero=story.witness.hero, now=story.witness.now, seen=seen)
     layer = curio.seeded_layer(game_seed)
-    instructions = instructions_for(layer)
+    system = instructions()
     prompt = json.dumps(
         dict(
             act=story.act,
@@ -236,11 +238,9 @@ def compose(events_dir, story, written, *, game_seed):
         sort_keys=True,
         separators=(",", ":"),
     )
-    if len((instructions + prompt).encode()) > curio.MAX_PROMPT_BYTES:
+    if len((system + prompt).encode()) > curio.MAX_PROMPT_BYTES:
         raise ValueError("combined prompt byte cap exceeded")
-    return lane.prompt_record(
-        history, game_seed, proof["event"], layer, instructions, prompt
-    )
+    return lane.prompt_record(history, game_seed, proof["event"], layer, system, prompt)
 
 
 class ActLane(lane.AuthoringLane):
