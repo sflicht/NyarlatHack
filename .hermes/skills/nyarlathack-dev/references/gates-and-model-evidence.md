@@ -25,6 +25,11 @@
   reservations before requests, including failures; check output paths first.
 - Subscription usage is not API-dollar billing; don't fabricate per-call cost.
   Stop on auth, quota or provider errors.
+- Run live request batches as a background process, never under a foreground
+  command limit: killing one loses the open requests, and they still count.
+- Before the first live request with a new setting, run the real client against a
+  stubbed `httpx.Client.send` with `XDG_DATA_HOME` in scratch, and read the
+  setting in the outgoing body. Hermes adapters drop unknown arguments silently.
 - Propagate the director deadline into requests; use an outer process timeout when
   the bound must include name resolution.
 

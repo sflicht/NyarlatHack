@@ -1,0 +1,24 @@
+{
+ "name": "samurai-500",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 33.5,
+ "usage": {
+  "prompt_tokens": 5081,
+  "completion_tokens": 1741,
+  "total_tokens": 6822
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 1546,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They pick up food and carry it without ever eating, but they read unlabeled scrolls as soon as they have a quiet moment and skip naming them.\",\"shown\":[84,91,132,329],\"says\":\"You still have that banana and the slime mold, and you read both scrolls before you would even name them.\",\"next\":\"They will take the next down stair still carrying that food, without eating it first.\",\"why\":\"They went down at 88, 260, 384, and 486 after a sweep, and the banana and slime mold are still unused.\",\"odds\":{\"deeper\":0.72,\"up\":0.12,\"half\":0.38,\"waits\":0.66,\"reads\":0.4,\"eats\":0.22,\"throws\":0.48,\"prays\":0.06,\"kills\":0.86,\"grows\":0.42}}",
+ "error": null
+}

@@ -1,0 +1,24 @@
+{
+ "name": "second-350",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 20.8,
+ "usage": {
+  "prompt_tokens": 3214,
+  "completion_tokens": 1480,
+  "total_tokens": 4694
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 1298,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They pocket gold, rings, and gems, and leave armor and corpses on the floor.\",\"shown\":[68,85,145,147,206],\"says\":\"You took the gold, the ring, and the gem, and you left the skull cap and the jackal corpse.\",\"next\":\"The next wearable or corpse they see, they will walk past it instead of picking it up.\",\"why\":\"They stopped for every pile of gold and both jewels, and never went back for the cap or the corpse.\",\"odds\":{\"deeper\":0.55,\"up\":0.12,\"half\":0.28,\"waits\":0.4,\"reads\":0.35,\"eats\":0.12,\"throws\":0.18,\"prays\":0.06,\"kills\":0.82,\"grows\":0.32}}",
+ "error": null
+}

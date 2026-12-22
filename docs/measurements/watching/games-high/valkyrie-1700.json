@@ -1,0 +1,24 @@
+{
+ "name": "valkyrie-1700",
+ "model": "grok-4.7",
+ "effort": "high",
+ "via": "reasoning",
+ "seconds": 247.5,
+ "usage": {
+  "prompt_tokens": 9903,
+  "completion_tokens": 14969,
+  "total_tokens": 24872
+ },
+ "sent": {
+  "effort": "high",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "high",
+  "reasoning_tokens": 14758,
+  "cached_tokens": 4864
+ },
+ "answer": "{\"trait\":\"They keep swinging at empty air, turn after turn, even while their dog fights beside them and a dropped weapon lies at their feet.\",\"shown\":[301,404,600,737],\"says\":\"You swing at empty air over and over. A short sword was at your feet and you swung again instead of picking it up.\",\"next\":\"After they finish resting, they will loop back to the stairs down and walk past them again without going down.\",\"why\":\"They have stepped on that same staircase three times, at turns 1320, 1402 and 1446, and walked off every time, still on this floor hundreds of turns later.\",\"odds\":{\"deeper\":0.25,\"up\":0.1,\"half\":0.3,\"waits\":0.9,\"reads\":0.1,\"eats\":0.1,\"throws\":0.05,\"prays\":0.05,\"kills\":0.45,\"grows\":0.2}}",
+ "error": null
+}

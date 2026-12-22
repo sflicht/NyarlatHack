@@ -1,0 +1,24 @@
+{
+ "name": "second-650",
+ "model": "grok-4.7",
+ "effort": "high",
+ "via": "reasoning",
+ "seconds": 56.8,
+ "usage": {
+  "prompt_tokens": 3706,
+  "completion_tokens": 3625,
+  "total_tokens": 7331
+ },
+ "sent": {
+  "effort": "high",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "high",
+  "reasoning_tokens": 3401,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They take every coin and small valuable, and walk past weapons, armor, and corpses without picking them up.\",\"shown\":[68,145,206,429,565],\"says\":\"You walked past the skull cap and the church blade, but you stopped for every pile of gold, the ring, and the gem.\",\"next\":\"The next weapon or armor on the floor, they will leave it and keep walking, likely before they take the stairs.\",\"why\":\"At 68 they saw a skull cap and left; at 206 a corpse and left; at 429 a church blade and left. They still took gold at 85, 97, 434, and 565, plus the ring and gem.\",\"odds\":{\"deeper\":0.45,\"up\":0.08,\"half\":0.2,\"waits\":0.05,\"reads\":0.35,\"eats\":0.05,\"throws\":0.05,\"prays\":0.04,\"kills\":0.28,\"grows\":0.22}}",
+ "error": null
+}

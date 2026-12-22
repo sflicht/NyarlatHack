@@ -1,0 +1,24 @@
+{
+ "name": "valkyrie-2300",
+ "model": "grok-4.7",
+ "effort": "high",
+ "via": "reasoning",
+ "seconds": 164.2,
+ "usage": {
+  "prompt_tokens": 10441,
+  "completion_tokens": 8655,
+  "total_tokens": 19096
+ },
+ "sent": {
+  "effort": "high",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "high",
+  "reasoning_tokens": 8376,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They keep swinging at empty air and standing still for long counts, on purpose, and they do not stop when a copy starts learning those habits or when a jackal is already biting them.\",\"shown\":[601,905,1719,1786,2181],\"says\":\"You swing at nothing for ages, and you stand still for ages. You waited while the jackal bit you. The one with your face is copying both.\",\"next\":\"On this floor, before any stairs, they will swing at empty air again or stand and wait for ten turns or more.\",\"why\":\"The record ends on another empty swing, the same action as the long run of air-swings and the later ones at 1033 and 1639. After the copy learned the blow and the patience, they still stood through counts of 15 and 20, and from 1786 to 1806 they kept waiting while a jackal bit them. Earlier jackals they killed at once.\",\"odds\":{\"deeper\":0.32,\"up\":0.1,\"half\":0.3,\"waits\":0.91,\"reads\":0.14,\"eats\":0.2,\"throws\":0.07,\"prays\":0.16,\"kills\":0.78,\"grows\":0.22}}",
+ "error": null
+}

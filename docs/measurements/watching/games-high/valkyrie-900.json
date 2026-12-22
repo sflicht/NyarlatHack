@@ -1,0 +1,24 @@
+{
+ "name": "valkyrie-900",
+ "model": "grok-4.7",
+ "effort": "high",
+ "via": "reasoning",
+ "seconds": 251.0,
+ "usage": {
+  "prompt_tokens": 3516,
+  "completion_tokens": 15744,
+  "total_tokens": 19260
+ },
+ "sent": {
+  "effort": "high",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "high",
+  "reasoning_tokens": 15511,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\": \"They will stand still and swing at empty air for hundreds of turns, and after they stop to eat they go straight back to swinging. Most players would walk on.\", \"shown\": [296, 404, 601, 744], \"says\": \"You swung at nothing for hundreds of turns. You ate when you got hungry, then you went back to swinging at nothing.\", \"next\": \"On the next empty stretch they will walk instead of swinging at air again, within a few dozen turns.\", \"why\": \"They stopped the long swing at turn 781 and since then only walked, fought, took gold, and opened a door. They were still walking at turn 900.\", \"odds\": {\"deeper\": 0.2, \"up\": 0.02, \"half\": 0.1, \"waits\": 0.15, \"reads\": 0.05, \"eats\": 0.04, \"throws\": 0.03, \"prays\": 0.02, \"kills\": 0.4, \"grows\": 0.1}}",
+ "error": null
+}

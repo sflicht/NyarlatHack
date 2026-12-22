@@ -1,0 +1,24 @@
+{
+ "name": "samurai-950",
+ "model": "grok-4.7",
+ "effort": "high",
+ "via": "reasoning",
+ "seconds": 233.6,
+ "usage": {
+  "prompt_tokens": 9709,
+  "completion_tokens": 15985,
+  "total_tokens": 25694
+ },
+ "sent": {
+  "effort": "high",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "high",
+  "reasoning_tokens": 15731,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They use magic consumables blind but will not eat. They read both scrolls and drank all three potions without knowing them, yet carried food the whole game and prayed when hunger made them weak.\",\"shown\":[84,709,788,938],\"says\":\"You read both scrolls and drank all three potions blind, even the one that burned you. But you never ate that banana, and you prayed when you got weak.\",\"next\":\"When the game next says they are hungry, they will not eat; they will keep walking and take the stairs down again.\",\"why\":\"At turn 709 they were hungry with a banana, a slime mold and later an egg in hand and just kept walking. At 788 they were weak and prayed instead of eating, and the prayer filled them. They have never eaten anything, so the next hunger message gets the same walk-on.\",\"odds\":{\"deeper\":0.5,\"up\":0.25,\"half\":0.85,\"waits\":0.65,\"reads\":0.3,\"eats\":0.2,\"throws\":0.15,\"prays\":0.2,\"kills\":0.75,\"grows\":0.45}}",
+ "error": null
+}

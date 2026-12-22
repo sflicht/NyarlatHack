@@ -164,6 +164,7 @@ def build_backend(config, *, ledger, run_id, client_factory=None):
         surface=SURFACE,
         timeout=DEADLINE_S,
         client_factory=client_factory,
+        effort="low",
     )
 
 

@@ -86,7 +86,8 @@ got and did is in [`live`](live).
 - **The weak lines are the ones for being wrong.** "I was off by a little." "I
   had the little one wrong." They have to fit any habit, so they say little.
 - **The model is slow.** An act took 162 to 211 seconds. These heroes stood
-  still for it. A person plays far slower and wouldn't notice.
+  still for it. That was us: we never asked for less thinking. At low effort the
+  same four take [39 to 73 seconds](../watching/README.md).
 
 Nine requests went out: four for acts, three for the hound and two for curios.
 Three of those last five were still open when a game ended. They are in the

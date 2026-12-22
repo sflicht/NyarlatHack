@@ -1,0 +1,24 @@
+{
+ "name": "valkyrie-3000",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 24.2,
+ "usage": {
+  "prompt_tokens": 10707,
+  "completion_tokens": 1530,
+  "total_tokens": 12237
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 1333,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They leave food where it lies\u2014rations, tins, corpses\u2014and when hunger turns bad they pray to Odin instead of eating.\",\"shown\":[1514,2067,2429,2432,2848],\"says\":\"You walked past both food rations and the tins. When you were starving you had nothing, and you prayed.\",\"next\":\"Hunger comes back and they pray again rather than go pick up a ration they already passed.\",\"why\":\"They did that twice already, at 1598 and 2432, and left another ration at 2848.\",\"odds\":{\"deeper\":0.4,\"up\":0.12,\"half\":0.28,\"waits\":0.92,\"reads\":0.3,\"eats\":0.18,\"throws\":0.08,\"prays\":0.45,\"kills\":0.85,\"grows\":0.3}}",
+ "error": null
+}

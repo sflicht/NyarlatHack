@@ -1,0 +1,24 @@
+{
+ "name": "valkyrie-1700",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 29.2,
+ "usage": {
+  "prompt_tokens": 9903,
+  "completion_tokens": 1755,
+  "total_tokens": 11658
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 1568,
+  "cached_tokens": 4864
+ },
+ "answer": "{\"trait\":\"They walk onto a staircase down, look at it, and leave. They have done that every time instead of going deeper.\",\"shown\":[1320,1402,1446],\"says\":\"You have stood on those downstairs stairs three times and walked off every time.\",\"next\":\"The next time they reach that staircase, they will walk past it again instead of going down.\",\"why\":\"They left the same stairs at 1320, 1402, and 1446, and they are still on this floor waiting to heal.\",\"odds\":{\"deeper\":0.25,\"up\":0.2,\"half\":0.3,\"waits\":0.85,\"reads\":0.15,\"eats\":0.1,\"throws\":0.05,\"prays\":0.08,\"kills\":0.55,\"grows\":0.15}}",
+ "error": null
+}

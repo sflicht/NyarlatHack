@@ -1,0 +1,24 @@
+{
+ "name": "samurai-750",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 21.3,
+ "usage": {
+  "prompt_tokens": 7113,
+  "completion_tokens": 1260,
+  "total_tokens": 8373
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 1068,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They pick up food and keep carrying it, even after they get hungry, and never eat.\",\"shown\":[91,329,709,741],\"says\":\"You have been hungry since the banana and the slime mold were already in your pack, and you still picked up the egg.\",\"next\":\"Hunger will get worse and they still will not eat the banana, mold, or egg.\",\"why\":\"At turn 709 they were hungry and the next forty turns were walking, a door, a fight, and more pickups, with no eat command at all.\",\"odds\":{\"deeper\":0.72,\"up\":0.12,\"half\":0.28,\"waits\":0.62,\"reads\":0.34,\"eats\":0.22,\"throws\":0.4,\"prays\":0.05,\"kills\":0.84,\"grows\":0.58}}",
+ "error": null
+}

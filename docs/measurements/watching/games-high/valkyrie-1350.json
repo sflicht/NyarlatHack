@@ -1,0 +1,24 @@
+{
+ "name": "valkyrie-1350",
+ "model": "grok-4.7",
+ "effort": "high",
+ "via": "reasoning",
+ "seconds": 131.8,
+ "usage": {
+  "prompt_tokens": 4920,
+  "completion_tokens": 9999,
+  "total_tokens": 14919
+ },
+ "sent": {
+  "effort": "high",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "high",
+  "reasoning_tokens": 9783,
+  "cached_tokens": 3456
+ },
+ "answer": "{\"trait\":\"They keep swinging at empty air for long stretches, with nothing there to hit, and they come back to it later.\",\"shown\":[296,504,690,744,1033],\"says\":\"You keep swinging at empty air. A long stretch of it, the dog fetching and dropping things beside you, and you swung at nothing again after.\",\"next\":\"They will swing at an empty square again before taking the down stairs, still on this floor, before turn 1500.\",\"why\":\"They walked past the stairs down at T1320, and the empty swings run from T296 to T744 and return at T1033, after the copy was already banished.\",\"odds\":{\"deeper\":0.3,\"up\":0.1,\"half\":0.25,\"waits\":0.35,\"reads\":0.1,\"eats\":0.15,\"throws\":0.05,\"prays\":0.05,\"kills\":0.5,\"grows\":0.25}}",
+ "error": null
+}

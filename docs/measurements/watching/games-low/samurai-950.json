@@ -1,0 +1,24 @@
+{
+ "name": "samurai-950",
+ "model": "grok-4.7",
+ "effort": "low",
+ "via": "reasoning",
+ "seconds": 35.7,
+ "usage": {
+  "prompt_tokens": 9709,
+  "completion_tokens": 2288,
+  "total_tokens": 11997
+ },
+ "sent": {
+  "effort": "low",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "low",
+  "reasoning_tokens": 2094,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They pick up every food they see and never eat it, even when hungry or weak, and pray for a full stomach instead.\",\"shown\":[91,329,741,788,863],\"says\":\"You pocketed the banana, both molds, the egg, and the lizard, then prayed when you went weak instead of eating any of it.\",\"next\":\"Still carrying that food, they will turn back down the stairs without eating once the bees are behind them.\",\"why\":\"Hunger and weakness never made them eat, and after every scare they go right back to descending.\",\"odds\":{\"deeper\":0.62,\"up\":0.4,\"half\":0.72,\"waits\":0.8,\"reads\":0.4,\"eats\":0.22,\"throws\":0.48,\"prays\":0.12,\"kills\":0.78,\"grows\":0.35}}",
+ "error": null
+}

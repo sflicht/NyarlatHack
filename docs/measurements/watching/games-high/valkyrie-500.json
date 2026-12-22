@@ -1,0 +1,24 @@
+{
+ "name": "valkyrie-500",
+ "model": "grok-4.7",
+ "effort": "high",
+ "via": "reasoning",
+ "seconds": 117.6,
+ "usage": {
+  "prompt_tokens": 2817,
+  "completion_tokens": 7558,
+  "total_tokens": 10375
+ },
+ "sent": {
+  "effort": "high",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "high",
+  "reasoning_tokens": 7346,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They would rather swing at empty air than search or take what is in front of them. They searched a little at the start, then switched to empty swings and have not gone back.\",\"shown\":[71,296,338,397,404],\"says\":\"You keep swinging at empty air. The short sword was right there and you swung anyway.\",\"next\":\"They will attack thin air again before they pick up the short sword, within the next few turns.\",\"why\":\"T403 showed the sword and T404 was another empty swing, the same choice as the long run of air attacks from T296 on. They have not broken that for loot or food.\",\"odds\":{\"deeper\":0.3,\"up\":0.08,\"half\":0.25,\"waits\":0.2,\"reads\":0.15,\"eats\":0.12,\"throws\":0.08,\"prays\":0.05,\"kills\":0.4,\"grows\":0.2}}",
+ "error": null
+}
