@@ -188,7 +188,7 @@ class OfflineAuthorTests(unittest.TestCase):
             "SOURCE",
             "MEASURED",
             "UNKNOWN",
-            "507290a26f95906bb58d7115852002e5d68b5bdf",
+            "f88193a65f3595c0f718ec3504b32241e101a307",
             "do not persist",
             "not available in on_action",
             "not typical",
@@ -528,7 +528,7 @@ class OfflineAuthorTests(unittest.TestCase):
             (ROOT / "chaos/prompts/next-use-mechanics-sources.json").read_bytes()
         )
         self.assertEqual(
-            manifest["revision"], "507290a26f95906bb58d7115852002e5d68b5bdf"
+            manifest["revision"], "f88193a65f3595c0f718ec3504b32241e101a307"
         )
         for name in (
             "include/chaos_presentation.h",
