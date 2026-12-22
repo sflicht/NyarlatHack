@@ -1,0 +1,1 @@
+{"about":4,"comes":"rest","manner":"stalk","says":{"beaten":"I am done standing. The fountain is yours.","call":"The fountain was still when you left it. I stayed.","enter":"You only stood. I made a whole life of it.","right":"Yes. That was in the pause.","wins":"I stood as you stood. It was enough.","wrong":"No. I added that."},"seek":["breath","stride"]}

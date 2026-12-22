@@ -71,6 +71,11 @@ int chaos_haunt_is_hound(const struct monst *m) {
         u.uz.dnum==h->dnum && u.uz.dlevel==h->dlevel &&
         m->mtyp==PM_JACKAL && !m->mtame && !m->mpeaceful && !chaos_shadow_active();
 }
+/* Sam 2026-10-08: the hound is between it and the hero. So is the Understudy:
+ * a pet knows the face, not which of them is under it. */
+int chaos_haunt_truce(const struct monst *m) {
+ return chaos_haunt_is_hound(m) || chaos_understudy_is(m);
+}
 /* The hunt already records the last eight positions and the time it began.
  * A paid pact and a return step use the very same monster and history as
  * the hunt. Neither creates a pet from nothing, or needs a new save field. */

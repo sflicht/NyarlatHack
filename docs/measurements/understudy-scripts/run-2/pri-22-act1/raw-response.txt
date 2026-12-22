@@ -1,0 +1,1 @@
+{"about":3,"seek":["blow","hand","stride"],"comes":"kill","manner":"ambush","says":{"call":"The hound did not get up. I sat until my knees hurt.","enter":"I copied your mace arm. I cannot quite set it.","right":"Same as I hoped.","wrong":"I missed the small part.","beaten":"I thought being near you would help. It did not.","wins":"You can lie there. I have somewhere to be."}}

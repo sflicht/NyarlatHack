@@ -1068,7 +1068,7 @@ boolean ranged;
 {
 	if(mtmp2->moccupation) return FALSE;
 #ifdef CHAOS
-	if(mtmp->mtame && chaos_haunt_is_hound(mtmp2)) return FALSE;
+	if(mtmp->mtame && chaos_haunt_truce(mtmp2)) return FALSE;
 #endif
 	
 	if(nonthreat(mtmp2)) return FALSE;

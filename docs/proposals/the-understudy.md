@@ -41,17 +41,35 @@ wait but never to strike meets a different fight from one who did the reverse.
 - **Being wrong is a reward.** Without one, the best play would be to ignore it.
 - **It wants you at your best.** It won't come while you have less than half
   your health. That is fair, and it makes resting a decision.
+- **It is between the two of you.** Your pet looks from one of you to the other
+  and stays out of it, as it does with the hound. In the first game played by
+  hand the dog had won the first act before it began.
 - **It has an end.** Two, three, then four habits, then it is over. A nemesis
   that never stops coming becomes weather.
 - **The market sells to both sides.** Stalls want habits instead of Sanity while
   it is learning. A good boon now makes the later fight worse.
+- **Every act is about something you did.** "The kitten is still waiting. I
+  told it I was you." only works if you left a kitten behind. When you beat an
+  act you find a page in your own hand that says what it was about.
 
 ## Who decides what
 
-The director picks which habit to name, from public tallies the engine sends.
-The engine does the rest: it counts, sets the number, judges, spawns, fights
-and forgets. The whisper log and the keys reproduce the game exactly
-([evidence](../evidence/understudy/README.md)). Nothing here needs a model.
+Sam, 2026-12-22: "Are you scripting things or letting the chaos decide". The
+first version was mostly scripted. Now the Chaos decides what can be decided
+in advance, and the engine decides everything that has to be fair.
+
+| Decision | Made by |
+| --- | --- |
+| What the act is about, which habits to go after and in what order, what brings it out, how it plays the scene, what it says | the model, once per act, or a hand-written act without one |
+| Which habit to name once those are used up | the offline director, from public tallies |
+| How many times, whether you did it, when it is strong enough, health, damage, the fight, what it forgets | the engine |
+| What each habit gives it | you, by having it |
+
+The engine sends the model particulars you were shown yourself: what you killed
+and with what, what nearly killed you, the pets you lost, where you stood, what
+you read. It never sends your name or anything hidden. The whisper log, the
+script files and the keys reproduce the game exactly
+([evidence](../evidence/understudy/README.md)).
 
 It costs the director no cruelty. The old budget still limits the hound, the
 market, the rules and curios. While the Understudy plays, the director no
@@ -66,8 +84,8 @@ calls for it.
 | What it asks for | the hero's own rate × 110 turns | Going on as before proves it right more often than not |
 | Rest between expectations | 25 turns | Long enough to forget it is there |
 | When it dares | level 3, 5, 8, or turn 500, 1,600, 3,200 | A hero with a chance, without letting a slow one off |
-| Health | 35%, 60%, 85% of yours, and 15% more with your patience | Lesson, danger, climax |
-| Damage | −3, −1, 0, and −4 more without your blow | The same |
+| Health | 45%, 65%, 85% of yours, and 15% more with your patience | Lesson, danger, climax |
+| Damage | −4, −1, 0, and −4 more without your blow | The same |
 
 [A sweep of scripted heroes](../measurements/understudy/README.md) shows how
 often each part happens.
@@ -76,8 +94,7 @@ often each part happens.
 
 1. **It remembers between games.** If it replaces you, the next hero could meet
    someone they used to be.
-2. **A model gives it a voice.** Today it has one line per habit. A model could
-   write what it says from what the player did, checked and with these lines as
-   the fallback.
-3. **It keeps other company.** It could turn up in a shop, by a pet or in the
+2. **It keeps other company.** It could turn up in a shop, by a pet or in the
    market queue before it ever fights.
+3. **The hound and the curios see as much as it does.** Their prompts still get
+   only counts.

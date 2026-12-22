@@ -87,7 +87,14 @@ With two habits it comes for you. Beat it and it forgets half, then returns
 when it has three, then four. Beat it a third time and there is only one of
 you. It waits a while for a hero worth being: level 3, then 5, then 8. It
 calls your name before it comes, and it won't take you badly hurt. Resting
-buys time, but resting is a habit too.
+buys time, but resting is a habit too. Don't count on your pet: it can't tell
+which of you is you.
+
+Each visit is about something you really did: the kitten you left behind, the
+jackal that nearly killed you. That decides when it steps out, how it plays the
+scene and what it says in your voice. If you
+[connect a model](docs/playtest-kit.md), the model writes the act from what it
+saw. Without one, it chooses from hand-written acts.
 
 ### Everything else
 

@@ -1,5 +1,5 @@
 Next-use mechanics guide v1 (trusted instructions, not public history)
-SOURCE revision: bf3bbb83a0531136ad493416bc5dffbd6b968e79.
+SOURCE revision: f88193a65f3595c0f718ec3504b32241e101a307.
 Exact referenced file hashes: next-use-mechanics-sources.json. The builder checks
 these before transport; source drift requires review, not a silently newer guide.
 LEGAL means representation bounds; SOURCE means native semantics; MEASURED and

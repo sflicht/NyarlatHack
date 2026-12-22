@@ -86,10 +86,12 @@ class LegacyView(unittest.TestCase):
                 dict(id=12, text="You dream of a market under a black sun."),
                 # The Understudy, additive only.
                 dict(id=13, text="A voice like yours reads the next line aloud."),
+                dict(id=14, text="Somewhere close, a page turns."),
             ],
         )
         self.assertEqual(
-            data["event_extensions"], ["habits", "expectation", "understudy"]
+            data["event_extensions"],
+            ["habits", "expectation", "understudy", "witnessed"],
         )
         self.assertNotIn("event_extensions", base)
         self.assertEqual(data["mutation_limits"], dict(duration_cap=300))
@@ -98,7 +100,7 @@ class LegacyView(unittest.TestCase):
         self.assertEqual(data["next_use_programs"], dict(per_game_cap=3))
         self.assertEqual(NEXT_USE_PROGRAM_CAP, 3)
         self.assertNotIn("next_use_programs", base)
-        self.assertEqual(sorted(TELEGRAPHS), list(range(1, 14)))
+        self.assertEqual(sorted(TELEGRAPHS), list(range(1, 15)))
         for row in base["telegraphs"] + data["telegraph_extensions"]:
             self.assertEqual(TELEGRAPHS[row["id"]], row["text"])
 

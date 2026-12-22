@@ -1,0 +1,1 @@
+{"about":5,"comes":"arrive","manner":"stalk","says":{"beaten":"Go back up and sit with the dog.","call":"I stayed with your little dog. You did not.","enter":"You came down without it. I came after.","right":"And still you go on.","wins":"I will not leave you here.","wrong":"I lost you for a moment."},"seek":["stride","blow"]}

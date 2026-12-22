@@ -509,6 +509,7 @@ dodrink()
 		pline("If you can't breathe air, how can you drink liquid?");
 		return MOVE_INSTANT;
 	}
+	chaos_saw("drank", otmp);
 	if(otmp->ostolen){
 		if(u.sealsActive&SEAL_ANDROMALIUS)
 			unbind(SEAL_ANDROMALIUS, TRUE);

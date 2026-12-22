@@ -6233,14 +6233,14 @@
       "file": "src/dogmove.c",
       "symbol": "acceptable_pet_target",
       "kind": "call-or-declaration",
-      "purpose": "acceptable_pet_target: a tame monster never takes the admitted echo hound as a target (Sam 2026-10-08)",
+      "purpose": "acceptable_pet_target: a tame monster never takes the admitted echo hound or the Understudy as a target (Sam 2026-10-08, for the hound)",
       "signature": [
         "-",
         ">",
         "mtame",
         "&",
         "&",
-        "chaos_haunt_is_hound",
+        "chaos_haunt_truce",
         "(",
         "mtmp2",
         ")",
@@ -6276,14 +6276,14 @@
       "file": "src/mon.c",
       "symbol": "mm_aggression",
       "kind": "call-or-declaration",
-      "purpose": "mm_aggression: a tame monster is never aggressive toward the admitted echo hound (Sam 2026-10-08)",
+      "purpose": "mm_aggression: a tame monster is never aggressive toward the admitted echo hound or the Understudy (Sam 2026-10-08, for the hound)",
       "signature": [
         "-",
         ">",
         "mtame",
         "&",
         "&",
-        "chaos_haunt_is_hound",
+        "chaos_haunt_truce",
         "(",
         "mdef",
         ")",
@@ -6302,14 +6302,14 @@
       "file": "src/mon.c",
       "symbol": "mm_aggression",
       "kind": "call-or-declaration",
-      "purpose": "mm_aggression: the admitted echo hound is never aggressive toward a tame monster, the steed included (Sam 2026-10-08 14:51Z, two-way truce)",
+      "purpose": "mm_aggression: the admitted echo hound or the Understudy is never aggressive toward a tame monster, the steed included (Sam 2026-10-08 14:51Z, two-way truce, for the hound)",
       "signature": [
         ")",
         ")",
         "|",
         "|",
         "(",
-        "chaos_haunt_is_hound",
+        "chaos_haunt_truce",
         "(",
         "magr",
         ")",
@@ -6345,14 +6345,14 @@
       "file": "src/xhity.c",
       "symbol": "xattacky",
       "kind": "call-or-declaration",
-      "purpose": "xattacky: the echo hound never turns its attack from the player to the player's steed (Sam 2026-10-08 14:51Z, two-way truce)",
+      "purpose": "xattacky: the echo hound or the Understudy never turns its attack from the player to the player's steed (Sam 2026-10-08 14:51Z, two-way truce, for the hound)",
       "signature": [
         "ifdef",
         "CHAOS",
         "&",
         "&",
         "!",
-        "chaos_haunt_is_hound",
+        "chaos_haunt_truce",
         "(",
         "magr",
         ")",
@@ -14061,6 +14061,131 @@
       ],
       "count": 1,
       "chaos0": "Compiled out by enclosing CHAOS condition (with any additional guards retained in guards)."
+    },
+    {
+      "id": "hook-0475",
+      "file": "src/apply.c",
+      "symbol": "doapply",
+      "kind": "call-or-declaration",
+      "purpose": "doapply: the Chaos sees what was applied, by the name the hero knows",
+      "signature": [
+        ")",
+        ")",
+        "return",
+        "res",
+        ";",
+        "chaos_saw",
+        "(",
+        "\"used\"",
+        ",",
+        "obj",
+        ")"
+      ],
+      "guards": [
+        "ifdef OVLB"
+      ],
+      "count": 1,
+      "chaos0": "No-op macro; arguments are not evaluated."
+    },
+    {
+      "id": "hook-0476",
+      "file": "src/eat.c",
+      "symbol": "doeat",
+      "kind": "call-or-declaration",
+      "purpose": "doeat: the Chaos sees what was ate, by the name the hero knows",
+      "signature": [
+        "return",
+        "MOVE_INSTANT",
+        ";",
+        "}",
+        "}",
+        "chaos_saw",
+        "(",
+        "\"ate\"",
+        ",",
+        "otmp",
+        ")"
+      ],
+      "guards": [
+        "ifdef OVLB"
+      ],
+      "count": 1,
+      "chaos0": "No-op macro; arguments are not evaluated."
+    },
+    {
+      "id": "hook-0477",
+      "file": "src/potion.c",
+      "symbol": "dodrink",
+      "kind": "call-or-declaration",
+      "purpose": "dodrink: the Chaos sees what was drank, by the name the hero knows",
+      "signature": [
+        ";",
+        "return",
+        "MOVE_INSTANT",
+        ";",
+        "}",
+        "chaos_saw",
+        "(",
+        "\"drank\"",
+        ",",
+        "otmp",
+        ")"
+      ],
+      "guards": [
+        "ifdef OVLB"
+      ],
+      "count": 1,
+      "chaos0": "No-op macro; arguments are not evaluated."
+    },
+    {
+      "id": "hook-0478",
+      "file": "src/read.c",
+      "symbol": "doread",
+      "kind": "call-or-declaration",
+      "purpose": "doread: the Chaos sees what was read, by the name the hero knows",
+      "signature": [
+        "scroll",
+        ")",
+        "return",
+        "MOVE_CANCELLED",
+        ";",
+        "chaos_saw",
+        "(",
+        "\"read\"",
+        ",",
+        "scroll",
+        ")"
+      ],
+      "guards": [
+        "ifdef OVLB"
+      ],
+      "count": 1,
+      "chaos0": "No-op macro; arguments are not evaluated."
+    },
+    {
+      "id": "hook-0479",
+      "file": "src/zap.c",
+      "symbol": "dozap",
+      "kind": "call-or-declaration",
+      "purpose": "dozap: the Chaos sees what was zapped, by the name the hero knows",
+      "signature": [
+        "obj",
+        ")",
+        "return",
+        "MOVE_CANCELLED",
+        ";",
+        "chaos_saw",
+        "(",
+        "\"zapped\"",
+        ",",
+        "obj",
+        ")"
+      ],
+      "guards": [
+        "ifdef OVL0"
+      ],
+      "count": 1,
+      "chaos0": "No-op macro; arguments are not evaluated."
     }
   ],
   "build_blocks": [
@@ -14075,7 +14200,7 @@
     ],
     [
       "ifeq ($(CHAOS),1)",
-      "SRCOBJ += chaos_protocol.o chaos_io.o chaos_engine.o chaos_market.o chaos_presentation.o chaos_lua.o chaos_next_use.o chaos_next_use_admission.o chaos_next_use_runtime.o chaos_next_use_journal.o chaos_next_use_io.o chaos_next_use_safe.o chaos_shadow.o chaos_haunt.o chaos_understudy.o chaos_curio.o chaos_reveal.o chaos_reveal_game.o",
+      "SRCOBJ += chaos_protocol.o chaos_io.o chaos_engine.o chaos_market.o chaos_presentation.o chaos_lua.o chaos_next_use.o chaos_next_use_admission.o chaos_next_use_runtime.o chaos_next_use_journal.o chaos_next_use_io.o chaos_next_use_safe.o chaos_shadow.o chaos_haunt.o chaos_understudy.o chaos_script.o chaos_witness.o chaos_curio.o chaos_reveal.o chaos_reveal_game.o",
       "chaos_next_use.o: src/chaos_next_use.c include/chaos_next_use.h",
       "chaos_next_use_admission.o: src/chaos_next_use_admission.c include/chaos_next_use_admission.h",
       "chaos_next_use_runtime.o: src/chaos_next_use_runtime.c include/chaos_next_use_runtime.h",

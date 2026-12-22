@@ -194,6 +194,7 @@ a fixed pack before game startup, but it does not change an assigned index.
 | `door_reluctance` | 50 | 1..300 | 4 | 1 | no active door effect |
 | `night_market` | 1..7 | 0 | 12 | 2 | immediate invitation, no saved rule slot |
 | `expectation` | 1..6 | 0 | 13 | 0 | the Understudy is playing, nothing is expected yet, and the hero has that habit |
+| `script` | 1..3 | 0 | 14 | 0 | that is the act to come, it has no script yet, and a valid one is waiting |
 
 `expectation` only names a habit: 1 hand, 2 stride, 3 blow, 4 patience, 5 voice,
 6 way out. The engine counts habits from the start of the game, turns the
@@ -210,6 +211,49 @@ point `lull`. When it is open to a new expectation it first writes a `habits`
 event: public tallies of each habit and a bit mask of those it has learned.
 `expectation` events record `habit:expects|right|wrong|taught|untaught:n` and
 `understudy` events its glimpses, calls, entrances and endings.
+
+`script` takes up one act for the Understudy from `understudy-<act>.txt` in the
+run directory. The engine reads and checks the file before it accepts, keeps
+exactly those bytes in the save, and never opens it again. The file is private
+(mode 0600, one link) and at most 720 bytes:
+
+```text
+act 1 cue 4 manner 1
+<call>
+<enter>
+<right>
+<wrong>
+<beaten>
+<wins>
+<about>
+```
+
+Each line is 1..90 printable ASCII characters without quotation marks,
+backslashes, brackets, `<>|%` or `--`, so no line can pass for the game's own
+voice or a prompt. All seven are only ever printed inside quotation marks.
+`about` is what the hero did to earn the act, or `-`. They find it on a page in
+their own hand when they beat it.
+
+| Number | `cue`: it calls when the hero | `manner`: how it plays the scene |
+|---|---|---|
+| 0 | is ready for it | `duel`: straight at them |
+| 1 | reaches a floor | `stalk`: copies their steps from 3 to 6 squares away for up to 20 turns |
+| 2 | kills something up close | `ambush`: starts beside them with three quarters of its health |
+| 3 | waits or searches | `chorus`: two of it, and one is empty |
+| 4 | opens a door | |
+| 5 | reads, prays or zaps | |
+
+A cue that never comes is no way out: after 120 turns it comes anyway. The
+event `understudy script:<act>:<cue>:<manner>:<hash>:<about>` records what was
+taken up. To replay a game, put its `understudy-?.txt` files next to the whisper
+log.
+
+`witnessed` events are what the Chaos saw the hero do (`src/chaos_witness.c`):
+`killed:jackal:spear`, `bled:jackal`, `left:kitten`, `stood:altar`. They hold
+only what the player was shown, under the name the hero knows it by. An
+unidentified thing keeps its label. A name the player typed, something unseen
+and anything met while hallucinating are left out. They change nothing in the
+game.
 
 The Night Market costs the director two points even on refusal. A player
 who declines pays nothing. While the Understudy is learning, each of the first

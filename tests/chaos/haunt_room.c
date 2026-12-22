@@ -154,18 +154,20 @@ int main(int argc,char **argv) {
    * Also prints the pure predicates and whether they drew RNG. */
   const char *mode=getenv("HAUNT_ROOM_PETFIGHT");int r,rounds=40,draw;struct monst *pet,*jackal;
   int hound=!strcmp(mode,"hound");long agg,ragg;int onto_pet=0;boolean ok_melee,ok_ranged;int is_hound;
-  assert(hound || !strcmp(mode,"jackal"));
+  int twin=!strcmp(mode,"double"); /* or the jackal is what the Understudy wears */
+  assert(hound || twin || !strcmp(mode,"jackal"));
   test_rng_reset();
   pet=makemon(&mons[PM_LITTLE_DOG],X0+2,Y0+2,MM_NOGROUP|MM_NOWAIT|NO_MINVENT|MM_EDOG);
   assert(pet);initedog(pet);
   jackal=makemon(&mons[PM_JACKAL],X0+3,Y0+2,MM_NOGROUP|MM_NOWAIT|NO_MINVENT);
   assert(jackal && jackal->mx==X0+3 && jackal->my==Y0+2);setmangry(jackal);jackal->msleeping=0;
   if(hound){u.haunt.active=1;u.haunt.target=jackal->m_id;u.haunt.until=moves+60;u.haunt.dnum=1;u.haunt.dlevel=1;}
+  if(twin){u.understudy.enabled=1;u.understudy.scene=CHAOS_ONSTAGE;u.understudy.target=jackal->m_id;}
   /* Large pools so 40 rounds can run: the test RNG may roll a 1 HP pet. */
   pet->mhp=pet->mhpmax=jackal->mhp=jackal->mhpmax=200;
   petfight_pet=pet;petfight_jackal=jackal;
   draw=test_rng_begin();
-  is_hound=chaos_haunt_is_hound(jackal);
+  is_hound=chaos_haunt_truce(jackal);
   test_rng_unchanged(draw);
   agg=mm_aggression(pet,jackal);ragg=mm_aggression(jackal,pet);
   {coord pp[9];long pi[9];int k,n=mfndpos(jackal,pp,pi,ALLOW_U);for(k=0;k<n;++k)if(pp[k].x==pet->mx && pp[k].y==pet->my)onto_pet=1;}

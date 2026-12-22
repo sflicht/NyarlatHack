@@ -218,7 +218,7 @@ static struct chaos_context context(void) {
     if (c.hp < 0) c.hp = 0;
     c.hp_max = Upolyd ? u.mhmax : u.uhpmax;
     c.power = u.uen; c.power_max = u.uenmax;
-    c.ready = c.doorless = 0;
+    c.ready = c.script = c.doorless = 0;
     c.eligible = program_state.gameover || multi < 0 ? 0 : food_metabolism() ? 1 : 2;
     return c;
 }
@@ -228,12 +228,14 @@ static struct chaos_context context(void) {
 #pragma weak chaos_understudy_event
 #pragma weak chaos_understudy_expect
 #pragma weak chaos_understudy_ready
+#pragma weak chaos_understudy_script
+#pragma weak chaos_understudy_script_waiting
 #pragma weak chaos_understudy_start
 #pragma weak chaos_understudy_tick
 /* A choice is presented only once the engine has acknowledged its offer.
  * Small engine-only fixtures do not link the dungeon or its market. */
 void chaos_market(int) __attribute__((weak));
-struct offer { int stall, part; };
+struct offer { int stall, part, act; };
 static int show(void *arg, int telegraph, int value) {
     struct offer *offer = (struct offer *)arg;
 #define MESSAGE(id, text) text,
@@ -248,6 +250,10 @@ static int show(void *arg, int telegraph, int value) {
     } else if (telegraph == CHAOS_EXPECTATION_SIGNAL) {
         if (!offer || !chaos_understudy_expect) return 0;
         offer->part = value;
+        ambient = 0;
+    } else if (telegraph == CHAOS_SCRIPT_SIGNAL) {
+        if (!offer || !chaos_understudy_script) return 0;
+        offer->act = value;
         ambient = 0;
     }
     if (telegraph < 1 || telegraph > CHAOS_SIGNAL_COUNT || ambient < 0 || ambient > CHAOS_AMBIENT_MESSAGE_COUNT) return 0;
@@ -279,7 +285,7 @@ void chaos_safe(const char *why) {
     struct chaos_context c;
     long before;
     static int busy;
-    struct offer offer = { 0, 0 };
+    struct offer offer = { 0, 0, 0 };
     int part;
     if (busy || chaos_shadow_active()) return;
     busy = 1;
@@ -290,10 +296,13 @@ void chaos_safe(const char *why) {
         c = context();
         for (part = 1; chaos_understudy_ready && part <= CHAOS_PARTS; ++part)
             if (chaos_understudy_ready(part)) c.ready |= 1 << part;
+        if (chaos_understudy_script_waiting)
+            c.script = chaos_understudy_script_waiting(io.failed ? -1 : io.dir);
         c.doorless = &doorindex && !doorindex;
         chaos_io_safe(&io, &u.chaos, &c, why, show, &offer);
         if (offer.stall && !io.failed) chaos_market(offer.stall);
         if (offer.part && !io.failed) chaos_understudy_expect(offer.part);
+        if (offer.act && !io.failed) chaos_understudy_script(offer.act);
     }
     /* Preserve the legacy index/ID/ACK schedule. Expiry needs no transport. */
     chaos_curio_safe(started && !io.failed && !io.busy

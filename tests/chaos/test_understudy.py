@@ -22,15 +22,16 @@ HABITS = "hand=%d stride=%d blow=%d breath=%d voice=%d retreat=%d known=%d"
 class Rules(unittest.TestCase):
     @unittest.skipUnless(GAMES, "needs game headers")
     def test_linked_rules(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            exe = Path(tmp) / "understudy"
-            subprocess.run(
-                "cc -std=gnu17 -DCHAOS -DDLB -Iinclude -w -o".split()
-                + [str(exe), "tests/chaos/understudy.c"],
-                cwd=ROOT,
-                check=True,
-            )
-            subprocess.run([str(exe)], check=True, timeout=10, capture_output=True)
+        for name in ("understudy", "witness"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                exe = Path(tmp) / name
+                subprocess.run(
+                    "cc -std=gnu17 -DCHAOS -DDLB -Iinclude -w -o".split()
+                    + [str(exe), f"tests/chaos/{name}.c"],
+                    cwd=ROOT,
+                    check=True,
+                )
+                subprocess.run([str(exe)], check=True, timeout=10, capture_output=True)
 
 
 class Director(unittest.TestCase):
@@ -88,6 +89,51 @@ class Director(unittest.TestCase):
             self.emit("ack", "ineligible", **refused)
         self.habits(1, 1, 6, 0, 0, 0)
         self.assertEqual(self.asks(), ("expectation", 2))
+
+    def test_the_script_comes_first_and_names_what_to_seek(self):
+        self.habits(9, 9, 9, 9, 9, 0)
+        self.backend.scripts[1] = ["voice", "retreat", "hand"]
+        self.assertEqual(self.asks(), ("script", 1))
+        self.emit("understudy", "script:1:2:1:0badcafe")
+        self.assertEqual(self.asks(), ("expectation", 5))
+        self.emit("expectation", "voice:expects:1")
+        self.emit("expectation", "voice:wrong:1")
+        self.habits(9, 9, 9, 9, 9, 0)
+        self.assertEqual(self.asks(), ("expectation", 1))  # nobody has gone back up
+        self.emit("expectation", "hand:expects:1")
+        self.emit("expectation", "hand:right:1")
+        self.habits(9, 9, 9, 9, 9, 0, known=1)
+        self.assertEqual(self.asks(), ("expectation", 3))  # then its own judgement
+        self.emit("understudy", "beaten:0")
+        self.habits(9, 9, 9, 9, 9, 0)
+        self.assertEqual(self.asks(), ("expectation", 5))  # act two, no script yet
+        # One that is ready while it still expects something need not wait.
+        self.emit("expectation", "voice:expects:1")
+        self.assertIsNone(self.asks())
+        self.backend.scripts[2] = ["breath", "hand"]
+        self.assertEqual(self.asks(), ("script", 2))
+        self.emit("understudy", "called:3")
+        self.assertIsNone(self.asks())  # too late for this visit
+        self.emit("understudy", "escaped:3")
+        self.assertEqual(self.asks(), ("script", 2))
+        del self.backend.scripts[2]
+        self.emit("expectation", "voice:wrong:1")
+        self.habits(9, 9, 9, 9, 9, 0)
+        self.backend.scripts[2] = ["breath", "hand"]
+        self.assertEqual(self.asks(), ("script", 2))
+        refused = dict(id=2, status="rejected", mutation="script", value=2, duration=0)
+        refused.update(telegraph=14, at=1, cost=0, cosmetic_cost=0, expires=0)
+        self.snapshot["last_id"] = 2
+        self.emit("ack", "ineligible", **refused)
+        self.assertEqual(self.asks(), ("expectation", 4))  # it goes on without
+        self.habits(9, 9, 9, 9, 9, 0)
+        refused.update(at=1)
+        self.emit("ack", "duplicate", **refused)  # the engine rereads the mailbox
+        self.assertEqual(self.asks(), ("script", 2))
+        # With as many as this act needs, it is coming and expects no more.
+        self.emit("understudy", "script:2:0:0:0badcafe")
+        self.habits(9, 9, 9, 9, 9, 0, known=7)
+        self.assertIsNone(self.asks())
 
     def test_restored_director_agrees(self):
         self.habits(1, 0, 6, 0, 0, 0)
@@ -272,7 +318,7 @@ class Games(RetainOnFailure):
             kept = [
                 {k: v for k, v in e.items() if k not in ("seq", "safe")}
                 for e in g.events()
-                if e["event"] != "habits" and e["detail"] != "lull"
+                if e["event"] not in ("habits", "witnessed") and e["detail"] != "lull"
             ]
             self.assertEqual(self.screen.double is None, enabled == "0")
             ended.append((kept, self.screen.text(), g.inputs))

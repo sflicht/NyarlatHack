@@ -184,12 +184,18 @@ class HauntRoomTests(RetainOnFailure):
     # --- pets never attack the echo hound (Sam 2026-10-08) --------------------
     def petfight(self, name, mode):
         """A tame little dog next to a hostile jackal, 40 rounds of the real
-        dog_move and fightm; mode 'hound' makes the jackal the admitted hound."""
+        dog_move and fightm. Mode 'hound' makes the jackal the admitted hound,
+        'double' the Understudy on stage."""
         fields, _, _ = self.run_room(name, [5, 5, 0, 0, 1], HAUNT_ROOM_PETFIGHT=mode)
         return fields
 
     def test_pet_never_attacks_the_admitted_hound(self):
-        got = self.petfight("petfight-hound", "hound")
+        self.truce(self.petfight("petfight-hound", "hound"))
+
+    def test_pet_cannot_tell_the_understudy_from_the_hero(self):
+        self.truce(self.petfight("petfight-double", "double"))
+
+    def truce(self, got):
         self.assertEqual(
             (got["is_hound"], got["aggression"], got["melee_ok"], got["ranged_ok"]),
             ("1", "0", "0", "0"),

@@ -710,11 +710,10 @@ def _offline_loop(box, backend, reader, state, args, ready):
         )
     lane = getattr(args, "curio_lane", None)
     hound = getattr(args, "hound_lane", None)
+    writer = getattr(args, "writer", None)
 
     def lanes_active():
-        return (lane is not None and lane.active) or (
-            hound is not None and hound.active
-        )
+        return any(x is not None and x.active for x in (lane, hound, writer))
 
     while time.monotonic() < deadline or first or lanes_active():
         # Authoring tasks have their own deadlines after scheduling ends.
@@ -726,6 +725,8 @@ def _offline_loop(box, backend, reader, state, args, ready):
                 lane.note(event)
             if hound is not None:
                 hound.note(event)
+            if writer is not None:
+                writer.note(event)
         if next_use is not None:
             result = next_use.poll(box)
             status = result["status"]
@@ -747,6 +748,8 @@ def _offline_loop(box, backend, reader, state, args, ready):
             lane.poll(planned_cost=planned, safe=state.safe, latest=state.latest)
         if hound is not None and state.latest is not None:
             hound.poll(safe=state.safe)
+        if writer is not None and state.latest is not None:
+            writer.poll(safe=state.safe)
         done = False
         if whispers and not pending:
             if isinstance(backend, ScheduleBackend):
@@ -961,6 +964,14 @@ def _authoring_startup(args, choice, root, restore_dir):
             hound = None
     if restore_dir is None and hound is None:
         model_hound = False  # footsteps.lua at start, exactly as without a model
+    writer = None
+    if backend is not None:
+        from . import understudy
+
+        try:
+            writer = understudy.build_backend(args.author, ledger=ledger, run_id=game)
+        except NoModelReachable:
+            writer = None
     return dict(
         backend=backend,
         validator=validator,
@@ -968,6 +979,7 @@ def _authoring_startup(args, choice, root, restore_dir):
         reason=reason,
         hound=hound,
         model_hound=model_hound,
+        writer=writer,
     )
 
 
@@ -1020,6 +1032,18 @@ def _hound_lane(directory, authoring, *, fresh):
     if validator is not None:
         validator = HoundValidator(Path(validator.library).absolute())
     return HoundLane(directory, authoring["hound"], validator=validator)
+
+
+def _writer(directory, backend, authoring, *, fresh):
+    """Who writes the Understudy's acts: the model, or the pack without one."""
+    if not isinstance(backend, AdaptiveBackend):
+        return None
+    from .understudy import Writer, new_lanes
+
+    model = None if authoring is None else authoring["writer"]
+    if fresh and model is not None:
+        new_lanes(directory, game=authoring["game"])
+    return Writer(directory, backend, model)
 
 
 def play(args):
@@ -1115,6 +1139,9 @@ def play(args):
             # footsteps fallback) while the game runs; nothing at start.
             args.hound_lane = _hound_lane(
                 directory, authoring, fresh=args.reuse_run_dir is None
+            )
+            args.writer = _writer(
+                directory, backend, authoring, fresh=args.reuse_run_dir is None
             )
             log = secure_open(
                 directory / "director.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND
