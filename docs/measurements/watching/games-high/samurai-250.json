@@ -1,0 +1,24 @@
+{
+ "name": "samurai-250",
+ "model": "grok-4.7",
+ "effort": "high",
+ "via": "reasoning",
+ "seconds": 223.6,
+ "usage": {
+  "prompt_tokens": 2935,
+  "completion_tokens": 16550,
+  "total_tokens": 19485
+ },
+ "sent": {
+  "effort": "high",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "high",
+  "reasoning_tokens": 16319,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They pick up every item and coin pile they see, and they read unknown scrolls instead of saving them, while the food and potion they grabbed stay unused.\",\"shown\":[5,84,91,123,132,230],\"says\":\"You read that KARSUS scroll, and you read the next one the moment you picked it up. The banana and the brown potion are still untouched.\",\"next\":\"You will take the next down staircase you find and not climb back to the floor above first, once you reach it on this level.\",\"why\":\"You went down at turn 88 right after reading a scroll, and for more than 160 turns here you have only gone forward: doors, gold, fights, walking. You have not climbed once.\",\"odds\":{\"deeper\":0.63,\"up\":0.22,\"half\":0.32,\"waits\":0.66,\"reads\":0.45,\"eats\":0.11,\"throws\":0.06,\"prays\":0.05,\"kills\":0.76,\"grows\":0.48}}",
+ "error": null
+}

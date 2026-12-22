@@ -1,0 +1,24 @@
+{
+ "name": "samurai-750",
+ "model": "grok-4.7",
+ "effort": "high",
+ "via": "reasoning",
+ "seconds": 320.0,
+ "usage": {
+  "prompt_tokens": 7113,
+  "completion_tokens": 19792,
+  "total_tokens": 26905
+ },
+ "sent": {
+  "effort": "high",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "high",
+  "reasoning_tokens": 19553,
+  "cached_tokens": 1152
+ },
+ "answer": "{\"trait\":\"They do not spend what they have on themselves. They turned down both dream offers, and they carry food they will not eat even after being told they are hungry.\",\"shown\":[91,384,654,709,741],\"says\":\"You did not take the tailor's offer or the cobbler's. You got hungry, picked up an egg, and still did not eat.\",\"next\":\"They will take the next down stairs while still hungry, without eating the banana, the slime mold, or the egg.\",\"why\":\"All seven staircases went down, and they try the down key even where there is no stair. At 709 they were told they were hungry and kept walking; at 741 they picked up an egg instead of eating. Both sanity offers were refused the same way.\",\"odds\":{\"deeper\":0.71,\"up\":0.06,\"half\":0.27,\"waits\":0.4,\"reads\":0.31,\"eats\":0.28,\"throws\":0.19,\"prays\":0.05,\"kills\":0.81,\"grows\":0.33}}",
+ "error": null
+}

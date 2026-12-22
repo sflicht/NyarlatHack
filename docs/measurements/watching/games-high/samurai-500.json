@@ -1,0 +1,24 @@
+{
+ "name": "samurai-500",
+ "model": "grok-4.7",
+ "effort": "high",
+ "via": "reasoning",
+ "seconds": 435.8,
+ "usage": {
+  "prompt_tokens": 5081,
+  "completion_tokens": 20882,
+  "total_tokens": 25963
+ },
+ "sent": {
+  "effort": "high",
+  "summary": "auto"
+ },
+ "reported": {
+  "model": "grok-4.7",
+  "effort": "high",
+  "reasoning_tokens": 20639,
+  "cached_tokens": 4992
+ },
+ "answer": "{\"trait\":\"When a monster starts attacking them, they don't turn to deal with it. They keep swinging the same way, firing, or searching for several more turns first.\",\"shown\":[121,271,456,458],\"says\":\"You don't turn to meet what's coming at you. You swung at empty air while the jackal missed you, and you kept searching while the hobgoblin swung.\",\"next\":\"When they next find stairs, they'll go down again and won't climb back for the blessed naginata they dropped.\",\"why\":\"They went down at every stairs, turns 88, 260, 384 and 486, and never went up, and at turn 481 they tried to descend while a newt was still on them. They dropped the naginata only to fit through, then kept heading down.\",\"odds\":{\"deeper\":0.68,\"up\":0.12,\"half\":0.3,\"waits\":0.5,\"reads\":0.4,\"eats\":0.2,\"throws\":0.3,\"prays\":0.08,\"kills\":0.85,\"grows\":0.3}}",
+ "error": null
+}
