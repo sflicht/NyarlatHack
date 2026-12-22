@@ -525,6 +525,7 @@ class AdaptiveBackend(OrdinaryBackend):
         self.expected = None
         self.rested = False  # the engine is open to a new expectation
         self.act, self.played = 1, 0  # the act to come, the last script taken up
+        self.listening = False  # the engine would take up a script now
         self.scripts = {}  # act: the habits its published script seeks
         self._clear_actions()
 
@@ -577,7 +578,7 @@ class AdaptiveBackend(OrdinaryBackend):
             return
         if event == "ack" and e["mutation"] == "script":
             if e["detail"] != "duplicate":  # an old request, read once more
-                self.rested = self.rested and e["status"] == "accepted"
+                self.listening = False  # until it has something new to say
             return
         if event in ("level_leave", "level_enter", "session", "death"):
             self.root = None
@@ -634,13 +635,14 @@ class AdaptiveBackend(OrdinaryBackend):
     def _observe_habits(self, event, detail):
         if event == "habits":
             self.habits = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", detail)}
-            self.rested = True  # it reports them only when it is
+            self.rested = self.listening = True  # it reports them only when it is
+        elif detail.startswith("script:"):  # an expectation may still be open
+            self.played, self.listening = int(detail.split(":")[1]), False
         elif detail.split(":")[0] not in ("glimpsed", "unforeseen"):
             self.rested = False
             name, what = detail.split(":")[:2]
-            if name == "script":
-                self.played, self.rested = int(what), True
-            elif name in ("beaten", "unmasked"):
+            self.listening = name not in ("called", "entered", "lost", "followed")
+            if name in ("beaten", "unmasked"):
                 self.act += 1
                 self.named.clear()
             elif what == "expects":
@@ -692,7 +694,7 @@ class AdaptiveBackend(OrdinaryBackend):
         offer = self._offer(state)
         if offer or state.ended or not state.latest or state.latest["v"] != 3:
             return offer
-        if self.rested and self.act in self.scripts and self.played < self.act:
+        if self.listening and self.act in self.scripts and self.played < self.act:
             return {"script": [self.act]}
         part = self._expectation()
         return {"expectation": [part]} if part else {}

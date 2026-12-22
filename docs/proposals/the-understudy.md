@@ -41,6 +41,9 @@ wait but never to strike meets a different fight from one who did the reverse.
 - **Being wrong is a reward.** Without one, the best play would be to ignore it.
 - **It wants you at your best.** It won't come while you have less than half
   your health. That is fair, and it makes resting a decision.
+- **It is between the two of you.** Your pet looks from one of you to the other
+  and stays out of it, as it does with the hound. In the first game played by
+  hand the dog had won the first act before it began.
 - **It has an end.** Two, three, then four habits, then it is over. A nemesis
   that never stops coming becomes weather.
 - **The market sells to both sides.** Stalls want habits instead of Sanity while
@@ -82,7 +85,7 @@ calls for it.
 | Rest between expectations | 25 turns | Long enough to forget it is there |
 | When it dares | level 3, 5, 8, or turn 500, 1,600, 3,200 | A hero with a chance, without letting a slow one off |
 | Health | 45%, 65%, 85% of yours, and 15% more with your patience | Lesson, danger, climax |
-| Damage | −3, −1, 0, and −4 more without your blow | The same |
+| Damage | −4, −1, 0, and −4 more without your blow | The same |
 
 [A sweep of scripted heroes](../measurements/understudy/README.md) shows how
 often each part happens.

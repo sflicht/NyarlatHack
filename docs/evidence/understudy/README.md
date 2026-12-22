@@ -17,6 +17,7 @@ game's RNG. [What it is and why](../../proposals/the-understudy.md) ·
 | Unasked, it changes nothing | The same keys with it on and off, no request: same events (apart from its own `habits`, `witnessed` and `lull` rows), same screen |
 | Off is stock | `CHAOS=0` builds without warnings and excludes the file. The [hook inventory](../../upstream-chaos-hooks.md) lists every upstream line |
 | A damaged save is refused | `test_restore_safety.py` and the bounds in the C test |
+| A pet never fights it, nor it a pet | `test_haunt_room.py`: 40 rounds of the game's own pet and monster turns, with none by either side. Same test as the hound's |
 | It leaves no bones | The C test: the double is gone when the hero dies |
 
 ## Replay from the whisper log

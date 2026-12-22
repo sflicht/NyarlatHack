@@ -267,7 +267,7 @@ int main(void)
     u.ulevel = 5;
     summon_it();
     assert(sanity == -3 && !fmon->mpeaceful && fmon->mhpmax == 18 && fmon->m_lev == 3
-           && fmon->encouraged == -3);
+           && fmon->encouraged == -4);
     assert(logged("understudy glimpsed:2") && logged("understudy called:2"));
     assert(strstr(heard, "steps into view, wearing your face.  It has your blow and your stride."));
     assert(!chaos_understudy_ready(CHAOS_BREATH) && !chaos_understudy_newest());
@@ -353,6 +353,19 @@ int main(void)
     chaos_understudy_event("death", "died");
     assert(!fmon && !logged("replaced"));
 
+    {                                              /* a pet cannot tell them apart */
+        struct monst dog;
+        memset(&dog, 0, sizeof dog);
+        dog.mtame = 10; dog.m_id = 5; dog.mx = u.ux; dog.my = u.uy + 1; dog.mhp = 5; dog.data = &mons[2];
+        begin(1);
+        learn_two();
+        for (i = 0; i < 120 && S->scene != CHAOS_CALLED; ++i) turn(1);
+        assert(!fmon);
+        fmon = &dog;
+        for (i = 0; i < 40 && S->scene == CHAOS_CALLED; ++i) turn(1);
+        assert(S->scene == CHAOS_ONSTAGE && strstr(heard, "looks from one of you to the other."));
+        dog.mtame = 0; fmon = 0;
+    }
     begin(1);                                      /* giving up is not losing to it */
     learn_two();
     summon_it();

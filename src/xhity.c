@@ -566,7 +566,7 @@ xattacky(struct monst *magr, struct monst *mdef, int tarx, int tary, long modifi
 		if (!rn2(is_orc(magr->data) ? 2 : 4) &&
 			distu(x(magr), y(magr)) <= 2
 #ifdef CHAOS
-			&& !chaos_haunt_is_hound(magr)
+			&& !chaos_haunt_truce(magr)
 #endif
 		) {
 			/* Attack your steed instead */

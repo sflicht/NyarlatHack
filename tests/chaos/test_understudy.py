@@ -107,13 +107,25 @@ class Director(unittest.TestCase):
         self.emit("understudy", "beaten:0")
         self.habits(9, 9, 9, 9, 9, 0)
         self.assertEqual(self.asks(), ("expectation", 5))  # act two, no script yet
+        # One that is ready while it still expects something need not wait.
+        self.emit("expectation", "voice:expects:1")
+        self.assertIsNone(self.asks())
+        self.backend.scripts[2] = ["breath", "hand"]
+        self.assertEqual(self.asks(), ("script", 2))
+        self.emit("understudy", "called:3")
+        self.assertIsNone(self.asks())  # too late for this visit
+        self.emit("understudy", "escaped:3")
+        self.assertEqual(self.asks(), ("script", 2))
+        del self.backend.scripts[2]
+        self.emit("expectation", "voice:wrong:1")
+        self.habits(9, 9, 9, 9, 9, 0)
         self.backend.scripts[2] = ["breath", "hand"]
         self.assertEqual(self.asks(), ("script", 2))
         refused = dict(id=2, status="rejected", mutation="script", value=2, duration=0)
         refused.update(telegraph=14, at=1, cost=0, cosmetic_cost=0, expires=0)
         self.snapshot["last_id"] = 2
         self.emit("ack", "ineligible", **refused)
-        self.assertIsNone(self.asks())  # and never twice in one breath
+        self.assertEqual(self.asks(), ("expectation", 4))  # it goes on without
         self.habits(9, 9, 9, 9, 9, 0)
         refused.update(at=1)
         self.emit("ack", "duplicate", **refused)  # the engine rereads the mailbox

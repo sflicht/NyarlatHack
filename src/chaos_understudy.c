@@ -410,7 +410,7 @@ static struct monst *dress(int x, int y, int peaceful)
     if (!peaceful) {
         m->mspeed = m->permspeed = !knows(CHAOS_STRIDE) ? MSLOW : S->act == 2 ? MFAST : 0;
         /* The first visit is a lesson, the second is meant, the third is it. */
-        m->encouraged = (knows(CHAOS_BLOW) ? 0 : -4) - (S->act == 0 ? 3 : S->act == 1);
+        m->encouraged = (knows(CHAOS_BLOW) ? 0 : -4) - (S->act == 0 ? 4 : S->act == 1);
         if (knows(CHAOS_BREATH) && S->act == 2) give_mintrinsic(m, REGENERATION);
         if (knows(CHAOS_VOICE)) give_mintrinsic(m, ANTIMAGIC);
         if (knows(CHAOS_BLOW) && uwep
@@ -504,6 +504,17 @@ static void strike(struct monst *m)
     if (canseemon(m)) pline("%s stops copying you.", Monnam(m));
 }
 
+/* It is the hero's face. A pet cannot tell whose side to take. */
+static void pet_wavers(void)
+{
+    struct monst *pet;
+    for (pet = fmon; pet; pet = pet->nmon)
+        if (pet->mtame && !DEADMONSTER(pet) && !pet->msleeping && canseemon(pet)) {
+            pline("%s looks from one of you to the other.", Monnam(pet));
+            return;
+        }
+}
+
 static void enter(void)
 {
     coord cc;
@@ -546,6 +557,7 @@ static void enter(void)
         }
         verbalize("%s", act_now() ? said(CHAOS_SAYS_ENTER)
                                   : parts[S->order[S->known - 1]].says);
+        pet_wavers();
         change_usanity(-3, FALSE);
     }
     play("entered", S->known);
