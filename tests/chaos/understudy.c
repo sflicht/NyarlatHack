@@ -260,13 +260,13 @@ int main(void)
     assert(S->known == 2 && chaos_understudy_need() == 2 && worth() == 3);
     turns(200, 1);
     assert(S->scene == CHAOS_OFFSTAGE && !logged("called"));
-    assert(!chaos_understudy_ready(CHAOS_HAND) && !logged("known=6"));
+    assert(!chaos_understudy_ready(CHAOS_HAND) && logged("known=6"));  /* it wants a script */
     moves = 500;
     assert(!worth());  /* it has waited long enough */
     moves = 231;
     u.ulevel = 5;
     summon_it();
-    assert(sanity == -3 && !fmon->mpeaceful && fmon->mhpmax == 14 && fmon->m_lev == 3
+    assert(sanity == -3 && !fmon->mpeaceful && fmon->mhpmax == 18 && fmon->m_lev == 3
            && fmon->encouraged == -3);
     assert(logged("understudy glimpsed:2") && logged("understudy called:2"));
     assert(strstr(heard, "steps into view, wearing your face.  It has your blow and your stride."));
@@ -279,7 +279,7 @@ int main(void)
     assert(S->scene != CHAOS_CALLED && S->scene != CHAOS_ONSTAGE);
     chaos_understudy_teach(CHAOS_VOICE);
     summon_it();
-    assert(fmon->mhpmax == 24 && fmon->m_lev == 4 && fmon->mspeed == MSLOW && fmon->encouraged == -1);
+    assert(fmon->mhpmax == 26 && fmon->m_lev == 4 && fmon->mspeed == MSLOW && fmon->encouraged == -1);
     beat_it();
     assert(S->act == 2 && S->known == 1 && chaos_understudy_need() == 4);
     for (i = CHAOS_STRIDE; i <= CHAOS_VOICE; ++i) chaos_understudy_teach(i);
@@ -343,14 +343,20 @@ int main(void)
     learn_two();
     summon_it();
     fmon->mx = u.ux + 1; fmon->my = u.uy;
-    chaos_understudy_event("death", "");
+    chaos_understudy_event("death", "died");
     assert(logged("understudy replaced:2") && !fmon); /* and it leaves no bones */
     begin(1);
     turns(30, 1);
     chaos_understudy_teach(CHAOS_BLOW);
     for (i = 0; i < 60 && S->scene != CHAOS_GLIMPSED; ++i) turn(1);
     assert(fmon && fmon->mpeaceful);
-    chaos_understudy_event("death", "");
+    chaos_understudy_event("death", "died");
+    assert(!fmon && !logged("replaced"));
+
+    begin(1);                                      /* giving up is not losing to it */
+    learn_two();
+    summon_it();
+    chaos_understudy_event("death", "quit");
     assert(!fmon && !logged("replaced"));
 
     /* --- An act written for it: when it steps out ... */
@@ -359,7 +365,9 @@ int main(void)
     take_up(CHAOS_CUE_KILL, CHAOS_DUEL);
     assert(logged("understudy script:1:2:0:0000beef:\n"));
     learn_two();
-    turns(150, 1);
+    events[0] = 0;
+    turns(24, 1); assert(!logged("known=6"));      /* it has one: nothing left to ask */
+    turns(126, 1);
     assert(S->scene == CHAOS_OFFSTAGE && S->since && !S->cued);
     chaos_understudy_deed(CHAOS_BREATH);
     turn(1); assert(S->scene == CHAOS_OFFSTAGE);   /* the wrong cue */
@@ -435,13 +443,13 @@ int main(void)
     take_up(CHAOS_CUE_NONE, CHAOS_AMBUSH);
     learn_two();
     summon_it();
-    assert(fmon->mhpmax == 10 && distmin(fmon->mx, fmon->my, u.ux, u.uy) <= 2);
+    assert(fmon->mhpmax == 13 && distmin(fmon->mx, fmon->my, u.ux, u.uy) <= 2);
 
     begin(1);
     take_up(CHAOS_CUE_NONE, CHAOS_CHORUS);
     learn_two();
     summon_it();
-    assert(S->phase == CHAOS_DOUBLED && fmon->nmon && fmon->nmon->mhp == 1 && fmon->mhp == 14);
+    assert(S->phase == CHAOS_DOUBLED && fmon->nmon && fmon->nmon->mhp == 1 && fmon->mhp == 18);
     assert(is_double(fmon) && !is_double(fmon->nmon) && chaos_understudy_is(fmon->nmon));
     assert(strstr(heard, "Runa and Runa step into view"));
     i = S->act;
@@ -465,7 +473,7 @@ int main(void)
     take_up(CHAOS_CUE_NONE, CHAOS_CHORUS);
     learn_two();
     summon_it();
-    chaos_understudy_event("death", "");
+    chaos_understudy_event("death", "died");
     assert(!fmon && strstr(heard, "\"Mine now.\""));
 
     /* A damaged save is refused. */

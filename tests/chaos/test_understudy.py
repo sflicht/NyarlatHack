@@ -114,6 +114,14 @@ class Director(unittest.TestCase):
         self.snapshot["last_id"] = 2
         self.emit("ack", "ineligible", **refused)
         self.assertIsNone(self.asks())  # and never twice in one breath
+        self.habits(9, 9, 9, 9, 9, 0)
+        refused.update(at=1)
+        self.emit("ack", "duplicate", **refused)  # the engine rereads the mailbox
+        self.assertEqual(self.asks(), ("script", 2))
+        # With as many as this act needs, it is coming and expects no more.
+        self.emit("understudy", "script:2:0:0:0badcafe")
+        self.habits(9, 9, 9, 9, 9, 0, known=7)
+        self.assertIsNone(self.asks())
 
     def test_restored_director_agrees(self):
         self.habits(1, 0, 6, 0, 0, 0)

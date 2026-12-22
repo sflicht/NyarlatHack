@@ -576,7 +576,8 @@ class AdaptiveBackend(OrdinaryBackend):
                 self.named[self.HABITS[e["value"] - 1]] += 1
             return
         if event == "ack" and e["mutation"] == "script":
-            self.rested = self.rested and e["status"] == "accepted"
+            if e["detail"] != "duplicate":  # an old request, read once more
+                self.rested = self.rested and e["status"] == "accepted"
             return
         if event in ("level_leave", "level_enter", "session", "death"):
             self.root = None
@@ -648,13 +649,14 @@ class AdaptiveBackend(OrdinaryBackend):
 
     def _expectation(self):
         """The habit it can be most sure of, that it has not worn out."""
-        if not self.rested:
-            return None
+        known = self.habits.get("known", 0)
+        if not self.rested or known.bit_count() > self.act:
+            return None  # with that many it is coming, and expects nothing new
         best = None
         seeks = self.scripts.get(self.act, [])
         for i, (name, usual) in enumerate(zip(self.HABITS, self.ORDINARY)):
             count = self.habits.get(name, 0)
-            if not count or self.habits.get("known", 0) & (1 << i):
+            if not count or known & (1 << i):
                 continue
             # A repeat of the last habit only when there is nothing else, and
             # one pass through what the script seeks before anything else.
