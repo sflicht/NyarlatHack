@@ -638,7 +638,13 @@ class AdaptiveBackend(OrdinaryBackend):
             self.rested = self.listening = True  # it reports them only when it is
         elif detail.startswith("script:"):  # an expectation may still be open
             self.played, self.listening = int(detail.split(":")[1]), False
-        elif detail.split(":")[0] not in ("glimpsed", "unforeseen"):
+        elif detail.split(":")[0] not in (
+            "glimpsed",
+            "heard",
+            "unforeseen",
+            "poaching",
+            "poached",
+        ):
             self.rested = False
             name, what = detail.split(":")[:2]
             self.listening = name not in ("called", "entered", "lost", "followed")

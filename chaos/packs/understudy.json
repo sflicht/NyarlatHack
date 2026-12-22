@@ -1,6 +1,18 @@
 {
   "1": [
     {
+      "about": ["robbed"], "seek": ["blow", "stride", "hand"],
+      "comes": "kill", "manner": "duel",
+      "says": {
+        "call": "The {it} was practice. You let me have it.",
+        "enter": "You watched how I did it. Now watch closer.",
+        "right": "I did that for you once. Do you remember the {it}?",
+        "wrong": "You could have done that to the {it} yourself.",
+        "beaten": "You were better at it than I was. The {it} was lucky.",
+        "wins": "It is the same as with the {it}. You only have to stand there."
+      }
+    },
+    {
       "about": ["lost_face"], "seek": ["stride", "blow", "breath"],
       "comes": "arrive", "manner": "stalk",
       "says": {
@@ -195,6 +207,18 @@
   ],
   "2": [
     {
+      "about": ["robbed"], "seek": ["blow", "voice", "breath"],
+      "comes": "kill", "manner": "ambush",
+      "says": {
+        "call": "Nobody asked who killed the {it}. They saw your face.",
+        "enter": "The {it} did not know which of us to look at. Nor will they.",
+        "right": "You see? I need not watch you any more.",
+        "wrong": "I would have to learn that one. The {it} taught me less.",
+        "beaten": "Take it back, then. The {it} is still mine.",
+        "wins": "First the {it}. Then the rest of what was yours."
+      }
+    },
+    {
       "about": ["lost_face"], "seek": ["breath", "voice", "stride"],
       "comes": "rest", "manner": "chorus",
       "says": {
@@ -364,6 +388,18 @@
     }
   ],
   "3": [
+    {
+      "about": ["robbed"], "seek": ["blow", "breath", "stride"],
+      "comes": "at_once", "manner": "chorus",
+      "says": {
+        "call": "I have been doing your killing since the {it}. You look rested.",
+        "enter": "Which of us has the {it} on their hands?",
+        "right": "Yes. That is how I would have done it.",
+        "wrong": "That was new. Do it again, slowly.",
+        "beaten": "You will have to do it all yourself now.",
+        "wins": "Thank you for the {it}. It was a kind way to begin."
+      }
+    },
     {
       "about": ["lost_face"], "seek": ["blow", "stride", "voice", "breath"],
       "comes": "at_once", "manner": "duel",

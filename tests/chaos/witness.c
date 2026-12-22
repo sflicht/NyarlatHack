@@ -141,6 +141,7 @@ int main(void)
     chaos_witness_tick();
     chaos_witness_died(&pet); chaos_witness_killed(&pet);
     assert(noted("betrayed:kitten:spear"));
+    chaos_witness_robbed("jackal"); assert(noted("robbed:jackal"));
     fmon = 0; chaos_witness_tick(); QUIET_NOW();
 
     /* Places, once a floor. A trap only when it holds them. */

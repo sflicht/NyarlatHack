@@ -59,6 +59,9 @@ static const char *known_as(struct monst *m)
     return mons[m->mtyp].mname;
 }
 
+const char *chaos_witness_name(struct monst *m) { return watching() ? known_as(m) : 0; }
+void chaos_witness_robbed(const char *name) { note("robbed", name, 0); }
+
 void chaos_saw(const char *did, const struct obj *obj)
 {
     const char *what;

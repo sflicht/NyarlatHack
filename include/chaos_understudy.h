@@ -18,7 +18,7 @@ enum chaos_part {
 #define CHAOS_UNFORESEEN_MAX 3
 #define CHAOS_ACTS 3
 enum chaos_scene { CHAOS_OFFSTAGE, CHAOS_GLIMPSED, CHAOS_CALLED, CHAOS_ONSTAGE, CHAOS_SCENES };
-enum chaos_phase { CHAOS_PLAIN, CHAOS_SHADOWING, CHAOS_DOUBLED, CHAOS_PHASES };
+enum chaos_phase { CHAOS_PLAIN, CHAOS_SHADOWING, CHAOS_DOUBLED, CHAOS_POACHING, CHAOS_PHASES };
 struct chaos_understudy_state {
     int enabled;                  /* fixed when the game begins */
     int deeds[CHAOS_PARTS];       /* lifetime tallies, all the hero's own acts */

@@ -16,6 +16,8 @@ int chaos_witness_valid(const struct chaos_witness_state *);
 void chaos_witness_tick(void);
 void chaos_witness_killed(struct monst *);
 void chaos_witness_died(struct monst *);
+const char *chaos_witness_name(struct monst *);  /* as the hero knows it, or 0 */
+void chaos_witness_robbed(const char *name);
 void chaos_witness_leaving(void);
 void chaos_witness_ended(int by_double);
 void chaos_saw(const char *did, const struct obj *);

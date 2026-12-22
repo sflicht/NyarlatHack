@@ -121,11 +121,19 @@ def report(path):
     print(f"\n{'':12}{'total':>7}{'games':>7}{'first turn (median)':>22}")
     for word in (
         "expects right wrong glimpsed called entered escaped beaten unmasked replaced"
-        " unforeseen market"
+        " unforeseen heard poaching poached lapsed market"
     ).split():
         turns = first.get(word, [])
         when = f"{median(turns):.0f}" if turns else "-"
         print(f"{word:12}{said[word]:7}{len(turns):7}{when:>22}")
+    gaps = []
+    for g in mine:
+        turns = [1] + [t for t, _, d in g["story"] if not d.startswith("script")]
+        gaps += [b - a for a, b in zip(turns, turns[1:] + [g["turn"]])]
+    for least in (150, 300):
+        share = sum(x for x in gaps if x > least) / sum(gaps)
+        print(f"\nin silences of over {least} turns: {share:.0%}", end="")
+    print(f", the longest {max(gaps)}")
     print(f"\n{'habit':12}{'expected':>9}{'right':>7}{'wrong':>7}")
     for habit in "hand stride blow breath voice retreat".split():
         row = [said["expectation", habit, w] for w in ("expects", "right", "wrong")]

@@ -67,8 +67,14 @@ class Director(unittest.TestCase):
         self.habits(1, 0, 6, 0, 0, 0)
         self.emit("expectation", "blow:expects:4")
         self.assertIsNone(self.asks())
-        self.emit("understudy", "glimpsed:1")  # a glimpse settles nothing
-        self.assertIsNone(self.asks())
+        for scene in (
+            "glimpsed:1",
+            "heard:1",
+            "poaching:2",
+            "poached:2",
+        ):  # settles nothing
+            self.emit("understudy", scene)
+            self.assertIsNone(self.asks())
         self.emit("expectation", "blow:wrong:1")
         self.assertIsNone(self.asks())  # the engine rests before it listens
         self.habits(1, 0, 6, 0, 0, 0)
