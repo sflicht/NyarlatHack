@@ -31,6 +31,11 @@ import time
 from types import SimpleNamespace
 
 MARK = "NYARLATHACK_LIVE_BATCH"
+# What a unit of its own is told, by name: a value never goes on a command line.
+TOLD = (
+    "HOME LANG LC_ALL PATH PYTHONPATH PYTHONUNBUFFERED TZ VIRTUAL_ENV XDG_CONFIG_HOME"
+    " XDG_DATA_HOME XDG_RUNTIME_DIR HERMES_AGENT_DIR HERMES_HOME"
+).split() + [MARK]
 
 
 def _write(path, text):
@@ -57,6 +62,45 @@ def _hold(out):
     return lock
 
 
+def _leave(log, env):
+    """Run this script again where nothing the caller does can end it.
+
+    Hermes ends what a turn started some 30 minutes later, a session of its own
+    or not. A systemd unit is out of its reach. Where there is none, a session.
+    """
+    again = [sys.executable, *sys.argv]
+    unit = [
+        *("systemd-run", "--user", "--collect", "--quiet"),
+        f"--unit=nyarlathack-live-{os.getpid()}",
+        f"--working-directory={os.getcwd()}",
+        f"--property=StandardOutput=append:{log}",
+        f"--property=StandardError=append:{log}",
+        *(f"--setenv={name}" for name in TOLD if name in env),
+    ]
+    try:
+        done = subprocess.run(
+            unit + again,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            env=env,
+            timeout=20,
+        )
+        if done.returncode == 0:
+            return "as a unit of its own"
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    with open(log, "ab") as f:
+        subprocess.Popen(
+            again,
+            stdin=subprocess.DEVNULL,
+            stdout=f,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+            env=env,
+        )
+    return "in a session of its own"
+
+
 def start(out, *, background=True):
     """Go on in the background. Returns there, holding OUT, and never here."""
     out = Path(out).absolute()
@@ -64,16 +108,8 @@ def start(out, *, background=True):
     # The mark stays in the environment: importing Hermes may run us again.
     if background and os.environ.get(MARK) != str(out):
         env = dict(os.environ, PYTHONUNBUFFERED="1", **{MARK: str(out)})
-        with open(out / "log.txt", "ab") as log:
-            subprocess.Popen(
-                [sys.executable, *sys.argv],
-                stdin=subprocess.DEVNULL,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                start_new_session=True,
-                env=env,
-            )
-        print(f"Started in the background. How far it is: {Path(__file__).name} {out}")
+        how = _leave(out / "log.txt", env)
+        print(f"Started {how}. How far it is: {Path(__file__).name} {out}")
         raise SystemExit(0)
     for _ in range(20):  # progress() holds it for a moment too
         lock = _hold(out)

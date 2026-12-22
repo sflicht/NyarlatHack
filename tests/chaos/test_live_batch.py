@@ -44,11 +44,27 @@ for name in records.todo(again=sys.argv[2:]):
     records.heard(name, answer="yes")
 """
 
+# Notes how it was called and starts the command, told only what it was told.
+UNIT = """#!{python}
+import json, os, subprocess, sys
+args = sys.argv[1:]
+at = next(i for i, a in enumerate(args) if not a.startswith("--"))
+names = [a.split("=", 1)[1] for a in args[:at] if a.startswith("--setenv=")]
+log = next(a for a in args if "StandardOutput=append:" in a).split("append:")[1]
+with open({calls!r}, "w") as f:
+    json.dump(args, f)
+subprocess.Popen(args[at:], env={{n: os.environ[n] for n in names}}, stdin=-3,
+                 stdout=open(log, "ab"), stderr=-2, start_new_session=True)
+"""
+
 
 class LiveBatch(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
+        self.bin = Path(tmp.name) / "bin"
+        self.bin.mkdir()
+        self.systemd("#!/bin/sh\nexit 1\n")  # none here, unless a test has one
         self.script = Path(tmp.name) / "batch.py"
         self.script.write_text(BATCH.format(root=str(ROOT)))
         self.out = Path(tmp.name) / "out"
@@ -60,8 +76,14 @@ class LiveBatch(unittest.TestCase):
         except (OSError, ValueError):
             pass
 
+    def systemd(self, text):
+        path = self.bin / "systemd-run"
+        path.write_text(text)
+        path.chmod(0o755)
+
     def command(self, *again):
         env = {k: v for k, v in os.environ.items() if k != live_batch.MARK}
+        env.update(PATH=f"{self.bin}:{env['PATH']}", HERMES_HOME="a value", OTHER="b")
         return subprocess.run(
             [sys.executable, str(self.script), str(self.out), *again],
             env=env, capture_output=True, text=True, timeout=10,
@@ -100,6 +122,18 @@ class LiveBatch(unittest.TestCase):
         self.answer("a", "b", "c")
         self.until(lambda: live_batch.progress(self.out)[1] == 0, "finished")
         self.assertEqual(self.asked(), "abc")
+
+    def test_where_there_is_systemd_it_is_a_unit_of_its_own(self):
+        calls = self.bin / "calls.json"
+        self.systemd(UNIT.format(python=sys.executable, calls=str(calls)))
+        self.assertIn("as a unit of its own", self.command().stdout)
+        self.until(lambda: self.asked() == "a", "asked")
+        args = json.loads(calls.read_text())
+        self.assertIn("--setenv=HERMES_HOME", args)
+        self.assertNotIn("a value", " ".join(args))
+        self.assertNotIn("--setenv=OTHER", args)
+        self.answer("a", "b", "c")
+        self.until(lambda: live_batch.progress(self.out)[1] == 0, "finished")
 
     def test_a_killed_batch_keeps_its_records_and_goes_on(self):
         self.command()

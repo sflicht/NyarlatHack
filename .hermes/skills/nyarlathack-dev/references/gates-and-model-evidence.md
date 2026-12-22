@@ -26,7 +26,8 @@
 - Subscription usage is not API-dollar billing; don't fabricate per-call cost.
   Stop on auth, quota or provider errors.
 - Send live batches through `scripts/live_batch.py` (`start`, `Records`,
-  `checked`). It leaves the command's time limit, writes each request down as it
+  `checked`). It runs as a systemd unit, out of reach of a command's time limit
+  and of Hermes ending what a turn left behind, writes each request down as it
   goes and lets a stopped batch go on. A test fails for a script that doesn't.
   Follow one with `python3 scripts/live_batch.py OUT --wait 60`. Requests that
   went out unheard still count.
