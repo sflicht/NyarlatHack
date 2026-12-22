@@ -6,7 +6,7 @@ Make five decisions.
 
 about: the id of the one thing in seen that this act is built on. Choose what would sting: a pet left behind, a near death, something they fled, a thing they killed that did not need killing, hunger, a place they stood. Prefer the small and particular over the frequent. When they beat this act they will find a page in their own handwriting that says it. 0 only if seen is empty.
 
-seek: two to four different habits it should try to predict next, in order. hand is opening doors. stride is turning back on their own path. blow is killing up close with one weapon. breath is waiting and searching. voice is reading, praying and zapping. retreat is going back up a floor. A habit they show often is easy to catch. A rarer one says more about them, and pressing them to give it up can be crueller. Skip what it has learned.
+seek: two to four different habits it should try to predict next, in order. hand is opening doors. stride is turning back on their own path. blow is killing up close with one weapon. breath is waiting and searching. voice is reading, praying and zapping. retreat is going back up a floor. A habit they show often is easy to catch. A rarer one says more about them, and pressing them to give it up can be crueller. One with a tally of zero cannot be predicted yet. Skip what it has learned.
 
 comes: the moment that brings it out once it is ready. at_once, arrive (they reach a floor), kill (they kill something), rest (they wait or search), door (they open one), speak (they read, pray or zap). Choose the moment that belongs with the thing it is about.
 
@@ -14,9 +14,11 @@ manner: how it plays the scene. duel goes straight at them. stalk keeps its dist
 
 says: six short lines in its own voice, spoken to them.
   call: heard before it appears. enter: when it steps into view. right: when a prediction comes true. wrong: when it fails. beaten: when they destroy it. wins: when it has killed them.
-right and wrong are heard several times and must fit any of the habits, so keep them short.
+right and wrong are heard several times and must fit any of the habits, so keep them short. Never start them with yes or no.
 
-Every line should come from the thing it is about, so that they recognise themselves without being told. Name it once or twice, not six times. The Understudy may lie about what it did, never about what they did. Speak as someone who has watched for a long time with patience and a little envy: tender, exact, wrong. Use plain words, concrete things and short sentences. A line should be frightening because of what it takes for granted. No riddles, no grand threats, no talk of shadows, darkness, fate or souls, no modern jokes.
+Every line should come from the thing it is about, so that they recognise themselves without being told. Name it once or twice, not six times. The Understudy may lie about what it did, never about what they did, and it invents no objects they never had.
+
+Write what a person would say aloud, quietly, to someone they have watched for a long time: tender, exact and a little wrong. If they had left a lamp burning, it might say: You left the lamp on. I sat with it until it went out. It would not say: The flame kept your shape. A line should frighten because of what it takes for granted: that it was there, that it was kinder, that nobody will notice. Use plain words and short whole sentences. Give each of the six lines its own idea. No riddles, no abstractions, no grand threats, no talk of shadows, darkness, mirrors, fate or souls, no modern jokes.
 
 Each line is 1 to 90 plain ASCII characters. No quotation marks, brackets, digits, percent signs or double hyphens. Never name a game rule, a number, a key to press, Sanity or health.
 

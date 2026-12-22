@@ -16,9 +16,10 @@ game there. Replace `your-vps` with your SSH destination.
 ssh -L 8765:127.0.0.1:8765 your-vps
 ```
 
-From the project root, choose one command. The first uses the built-in
-hound with no author configured. The second uses the existing Hermes
-login and can spend xAI quota. Open the printed link on the laptop.
+From the project root, choose one command. The first plays offline with the
+built-in hound and hand-written Understudy acts. In the second a live model
+writes both from what you do. It uses the existing Hermes login and can spend
+xAI quota. Open the printed link on the laptop.
 
 ```sh
 python3 -m chaos play --browser --name YourName
@@ -57,7 +58,9 @@ chronicle. You can also recreate the page with
 <details>
 <summary>Why might a model contribution be missing?</summary>
 
-A configured author can design a pursuit after you double back. A failed
+A configured author writes each of the Understudy's three acts, once you've
+given it something to write about. A failed or late answer gets a hand-written
+act instead. An author can also design a pursuit after you double back. A failed
 request can leave you with the built-in hound. A separate request for a
 curio needs at least 150 turns and enough history. Even an accepted curio
 needs a new eligible floor before you can find it. Keep playing while the
@@ -65,7 +68,8 @@ author works. A launch warning about an unavailable author means you
 should expect no model content.
 
 The two `*-used.lua` files are copies of candidates. Both are written
-before the final decision. In `events.jsonl`, look for `haunting` with
+before the final decision. `understudy-1.json` is the first act as played, and
+`understudy-1-lane.json` says `published` if a model wrote it. In `events.jsonl`, look for `haunting` with
 detail `accepted` for a spawned hound and `haunt_step` for a visible move.
 A curio can be `admitted` well before it is `placed`. Check the finished
 `reveal.json` for what reached you. To credit a model, match the candidate
