@@ -168,3 +168,7 @@ second-650 had not been sent. Three requests were left under the cap of 30. They
 went to second-650, then to the killed prompts in file order: samurai-500 and
 valkyrie-2300. No prompt that had an answer was sent again at the same effort.
 valkyrie-3000 and second-350 have no answer at high effort.
+
+This was the second batch lost to a command's time limit. Live scripts now go
+through `scripts/live_batch.py`, which leaves the command behind, writes each
+request down as it goes and lets a stopped batch go on.

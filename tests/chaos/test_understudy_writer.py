@@ -382,6 +382,7 @@ class WriterTests(unittest.TestCase):
         model.generate("instructions", "prompt")
         effort = {"reasoning": {"effort": "low"}}
         self.assertEqual(self.client.calls[0]["extra_body"], effort)
+        self.assertEqual(model.last_receipt["effort"], "low")
         for provider, asked in (("xai-oauth", None), ("xai", "low")):
             client = FakeClient("{}")
             other = xai.build(
@@ -394,6 +395,7 @@ class WriterTests(unittest.TestCase):
             )
             other.generate("instructions", "prompt")
             self.assertNotIn("extra_body", client.calls[0])
+            self.assertEqual(other.last_receipt["effort"], "default")
 
     def test_without_a_model_the_pack_answers_what_the_hero_does(self):
         self.log(self.rows)

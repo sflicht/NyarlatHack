@@ -4,15 +4,17 @@ capture: cut real scripted games at the moment each act would be written and
 keep exactly what a model would be shown.
 
 generate: one live request for each kept moment through the shipped lane code
-(same prompt files, same parser, same ledger surface "understudy"). Nothing is
-retried. Run it in a clean checkout, under Hermes for xai-oauth.
+(same prompt files, same parser, same ledger surface "understudy"). It goes on
+in the background (scripts/live_batch.py): run it again and it does what never
+went out. Run it in a clean checkout, under Hermes for xai-oauth.
 
 third: make act-three moments out of answered act-two ones.
 
 show: print the answers next to what they were about.
 
     python3 pilot.py capture OUT.json RUN_DIR...
-    python3 pilot.py generate OUT_DIR --model ID [--moments FILE] [--fake] [--only N...]
+    python3 pilot.py generate OUT_DIR --model ID [--moments FILE] [--fake]
+        [--only N...] [--again N...]
     python3 pilot.py third OUT_DIR OUT.json
     python3 pilot.py show OUT_DIR
 """
@@ -28,7 +30,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 
 
 def capture(out, runs):
@@ -66,7 +68,9 @@ def third(answers, out):
     for path in sorted(Path(answers).glob("*-act2/source.lua")):
         prompt = json.loads((path.parent / "prompt.json").read_text())["prompt"]
         told = json.loads(prompt)
-        told["earlier_acts"].append(understudy.about(json.loads(path.read_text()), prompt))
+        told["earlier_acts"].append(
+            understudy.about(json.loads(path.read_text()), prompt)
+        )
         told["so_far"].append(dict(act=2, it="beaten"))
         told["act"] = 3
         prompt = json.dumps(told, sort_keys=True, separators=(",", ":"))
@@ -76,6 +80,10 @@ def third(answers, out):
 
 
 def generate(args):
+    import live_batch
+
+    out = Path(args.out).absolute()
+    held = live_batch.start(out, background=not args.fake)
     if not args.fake:
         hermes = Path(
             os.environ.get("HERMES_AGENT_DIR") or Path.home() / ".hermes/hermes-agent"
@@ -86,13 +94,14 @@ def generate(args):
     from chaos.author_config import resolve
 
     config = resolve("xai-oauth", args.model)
-    out = Path(args.out).absolute()
-    out.mkdir(mode=0o700, parents=True, exist_ok=True)
     moments = json.loads(Path(args.moments).read_text())
-    if args.only:
-        moments = [m for m in moments if m["name"] in args.only]
-    ledger = xai.XaiLedger(out / "fake-ledger.jsonl") if args.fake else xai.XaiLedger()
-    run = "understudy-" + time.strftime("%Y%m%d%H%M", time.gmtime())
+    ledger = xai.XaiLedger(out / ".fake-ledger") if args.fake else xai.XaiLedger()
+    records = live_batch.Records(out, [m["name"] for m in moments], ledger)
+    todo = records.todo(again=args.again)
+    moments = [
+        m for m in moments if m["name"] in todo and m["name"] in (args.only or todo)
+    ]
+    run = "understudy-" + time.strftime("%Y%m%d%H%M%S", time.gmtime())
     client = None
     if args.fake:
         sys.path.insert(0, str(ROOT / "tests/chaos"))
@@ -119,9 +128,14 @@ def generate(args):
             understudy.instructions(),
             moment["prompt"],
         )
+        # The evidence of a request that was cut off stays where it is.
+        name = kept = moment["name"]
+        while (out / kept).exists():
+            kept += "-again"
+        records.sent(name, f"{run}-{i}", moment["prompt"], evidence=kept)
         receipt = lane.author(
             backends[i],
-            out / moment["name"],
+            out / kept,
             prepared,
             started=lane.start_request(understudy.DEADLINE_S, time.monotonic),
             deadline_s=understudy.DEADLINE_S,
@@ -138,14 +152,19 @@ def generate(args):
                 admitted=bool(understudy.about(json.loads(raw), moment["prompt"]))
             ),
         )
-        print(moment["name"], receipt["outcome"], receipt["latency_s"], flush=True)
+        heard = receipt["raw_response_sha256"] is not None
+        records.heard(
+            name,
+            error=None if heard else receipt["error_type"] or receipt["outcome"],
+            outcome=receipt["outcome"],
+            seconds=receipt["latency_s"],
+        )
+        print(name, receipt["outcome"], receipt["latency_s"], flush=True)
 
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(one, enumerate(moments)))
-    if not args.fake:
-        rows = [r for r in ledger.rows() if r["run_id"].startswith(run)]
-        text = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
-        (out / "ledger.jsonl").write_text(text)
+    print(live_batch.progress(out)[0])
+    held.close()
 
 
 def show(out):
@@ -153,8 +172,13 @@ def show(out):
 
     for path in sorted(Path(out).glob("*/receipt.json")):
         receipt = json.loads(path.read_text())
-        told = json.loads(json.loads((path.parent / "prompt.json").read_text())["prompt"])
-        print(f"\n## {path.parent.name} ({receipt['layer']}, {receipt['outcome']},", end="")
+        told = json.loads(
+            json.loads((path.parent / "prompt.json").read_text())["prompt"]
+        )
+        print(
+            f"\n## {path.parent.name} ({receipt['layer']}, {receipt['outcome']},",
+            end="",
+        )
         print(f" {receipt['latency_s']} s)")
         raw = path.parent / "raw-response.txt"
         if receipt["outcome"] != "ready":
@@ -162,8 +186,12 @@ def show(out):
             continue
         script = json.loads((path.parent / "source.lua").read_text())
         seen = told["public_history"]["seen"]
-        print("about:", seen[script["about"] - 1]["did"] if script["about"] else "nothing")
-        print(f"seeks {', '.join(script['seek'])}; {script['comes']}, {script['manner']}")
+        print(
+            "about:", seen[script["about"] - 1]["did"] if script["about"] else "nothing"
+        )
+        print(
+            f"seeks {', '.join(script['seek'])}; {script['comes']}, {script['manner']}"
+        )
         for key in understudy.SAYS:
             print(f"  {key:7} {script['says'][key]}")
 
@@ -180,6 +208,7 @@ def main(argv=None):
     g.add_argument("--moments", default=HERE / "moments.json")
     g.add_argument("--fake", action="store_true")
     g.add_argument("--only", nargs="*")
+    g.add_argument("--again", nargs="*", default=(), help="sent, but never answered")
     t = sub.add_parser("third")
     t.add_argument("answers")
     t.add_argument("out")

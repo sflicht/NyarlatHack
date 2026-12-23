@@ -25,8 +25,12 @@
   reservations before requests, including failures; check output paths first.
 - Subscription usage is not API-dollar billing; don't fabricate per-call cost.
   Stop on auth, quota or provider errors.
-- Run live request batches as a background process, never under a foreground
-  command limit: killing one loses the open requests, and they still count.
+- Send live batches through `scripts/live_batch.py` (`start`, `Records`,
+  `checked`). It runs as a systemd unit, out of reach of a command's time limit
+  and of Hermes ending what a turn left behind, writes each request down as it
+  goes and lets a stopped batch go on. A test fails for a script that doesn't.
+  Follow one with `python3 scripts/live_batch.py OUT --wait 60`. Requests that
+  went out unheard still count.
 - Before the first live request with a new setting, run the real client against a
   stubbed `httpx.Client.send` with `XDG_DATA_HOME` in scratch, and read the
   setting in the outgoing body. Hermes adapters drop unknown arguments silently.

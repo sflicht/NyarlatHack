@@ -416,6 +416,7 @@ class XaiBackend:
             provider=self.config.provider,
             model=self.config.model,
             route=ROUTES[self.config.provider],
+            effort=self.effort or "default",
             record=dict(row),
         )
 
