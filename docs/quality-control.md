@@ -164,7 +164,7 @@ out="$container/output" # absent; preparer creates it
   --root "$root" --output-dir "$out" --expected-revision "$revision"
 cd "$root"
 /usr/bin/python3 scripts/run_native_tests.py \
-  --root "$root" --expected-revision "$revision" --build-output "$out"
+  --root "$root" --expected-revision "$revision" --build-output "$out" --jobs 4
 ```
 
 Preparation gets an absent output child of a private unique parent under `/tmp`.
@@ -226,8 +226,10 @@ registered death-run gate. Historical standalone CLIs keep their explicit
 arguments and existing guards. A new family adds one registration and a helper-
 consuming adapter, not a recipe environment prefix or copied root/revision block.
 
-The runner invokes real unittest discovery exactly once in a sanitized environment
-and returns its actual process exit status (signals remain nonzero). It never
+The runner runs every test module exactly once in a sanitized environment and
+returns the actual process exit status (signals remain nonzero). `--jobs 4`, as
+in CI, deals the modules out to four processes at once, each with its own
+descriptor and log. Without it real unittest discovery runs in one process. It never
 parses printed status lines. Opaque merged output is retained in the invocation's
 private `full-suite.log`, whose path is printed with the exit code. A fresh
 invocation is required every time; no artifact leaves are precreated or reused.

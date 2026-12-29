@@ -78,7 +78,8 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           out="$NYARLATHACK_CI_OUT"
           /usr/bin/python3 scripts/run_native_tests.py \
-            --root "$root" --expected-revision "$revision" --build-output "$out"
+            --root "$root" --expected-revision "$revision" --build-output "$out" \
+            --jobs 4
       - name: Retain selected preparation log
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
