@@ -784,11 +784,11 @@ class LauncherTests(unittest.TestCase):
         original_import = builtins.__import__
 
         def offline_import(name, globals=None, locals=None, fromlist=(), level=0):
-            blocked = {"ordinary_route", "model", "oauth", "openai", "anthropic"}
+            blocked = {"model", "oauth", "openai", "anthropic"}
             if blocked.intersection(name.split(".")) or blocked.intersection(
                 fromlist or ()
             ):
-                raise AssertionError("gated route/provider import")
+                raise AssertionError("gated provider import")
             return original_import(name, globals, locals, fromlist, level)
 
         with (

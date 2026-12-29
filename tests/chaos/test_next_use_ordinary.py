@@ -1,6 +1,6 @@
 """Ordinary fixed-policy W effect, real save/restore and exact-input replay.
 
-No wizard setup, ordinary_route, hidden-state input decisions or seed search.
+No wizard setup, hidden-state input decisions or seed search.
 The fixed clock/entropy shim is the same one as the original ordinary baseline;
 this is not arbitrary saved-RNG replay. Observer output is read only after play.
 """

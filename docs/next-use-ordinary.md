@@ -18,8 +18,7 @@ and `unixmain.o`. A test-only observer wraps the real startup/observation hooks,
 reads state after the real hooks return, and never writes game state or draws
 random values. Its private output is inspected only after all public input
 policies finish. No wizard flag, bootstrap mutation, hidden-state input
-selection, `ordinary_route` import or execution, provider credentials or model
-call is involved. The original fixed clock/entropy shim remains in use; this
+selection, provider credentials or model call is involved. The original fixed clock/entropy shim remains in use; this
 is not arbitrary saved-random-stream replay or a measured ordinary success rate.
 
 The declared sequence is public inventory inspection, the starting tin whistle,
