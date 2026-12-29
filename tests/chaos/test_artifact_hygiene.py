@@ -187,7 +187,7 @@ class NativeRunnerTidyTests(Base):
     def tidy(self, code, env):
         with mock.patch("sys.stdout", io.StringIO()):
             return self.runner.tidy_fixtures(
-                self.fixtures, self.before, self.invocation, code, environ=env
+                self.fixtures, self.before, {self.invocation}, code, environ=env
             )
 
     def test_success_removes_only_new_fixture_dirs_keeps_log(self):

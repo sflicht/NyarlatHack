@@ -237,6 +237,30 @@ class RunnerTests(unittest.TestCase):
                 self.assertIn("ED (fake)", output)
                 self.assertIn("OK (skipped=9)", output)
 
+    def test_modules_dealt_out_run_once_each_and_one_failure_fails(self):
+        runner = self.api()
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            for name in "abcde":
+                (base / f"test_{name}.py").write_text(
+                    "import os, unittest\nclass T(unittest.TestCase):\n"
+                    f" def test_{name}(self):\n"
+                    "  self.assertNotIn('PYTHONPATH', os.environ)\n"
+                    f"  print('ran', {name!r})\n"
+                    f"  self.assertNotEqual({name!r}, 'd')\n"
+                )
+            hands = runner.deal(base, 3, start=".")
+            self.assertEqual(sorted(map(len, hands)), [1, 2, 2])
+            codes, ran = {}, ""
+            for i, hand in enumerate(hands):
+                log = base / f"{i}.log"
+                codes["test_d" in hand] = runner.run_unittest(
+                    base, {"PATH": "/usr/bin:/bin"}, log, start=".", modules=hand
+                )
+                ran += log.read_text()
+            self.assertEqual(codes, {True: 1, False: 0})
+            self.assertEqual([ran.count(f"ran {name}") for name in "abcde"], [1] * 5)
+
     def test_child_creation_mask_and_private_log(self):
         runner = self.api()
         with tempfile.TemporaryDirectory() as tmp:

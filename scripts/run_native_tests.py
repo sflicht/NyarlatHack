@@ -3,9 +3,13 @@
 
 No build, provider, inferred revision, log-status parser or retries. The unittest
 process exit status is the result. Descriptors and diagnostics are never reused.
+
+--jobs N deals the test modules out to N processes at once, each with a
+descriptor and a log of its own. Every module runs exactly once either way.
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -54,8 +58,27 @@ def suite_environment(path, data):
     return env
 
 
-def run_unittest(root, env, log, *, start="tests/chaos", pattern="test_*.py"):
+NAMED = """import sys, unittest
+sys.path.insert(0, sys.argv.pop(1))
+unittest.main(module=None)
+"""
+
+
+def deal(root, jobs, *, start="tests/chaos", pattern="test_*.py"):
+    """The modules discovery would find, in N hands. None twice, none left out."""
+    names = sorted(path.stem for path in (Path(root) / start).glob(pattern))
+    config.require(jobs >= 1 and len(names) >= jobs, "more jobs than test modules")
+    return [names[i::jobs] for i in range(jobs)]
+
+
+def run_unittest(
+    root, env, log, *, start="tests/chaos", pattern="test_*.py", modules=None
+):
     """Run unittest exactly once; output is opaque diagnostic bytes."""
+    if modules is None:
+        what = ["-m", "unittest", "discover", "-s", start, "-p", pattern]
+    else:  # found where discovery finds them, without a word in the environment
+        what = ["-c", NAMED, str(Path(root) / start), *modules]
     with os.fdopen(
         os.open(log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb"
     ) as stream:
@@ -63,13 +86,7 @@ def run_unittest(root, env, log, *, start="tests/chaos", pattern="test_*.py"):
             [
                 "/usr/bin/python3",
                 "-B",
-                "-m",
-                "unittest",
-                "discover",
-                "-s",
-                start,
-                "-p",
-                pattern,
+                *what,
                 "-v",
             ],
             cwd=root,
@@ -151,6 +168,7 @@ def main():
     parser.add_argument(
         "--profile", choices=("core", "selected-turnloop"), default="core"
     )
+    parser.add_argument("--jobs", type=int, default=1)
     for key in ("tuple", "receipt", "revision"):
         parser.add_argument("--historical-stock-" + key)
     args = parser.parse_args()
@@ -171,22 +189,32 @@ def main():
     )
     fixtures = Path(args.build_output) / "fixtures"
     before = set(fixtures.iterdir()) if fixtures.is_dir() else set()
-    path, data, env = create_descriptor(
-        args.root,
-        args.expected_revision,
-        args.build_output,
-        profile=args.profile,
-        historical_stock=stock,
-    )
-    code = run_unittest(ROOT, env, path.parent / "full-suite.log")
-    tidy_fixtures(fixtures, before, path.parent, code)
+    hands = [None] if args.jobs == 1 else deal(ROOT, args.jobs)
+    runs = [
+        create_descriptor(
+            args.root,
+            args.expected_revision,
+            args.build_output,
+            profile=args.profile,
+            historical_stock=stock,
+        )
+        for _ in hands
+    ]
+
+    def run(job):
+        (path, _, env), modules = job
+        return run_unittest(ROOT, env, path.parent / "full-suite.log", modules=modules)
+
+    with ThreadPoolExecutor(len(hands)) as pool:
+        code = max(pool.map(run, zip(runs, hands)))
+    tidy_fixtures(fixtures, before, {path.parent for path, _, _ in runs}, code)
     return code
 
 
-def tidy_fixtures(fixtures, before, invocation, code, environ=None):
+def tidy_fixtures(fixtures, before, invocations, code, environ=None):
     """After a passing suite, remove fixture dirs this invocation created.
 
-    The invocation directory (descriptor and full-suite.log) is kept: the log
+    An invocation's directory (descriptor and full-suite.log) is kept: the log
     is the authoritative record, including skip counts. Everything is kept on
     failure or with NYARLATHACK_KEEP_ARTIFACTS=1. Preparation outputs and
     entries that existed before the run are never touched.
@@ -196,7 +224,7 @@ def tidy_fixtures(fixtures, before, invocation, code, environ=None):
         return []
     removed = []
     for entry in sorted(set(fixtures.iterdir()) - before):
-        if entry == invocation:
+        if entry in invocations:
             continue
         if remove_tree(entry):
             removed.append(entry)
