@@ -2,9 +2,10 @@
 
 ## Gates
 
-- Live game-model calls, executing/importing `ordinary_route`, provider/model/
-  account changes, spending, permission expansion, human playtests and deployment
-  each need their own explicit authorization. Never invent human feedback.
+- Provider/model/account changes, spending, permission expansion, human playtests
+  and deployment each need their own explicit authorization. Live Grok calls over
+  Hermes's xAI login have it, within the ledger's caps. Never invent human
+  feedback.
 - An approval hold or timed-out approval that forbids retry also forbids
   equivalent helpers or alternate workflows. Record the approved scope, resume only
   it, leave security settings alone, and continue other authorized work.

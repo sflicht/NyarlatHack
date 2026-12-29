@@ -71,13 +71,13 @@ a quick local play build. Keep each binary paired with its own `nhdat`.
 
 1. Write the failing oracle first (behavioral RED, not a build/link failure).
 2. Batch one coherent behavior plus its boundary matrix per PR.
-3. Spec review, then independent correctness/security review; freeze and verify
-   the reviewed bytes before commit.
+3. Have changes to saved state or replay read by another model family than the
+   author's. A guideline, not a gate (Sam, 2026-12-22).
 4. Repo-local identity from `AGENTS.md`; conventional commits; never force-push
    `main`; never commit build outputs or bulk evidence.
-5. Read back pushed head, PR body and checks. Merge only with current user
-   authorization and an exact head guard; verify the merge remotely and watch
-   post-merge CI with a bounded watcher.
+5. Read back pushed head, PR body and checks. Merge when CI is green on that
+   exact head. Sam, 2026-12-21: "You can merge. You do not need my approval to
+   merge, in general". A pull request that changes `AGENTS.md` waits for Sam.
 6. Report component, linked-fixture, real Unix save/restore, ordinary nonwizard
    play, replay, hosted CI and live-model claims separately.
 7. End the run with the `docs/workspace-hygiene.md` ritual and report freed space.
@@ -104,9 +104,11 @@ a quick local play build. Keep each binary paired with its own `nhdat`.
   effect, public delivery and player notice are separate claims.
 - **Never rescue a run.** No seed hunting, rerolls, hidden-state steering, relaxed
   comparators or refreshed historical hashes to get green.
-- **Gated work stays gated.** Live model calls, `ordinary_route` execution,
-  provider/spend changes, human playtests: separate explicit authorization. An
-  approval hold is binding; don't reroute the command through another tool.
+- **Gated work stays gated.** Provider/spend changes, human playtests, anything
+  on upstream dNAO: separate explicit authorization. Live Grok calls over
+  Hermes's xAI login have it, within the ledger's caps (Sam, 2026-10-05: "Yes,
+  authorize live calls"). An approval hold is binding; don't reroute the command
+  through another tool.
 - **Never `pkill -f` a pattern in your own command line.**
 
 ## References
